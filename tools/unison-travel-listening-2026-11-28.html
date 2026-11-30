@@ -378,7 +378,7 @@
         // saved before sounds were added (11/30: the before-alone clips): keep the saved page current, ask for one more Download
         var miss = rs.filter(function(r){ return !r; }).length;
         fetch(PAGE, { cache: "reload" }).then(function(r){ if (r.ok) return caches.open(CACHE).then(function(c){ return c.put(PAGE, r); }); }).catch(function(){});
-        say(miss + " sounds were added after you saved. Tap Download again to have them without wifi too.", "bad");
+        say((miss === 1 ? "One sound is" : miss + " sounds are") + " not saved on this phone yet (new since you saved, or a download that did not finish). Tap Download again to have every sound without wifi.", "bad");
       }
     }).catch(function(){});
     saveBtn.onclick = function(){
