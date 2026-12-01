@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Unison drum pad</title>
+<!-- engine @55eceb9 · morgan files/unison/drum-pad-2026-12-01/scripts/build-drum-pad.mjs -->
+<style>
+  :root{ --bg:#16161a; --panel:#1f1f25; --edge:#34343d; --ink:#e8e8ec; --dim:#9a9aa6;
+    --accent:#c9a15a; --keep:#6fae78; --cut:#c46a5a; --uns:#7d7d8c; }
+  *{box-sizing:border-box}
+  html,body{overflow-x:hidden}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.4 ui-sans-serif,-apple-system,"Segoe UI",Inter,sans-serif;-webkit-text-size-adjust:100%;}
+  .wrap{max-width:640px;margin:0 auto;padding:12px 12px 90px}
+  h1{font-size:20px;font-weight:600;margin:0 0 4px}
+  p.intro{font-size:15px;line-height:1.35;margin:0 0 6px}
+  p{margin:0 0 8px}
+  .dim{color:var(--dim)}
+  button{font:inherit;color:var(--ink);background:#2a2a32;border:1px solid var(--edge);border-radius:8px;
+    min-height:44px;min-width:44px;padding:8px 10px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  #start{display:block;width:100%;background:var(--accent);border-color:var(--accent);color:#1a1a1a;font-weight:600;margin:6px 0}
+  #build{font-size:14px;color:var(--dim);margin:0 0 4px}
+  #build.ok{color:var(--keep)} #build.bad{color:var(--cut)}
+  .bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:4px 0;border-bottom:1px solid var(--edge);margin-bottom:8px;display:flex;gap:8px;align-items:center}
+  #copy{flex:0 0 auto;background:var(--accent);border-color:var(--accent);color:#1a1a1a;font-weight:600}
+  #status{flex:1 1 0;min-width:0;color:var(--dim);font-size:14px;line-height:1.25}
+  #status.ok{color:var(--keep)}
+  #fallback{display:none;width:100%;margin:0 0 8px;min-height:44px;font:16px ui-monospace,monospace;background:#111;color:var(--ink);border:1px solid var(--edge);border-radius:6px;padding:6px}
+  .pads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .pad{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;min-height:60px;padding:4px 8px;
+    border-left:6px solid #3a3a44;transition:background .08s}
+  .pad b{font-size:15px;font-weight:600;line-height:1.15}
+  .pad span{font-size:12px;color:var(--dim);line-height:1.2;margin-top:2px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pad.sel{outline:2px solid var(--accent);outline-offset:1px}
+  .pad.hit{background:#4a4030}
+  .pad.wait{background:#2a2a32;opacity:.55}
+  .pad.done{background:#22302a}
+  .pad[data-m="1"]{border-left-color:var(--keep)} .pad[data-m="2"]{border-left-color:var(--cut)} .pad[data-m="3"]{border-left-color:var(--uns)}
+  .ed{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:8px 10px;margin-top:8px}
+  .ed h2{font-size:15px;font-weight:600;margin:0 0 2px;color:var(--accent)}
+  #sname{font-size:17px;font-weight:600;margin:0;min-height:24px}
+  #salso{font-size:13px;color:var(--dim);margin:2px 0 0;min-height:0}
+  .row{display:flex;gap:6px;margin-top:8px}
+  .row button{flex:1 1 0;min-width:0}
+  #prev,#next{flex:0 0 64px;font-size:20px}
+  #hit{font-weight:600;background:#3a3326;border-color:var(--accent)}
+  #hit.hit{background:#4a4030}
+  .marks button{color:var(--dim)}
+  .marks button.sel[data-v="1"]{background:var(--keep);border-color:var(--keep);color:#10160f;font-weight:600}
+  .marks button.sel[data-v="2"]{background:var(--cut);border-color:var(--cut);color:#1a0f0e;font-weight:600}
+  .marks button.sel[data-v="3"]{background:#3a3a44;border-color:#5a5a66;color:var(--ink);font-weight:600}
+  input.note,textarea.note{display:block;width:100%;margin-top:8px;min-height:44px;font-family:inherit;font-size:16px;line-height:1.3;color:var(--ink);background:#111;border:1px solid var(--edge);border-radius:8px;padding:8px 10px}
+  textarea.note{min-height:88px;resize:vertical}
+  h3{font-size:15px;font-weight:600;margin:16px 0 6px;color:var(--dim)}
+  .list{display:flex;flex-direction:column;gap:4px}
+  .list button{display:flex;align-items:center;gap:8px;text-align:left;width:100%;padding:6px 10px;font-size:15px}
+  .list button .n{flex:0 0 26px;color:var(--dim);font-size:13px}
+  .list button .t{flex:1 1 0;min-width:0}
+  .list button .k{flex:0 0 auto;font-size:13px;color:var(--dim)}
+  .list button.cur{border-color:var(--accent)}
+  .list button[data-m="1"] .k{color:var(--keep)} .list button[data-m="2"] .k{color:var(--cut)}
+  .save{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:12px;margin:16px 0}
+  .save button{display:block;width:100%;font-weight:600}
+  .save p{margin:8px 0 0;font-size:15px}
+  #savestate.ok{color:var(--keep)} #savestate.bad{color:var(--cut)}
+  .foot{color:var(--dim);font-size:14px;margin:12px 0 0}
+  .sha{color:var(--dim);font-size:12px;margin:16px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Unison drum pad</h1>
+  <p class="intro">Every drum sound the engine has: 244 sounds on 15 pads, matched in loudness so you choose the sound, not the level. Tap a pad to hit it, ◀ ▶ to step it through its sounds. Mark each one, then Copy link and text it to me.</p>
+  <button id="start">Tap to turn the sound on</button>
+  <p id="build">Getting the instruments ready…</p>
+  <div class="bar">
+    <button id="copy">Copy link</button>
+    <span id="status"></span>
+  </div>
+  <input id="fallback" readonly>
+  <div class="pads" id="pads"></div>
+  <div class="ed" id="ed">
+    <h2 id="ehead"></h2>
+    <p id="sname"></p>
+    <p id="salso"></p>
+    <div class="row">
+      <button id="prev" aria-label="Previous sound">◀</button>
+      <button id="hit">Hit</button>
+      <button id="next" aria-label="Next sound">▶</button>
+    </div>
+    <div class="row marks" id="marks">
+      <button data-v="1">Keep</button><button data-v="2">Cut</button><button data-v="3">Unsure</button>
+    </div>
+    <input class="note" id="padnote" type="text" maxlength="300">
+  </div>
+  <h3 id="lhead"></h3>
+  <div class="list" id="list"></div>
+  <h3>Anything else</h3>
+  <textarea class="note" id="pagenote" maxlength="600" placeholder="A note on the whole thing (optional)"></textarea>
+  <div class="save">
+    <button id="save">Save for offline</button>
+    <p id="savestate" class="dim">The page needs wifi only to open. To use it with no signal, tap this once (about 288 KB), then check it in airplane mode.</p>
+  </div>
+  <p class="foot">Your marks stay on this phone if the page reloads. Each sound is the engine's own voice, built here on the phone, dry: each kit at the centre of its book, one hit at full velocity. A sound shared by several kits shows once, with every kit that plays it. The 808 and DMX play the plain kit's congas (the engine has no conga of their own), and the 808 has no cowbell, clave, tambourine or cabasa. The plain kit in studio tuning is what an 808 song without a drawn kit plays; the machine tuning is only used in old A/B renders. Playing a sound records nothing. Only your marks and notes go into the link.</p>
+  <p class="sha">Sounds built live by the engine at 55eceb9 (unison-engine main), each kit at the centre of its book. Built 2026-12-01.</p>
+</div>
+
+<script>
+/* Unison drum pad (2026-12-01). Built by
+   morgan files/unison/drum-pad-2026-12-01/scripts/build-drum-pad.mjs.
+   The engine's drum files run in a Web Worker (fetched once, saved copy first),
+   which builds each kit and sends the voices back; a tap starts an
+   AudioBufferSourceNode at the context's current time.
+   Marks live in the URL hash:
+   #m=<id>.<sha>.<one digit per sound, pads in order, sounds in order>
+     0 none, 1 keep, 2 cut, 3 unsure
+   then &n<pad index>=<note> and &g=<page note>, URI-encoded.
+   scripts/drum-pad-decode.mjs reads it. */
+(function(){
+  "use strict";
+  var D = {"id":"dp1","sha":"55eceb9","cache":"unison-drum-pad-dp1","engine":"unison-drum-pad-2026-12-01/engine-55eceb9-12f2b50d.js","sw":"unison-drum-pad-sw.js","swScope":"./unison-drum-pad-2026-12-01","kits":[{"id":"808:boom","src":"book","m":"808","i":0},{"id":"808:tight","src":"book","m":"808","i":1},{"id":"808:electro","src":"book","m":"808","i":2},{"id":"808:soft","src":"book","m":"808","i":3},{"id":"808:crack","src":"book","m":"808","i":4},{"id":"808:deep","src":"book","m":"808","i":5},{"id":"808:bright","src":"book","m":"808","i":6},{"id":"linn:stock","src":"book","m":"linn","i":0},{"id":"linn:fat","src":"book","m":"linn","i":1},{"id":"linn:tight","src":"book","m":"linn","i":2},{"id":"linn:lm1","src":"book","m":"linn","i":3},{"id":"linn:clean","src":"book","m":"linn","i":4},{"id":"linn:long","src":"book","m":"linn","i":5},{"id":"linn:gated","src":"book","m":"linn","i":6},{"id":"dmx:stock","src":"book","m":"dmx","i":0},{"id":"dmx:boom","src":"book","m":"dmx","i":1},{"id":"dmx:tight","src":"book","m":"dmx","i":2},{"id":"dmx:dark","src":"book","m":"dmx","i":3},{"id":"dmx:bright","src":"book","m":"dmx","i":4},{"id":"dmx:fills","src":"book","m":"dmx","i":5},{"id":"simmons:sdsv","src":"book","m":"simmons","i":0},{"id":"simmons:pew","src":"book","m":"simmons","i":1},{"id":"simmons:flat","src":"book","m":"simmons","i":2},{"id":"simmons:noisy","src":"book","m":"simmons","i":3},{"id":"simmons:short","src":"book","m":"simmons","i":4},{"id":"simmons:thunder","src":"book","m":"simmons","i":5},{"id":"mcs:linn","src":"mcs","m":"linn"},{"id":"mcs:simmons","src":"mcs","m":"simmons"},{"id":"plain:studio","src":"plain","flavor":"studio"},{"id":"plain:machine","src":"plain","flavor":"machine"}],"machines":{"808":"808","linn":"LinnDrum","dmx":"DMX","simmons":"Simmons","mcs":"MCS","plain":"Plain kit"},"pads":[{"voice":"kick","label":"Kick","sounds":[{"name":"808 boom","also":"","kit":"808:boom","machine":"808","gain":0.1392,"sum":13832.085},{"name":"808 tight","also":"","kit":"808:tight","machine":"808","gain":0.1849,"sum":1636.606},{"name":"808 electro","also":"","kit":"808:electro","machine":"808","gain":0.1461,"sum":5960.3},{"name":"808 soft","also":"","kit":"808:soft","machine":"808","gain":0.1434,"sum":6904.792},{"name":"808 crack","also":"","kit":"808:crack","machine":"808","gain":0.1749,"sum":1957.663},{"name":"808 deep","also":"","kit":"808:deep","machine":"808","gain":0.1407,"sum":9049.105},{"name":"808 bright","also":"","kit":"808:bright","machine":"808","gain":0.1538,"sum":3535.033},{"name":"LinnDrum stock","also":"","kit":"linn:stock","machine":"linn","gain":0.2535,"sum":876.599},{"name":"Linn fat","also":"","kit":"linn:fat","machine":"linn","gain":0.2554,"sum":962.054},{"name":"Linn tight","also":"","kit":"linn:tight","machine":"linn","gain":0.263,"sum":804.028},{"name":"LM-1 crunch","also":"","kit":"linn:lm1","machine":"linn","gain":0.2527,"sum":879.723},{"name":"Linn clean 12-bit","also":"","kit":"linn:clean","machine":"linn","gain":0.2537,"sum":877.21},{"name":"Linn long tail","also":"","kit":"linn:long","machine":"linn","gain":0.2504,"sum":911.972},{"name":"Linn gated","also":"","kit":"linn:gated","machine":"linn","gain":0.2561,"sum":854.63},{"name":"DMX stock","also":"","kit":"dmx:stock","machine":"dmx","gain":0.2696,"sum":1532.822},{"name":"DMX boom","also":"","kit":"dmx:boom","machine":"dmx","gain":0.2664,"sum":2108.53},{"name":"DMX tight","also":"","kit":"dmx:tight","machine":"dmx","gain":0.2857,"sum":1210.89},{"name":"DMX dark","also":"","kit":"dmx:dark","machine":"dmx","gain":0.2615,"sum":2236.467},{"name":"DMX bright","also":"","kit":"dmx:bright","machine":"dmx","gain":0.286,"sum":1198.394},{"name":"DMX fills","also":"","kit":"dmx:fills","machine":"dmx","gain":0.2624,"sum":1967.273},{"name":"MCS 8-bit","also":"","kit":"mcs:linn","machine":"mcs","gain":0.2535,"sum":871.67},{"name":"Plain kit, studio tuning","also":"","kit":"plain:studio","machine":"plain","gain":0.1899,"sum":2211.766},{"name":"Plain kit, machine tuning","also":"","kit":"plain:machine","machine":"plain","gain":0.159,"sum":6197.965}]},{"voice":"snare","label":"Snare","sounds":[{"name":"808 boom","also":"","kit":"808:boom","machine":"808","gain":0.5203,"sum":360.718},{"name":"808 tight","also":"","kit":"808:tight","machine":"808","gain":0.6294,"sum":308.618},{"name":"808 electro","also":"","kit":"808:electro","machine":"808","gain":0.599,"sum":304.397},{"name":"808 soft","also":"","kit":"808:soft","machine":"808","gain":0.3259,"sum":627.643},{"name":"808 crack","also":"","kit":"808:crack","machine":"808","gain":0.6123,"sum":330.214},{"name":"808 deep, 808 bright","also":"","kit":"808:deep","machine":"808","gain":0.5551,"sum":339.821},{"name":"LinnDrum stock","also":"","kit":"linn:stock","machine":"linn","gain":0.6179,"sum":328.137},{"name":"Linn fat","also":"","kit":"linn:fat","machine":"linn","gain":0.5583,"sum":406.722},{"name":"Linn tight","also":"","kit":"linn:tight","machine":"linn","gain":0.6929,"sum":261.727},{"name":"LM-1 crunch","also":"","kit":"linn:lm1","machine":"linn","gain":0.6158,"sum":318.013},{"name":"Linn clean 12-bit","also":"","kit":"linn:clean","machine":"linn","gain":0.6054,"sum":332.484},{"name":"Linn long tail","also":"","kit":"linn:long","machine":"linn","gain":0.6133,"sum":332.295},{"name":"Linn gated","also":"","kit":"linn:gated","machine":"linn","gain":0.6464,"sum":297.567},{"name":"DMX stock","also":"","kit":"dmx:stock","machine":"dmx","gain":0.6565,"sum":508.167},{"name":"DMX boom","also":"","kit":"dmx:boom","machine":"dmx","gain":0.6284,"sum":654.934},{"name":"DMX tight, DMX bright","also":"","kit":"dmx:tight","machine":"dmx","gain":0.6982,"sum":395.342},{"name":"DMX dark","also":"","kit":"dmx:dark","machine":"dmx","gain":0.6118,"sum":745.429},{"name":"DMX fills","also":"","kit":"dmx:fills","machine":"dmx","gain":0.6324,"sum":632.323},{"name":"MCS 8-bit","also":"","kit":"mcs:linn","machine":"mcs","gain":0.6265,"sum":306.284},{"name":"Plain kit, studio tuning","also":"","kit":"plain:studio","machine":"plain","gain":0.3516,"sum":999.942},{"name":"Plain kit, machine tuning","also":"","kit":"plain:machine","machine":"plain","gain":0.3809,"sum":723.482}]},{"voice":"clap","label":"Clap","sounds":[{"name":"808, all 7 kits","also":"","kit":"808:boom","machine":"808","gain":0.5481,"sum":485.918},{"name":"LinnDrum stock","also":"","kit":"linn:stock","machine":"linn","gain":0.5449,"sum":404.896},{"name":"Linn fat","also":"","kit":"linn:fat","machine":"linn","gain":0.5452,"sum":403.497},{"name":"Linn tight","also":"","kit":"linn:tight","machine":"linn","gain":0.5417,"sum":409.021},{"name":"LM-1 crunch","also":"","kit":"linn:lm1","machine":"linn","gain":0.5519,"sum":384.17},{"name":"Linn clean 12-bit","also":"","kit":"linn:clean","machine":"linn","gain":0.5386,"sum":415.265},{"name":"Linn long tail","also":"","kit":"linn:long","machine":"linn","gain":0.5421,"sum":409.323},{"name":"Linn gated","also":"","kit":"linn:gated","machine":"linn","gain":0.5436,"sum":406.939},{"name":"DMX, all 6 kits","also":"","kit":"dmx:stock","machine":"dmx","gain":0.5678,"sum":423.918},{"name":"MCS 8-bit","also":"","kit":"mcs:linn","machine":"mcs","gain":0.5536,"sum":382.411},{"name":"Plain kit, studio tuning","also":"","kit":"plain:studio","machine":"plain","gain":0.5147,"sum":423.269},{"name":"Plain kit, machine tuning","also":"","kit":"plain:machine","machine":"plain","gain":0.5075,"sum":450.087}]},{"voice":"rim","label":"Rim","sounds":[{"name":"808, all 7 kits","also":"","kit":"808:boom","machine":"808","gain":1.0114,"sum":67.17},{"name":"LinnDrum stock","also":"","kit":"linn:stock","machine":"linn","gain":1.014,"sum":143.192},{"name":"Linn fat","also":"","kit":"linn:fat","machine":"linn","gain":1.0147,"sum":142.481},{"name":"Linn tight","also":"","kit":"linn:tight","machine":"linn","gain":1.0143,"sum":144.1},{"name":"LM-1 crunch","also":"","kit":"linn:lm1","machine":"linn","gain":1.0218,"sum":136.122},{"name":"Linn clean 12-bit","also":"","kit":"linn:clean","machine":"linn","gain":1.0136,"sum":146.365},{"name":"Linn long tail","also":"","kit":"linn:long","machine":"linn","gain":1.015,"sum":144.601},{"name":"Linn gated","also":"","kit":"linn:gated","machine":"linn","gain":1.0144,"sum":143.5},{"name":"DMX, all 6 kits","also":"","kit":"dmx:stock","machine":"dmx","gain":0.8706,"sum":252.48},{"name":"MCS 8-bit","also":"","kit":"mcs:linn","machine":"mcs","gain":1.0235,"sum":136.01},{"name":"Plain kit, studio tuning","also":"","kit":"plain:studio","machine":"plain","gain":0.5488,"sum":240.999},{"name":"Plain kit, machine tuning","also":"","kit":"plain:machine","machine":"plain","gain":0.5524,"sum":237.331}]},{"voice":"hatClosed","label":"Closed hat","sounds":[{"name":"808 boom","also":"","kit":"808:boom","machine":"808","gain":1.4355,"sum":71.96},{"name":"808 tight","also":"","kit":"808:tight","machine":"808","gain":1.4355,"sum":41.014},{"name":"808 electro","also":"","kit":"808:electro","machine":"808","gain":1.4303,"sum":79.278},{"name":"808 soft","also":"","kit":"808:soft","machine":"808","gain":1.4355,"sum":76.942},{"name":"808 crack","also":"","kit":"808:crack","machine":"808","gain":1.4355,"sum":99.898},{"name":"808 deep","also":"","kit":"808:deep","machine":"808","gain":1.4355,"sum":91.109},{"name":"808 bright","also":"","kit":"808:bright","machine":"808","gain":1.4355,"sum":65.683},{"name":"LinnDrum stock","also":"","kit":"linn:stock","machine":"linn","gain":1.5591,"sum":132.07},{"name":"Linn fat","also":"","kit":"linn:fat","machine":"linn","gain":1.5658,"sum":131.705},{"name":"Linn tight","also":"","kit":"linn:tight","machine":"linn","gain":1.5379,"sum":132.161},{"name":"LM-1 crunch","also":"","kit":"linn:lm1","machine":"linn","gain":1.6109,"sum":127.529},{"name":"Linn clean 12-bit","also":"","kit":"linn:clean","machine":"linn","gain":1.4978,"sum":137.831},{"name":"Linn long tail","also":"","kit":"linn:long","machine":"linn","gain":1.5427,"sum":133.544},{"name":"Linn gated","also":"","kit":"linn:gated","machine":"linn","gain":1.5376,"sum":133.217},{"name":"DMX stock, DMX boom, DMX fills","also":"","kit":"dmx:stock","machine":"dmx","gain":1.5723,"sum":111.645},{"name":"DMX tight","also":"","kit":"dmx:tight","machine":"dmx","gain":1.7478,"sum":99.677},{"name":"DMX dark","also":"","kit":"dmx:dark","machine":"dmx","gain":1.3313,"sum":134.607},{"name":"DMX bright","also":"","kit":"dmx:bright","machine":"dmx","gain":1.8424,"sum":92.973},{"name":"MCS 8-bit","also":"","kit":"mcs:linn","machine":"mcs","gain":1.6285,"sum":126.374},{"name":"Plain kit, studio tuning","also":"","kit":"plain:studio","machine":"plain","gain":1.4355,"sum":35.498},{"name":"Plain kit, machine tuning","also":"","kit":"plain:machine","machine":"plain","gain":1.4355,"sum":27.961}]},{"voice":"hatOpen","label":"Open hat","sounds":[{"name":"808 boom","also":"","kit":"808:boom","machine":"808","gain":0.7186,"sum":871.865},{"name":"808 tight","also":"","kit":"808:tight","machine":"808","gain":0.7919,"sum":522.559},{"name":"808 electro","also":"","kit":"808:electro","machine":"808","gain":0.8848,"sum":641.614},{"name":"808 soft","also":"","kit":"808:soft","machine":"808","gain":0.7931,"sum":697.502},{"name":"808 crack","also":"","kit":"808:crack","machine":"808","gain":0.8096,"sum":471.996},{"name":"808 deep","also":"","kit":"808:deep","machine":"808","gain":0.7118,"sum":923.682},{"name":"808 bright","also":"","kit":"808:bright","machine":"808","gain":0.8479,"sum":657.037},{"name":"LinnDrum stock","also":"","kit":"linn:stock","machine":"linn","gain":0.9077,"sum":805.192},{"name":"Linn fat","also":"","kit":"linn:fat","machine":"linn","gain":0.9081,"sum":825.403},{"name":"Linn tight","also":"","kit":"linn:tight","machine":"linn","gain":0.971,"sum":532.061},{"name":"LM-1 crunch","also":"","kit":"linn:lm1","machine":"linn","gain":0.9644,"sum":630.437},{"name":"Linn clean 12-bit","also":"","kit":"linn:clean","machine":"linn","gain":0.8647,"sum":949.975},{"name":"Linn long tail","also":"","kit":"linn:long","machine":"linn","gain":0.883,"sum":920.728},{"name":"Linn gated","also":"","kit":"linn:gated","machine":"linn","gain":0.9397,"sum":626.679},{"name":"DMX stock","also":"","kit":"dmx:stock","machine":"dmx","gain":0.655,"sum":439.688},{"name":"DMX boom","also":"","kit":"dmx:boom","machine":"dmx","gain":0.605,"sum":529.322},{"name":"DMX tight","also":"","kit":"dmx:tight","machine":"dmx","gain":0.9658,"sum":208.469},{"name":"DMX dark","also":"","kit":"dmx:dark","machine":"dmx","gain":0.5262,"sum":696.585},{"name":"DMX bright","also":"","kit":"dmx:bright","machine":"dmx","gain":0.8456,"sum":274.516},{"name":"DMX fills","also":"","kit":"dmx:fills","machine":"dmx","gain":0.6563,"sum":437.564},{"name":"MCS 8-bit","also":"","kit":"mcs:linn","machine":"mcs","gain":0.9795,"sum":596.602},{"name":"Plain kit, studio tuning","also":"","kit":"plain:studio","machine":"plain","gain":1.4355,"sum":151.88},{"name":"Plain kit, machine tuning","also":"","kit":"plain:machine","machine":"plain","gain":1.4355,"sum":182.242}]},{"voice":"tomLo","label":"Low tom","sounds":[{"name":"808 boom","also":"","kit":"808:boom","machine":"808","gain":0.1978,"sum":2242.469},{"name":"808 tight, 808 electro, 808 soft, 808 crack","also":"","kit":"808:tight","machine":"808","gain":0.2002,"sum":2214.239},{"name":"808 deep","also":"","kit":"808:deep","machine":"808","gain":0.1975,"sum":2266.328},{"name":"808 bright","also":"","kit":"808:bright","machine":"808","gain":0.2017,"sum":2155.343},{"name":"LinnDrum stock","also":"","kit":"linn:stock","machine":"linn","gain":0.3568,"sum":1966.477},{"name":"Linn fat","also":"","kit":"linn:fat","machine":"linn","gain":0.3534,"sum":2363.941},{"name":"Linn tight","also":"","kit":"linn:tight","machine":"linn","gain":0.3618,"sum":1627.353},{"name":"LM-1 crunch","also":"","kit":"linn:lm1","machine":"linn","gain":0.357,"sum":1882.424},{"name":"Linn clean 12-bit","also":"","kit":"linn:clean","machine":"linn","gain":0.3572,"sum":1988.22},{"name":"Linn long tail","also":"","kit":"linn:long","machine":"linn","gain":0.3503,"sum":2489.183},{"name":"Linn gated","also":"","kit":"linn:gated","machine":"linn","gain":0.3696,"sum":1364.638},{"name":"DMX stock","also":"","kit":"dmx:stock","machine":"dmx","gain":0.3012,"sum":1477.489},{"name":"DMX boom","also":"","kit":"dmx:boom","machine":"dmx","gain":0.2714,"sum":1930.021},{"name":"DMX tight","also":"","kit":"dmx:tight","machine":"dmx","gain":0.3722,"sum":959.476},{"name":"DMX dark","also":"","kit":"dmx:dark","machine":"dmx","gain":0.2963,"sum":1585.653},{"name":"DMX bright","also":"","kit":"dmx:bright","machine":"dmx","gain":0.3042,"sum":1220.814},{"name":"DMX fills","also":"","kit":"dmx:fills","machine":"dmx","gain":0.2763,"sum":1538.212},{"name":"SDS-V","also":"","kit":"simmons:sdsv","machine":"simmons","gain":0.3798,"sum":2280.697},{"name":"Simmons pew","also":"","kit":"simmons:pew","machine":"simmons","gain":0.3883,"sum":1565.449},{"name":"Simmons flat","also":"","kit":"simmons:flat","machine":"simmons","gain":0.3446,"sum":2276.324},{"name":"Simmons noisy","also":"","kit":"simmons:noisy","machine":"simmons","gain":0.5007,"sum":1074.219},{"name":"Simmons short","also":"","kit":"simmons:short","machine":"simmons","gain":0.4376,"sum":716.077},{"name":"Simmons thunder","also":"","kit":"simmons:thunder","machine":"simmons","gain":0.3356,"sum":2894.799},{"name":"MCS 8-bit","also":"","kit":"mcs:linn","machine":"mcs","gain":0.3575,"sum":1876.598},{"name":"MCS analog","also":"","kit":"mcs:simmons","machine":"mcs","gain":0.4189,"sum":1714.936},{"name":"Plain kit, both tunings","also":"","kit":"plain:studio","machine":"plain","gain":0.1905,"sum":2791.584}]},{"voice":"tomMid","label":"Mid tom","sounds":[{"name":"808 boom","also":"","kit":"808:boom","machine":"808","gain":0.2266,"sum":1456.592},{"name":"808 tight, 808 electro, 808 soft, 808 crack","also":"","kit":"808:tight","machine":"808","gain":0.2292,"sum":1430.523},{"name":"808 deep","also":"","kit":"808:deep","machine":"808","gain":0.2259,"sum":1470.669},{"name":"808 bright","also":"","kit":"808:bright","machine":"808","gain":0.2336,"sum":1381.426},{"name":"LinnDrum stock","also":"","kit":"linn:stock","machine":"linn","gain":0.4029,"sum":1691.527},{"name":"Linn fat","also":"","kit":"linn:fat","machine":"linn","gain":0.4026,"sum":2002.019},{"name":"Linn tight","also":"","kit":"linn:tight","machine":"linn","gain":0.4103,"sum":1429.384},{"name":"LM-1 crunch","also":"","kit":"linn:lm1","machine":"linn","gain":0.4036,"sum":1568.271},{"name":"Linn clean 12-bit","also":"","kit":"linn:clean","machine":"linn","gain":0.4033,"sum":1756.307},{"name":"Linn long tail","also":"","kit":"linn:long","machine":"linn","gain":0.4017,"sum":2059.245},{"name":"Linn gated","also":"","kit":"linn:gated","machine":"linn","gain":0.417,"sum":1236.831},{"name":"DMX stock","also":"","kit":"dmx:stock","machine":"dmx","gain":0.3273,"sum":1128.642},{"name":"DMX boom","also":"","kit":"dmx:boom","machine":"dmx","gain":0.2979,"sum":1574.514},{"name":"DMX tight","also":"","kit":"dmx:tight","machine":"dmx","gain":0.3988,"sum":897.269},{"name":"DMX dark","also":"","kit":"dmx:dark","machine":"dmx","gain":0.3173,"sum":1470.159},{"name":"DMX bright","also":"","kit":"dmx:bright","machine":"dmx","gain":0.3305,"sum":934.497},{"name":"DMX fills","also":"","kit":"dmx:fills","machine":"dmx","gain":0.3079,"sum":1159.593},{"name":"SDS-V","also":"","kit":"simmons:sdsv","machine":"simmons","gain":0.3621,"sum":2023.335},{"name":"Simmons pew","also":"","kit":"simmons:pew","machine":"simmons","gain":0.4473,"sum":1176.968},{"name":"Simmons flat","also":"","kit":"simmons:flat","machine":"simmons","gain":0.3535,"sum":1902.633},{"name":"Simmons noisy","also":"","kit":"simmons:noisy","machine":"simmons","gain":0.555,"sum":836.037},{"name":"Simmons short","also":"","kit":"simmons:short","machine":"simmons","gain":0.4666,"sum":590.696},{"name":"Simmons thunder","also":"","kit":"simmons:thunder","machine":"simmons","gain":0.3431,"sum":2430.772},{"name":"MCS 8-bit","also":"","kit":"mcs:linn","machine":"mcs","gain":0.4029,"sum":1560.835},{"name":"MCS analog","also":"","kit":"mcs:simmons","machine":"mcs","gain":0.3876,"sum":1592.018},{"name":"Plain kit, both tunings","also":"","kit":"plain:studio","machine":"plain","gain":0.1976,"sum":2403.861}]},{"voice":"tomHi","label":"High tom","sounds":[{"name":"808 boom","also":"","kit":"808:boom","machine":"808","gain":0.2511,"sum":1063.118},{"name":"808 tight, 808 electro, 808 soft, 808 crack","also":"","kit":"808:tight","machine":"808","gain":0.251,"sum":1054.819},{"name":"808 deep","also":"","kit":"808:deep","machine":"808","gain":0.2502,"sum":1071.188},{"name":"808 bright","also":"","kit":"808:bright","machine":"808","gain":0.2588,"sum":1011.357},{"name":"LinnDrum stock","also":"","kit":"linn:stock","machine":"linn","gain":0.41,"sum":1392.647},{"name":"Linn fat","also":"","kit":"linn:fat","machine":"linn","gain":0.4078,"sum":1626.106},{"name":"Linn tight","also":"","kit":"linn:tight","machine":"linn","gain":0.4218,"sum":1193.372},{"name":"LM-1 crunch","also":"","kit":"linn:lm1","machine":"linn","gain":0.4118,"sum":1284.673},{"name":"Linn clean 12-bit","also":"","kit":"linn:clean","machine":"linn","gain":0.4116,"sum":1438.619},{"name":"Linn long tail","also":"","kit":"linn:long","machine":"linn","gain":0.4097,"sum":1604.204},{"name":"Linn gated","also":"","kit":"linn:gated","machine":"linn","gain":0.4246,"sum":1084.033},{"name":"DMX stock","also":"","kit":"dmx:stock","machine":"dmx","gain":0.3578,"sum":1001.482},{"name":"DMX boom","also":"","kit":"dmx:boom","machine":"dmx","gain":0.3273,"sum":1391.548},{"name":"DMX tight","also":"","kit":"dmx:tight","machine":"dmx","gain":0.4274,"sum":812.023},{"name":"DMX dark","also":"","kit":"dmx:dark","machine":"dmx","gain":0.3486,"sum":1309.416},{"name":"DMX bright","also":"","kit":"dmx:bright","machine":"dmx","gain":0.3619,"sum":827.369},{"name":"DMX fills","also":"","kit":"dmx:fills","machine":"dmx","gain":0.3391,"sum":931.392},{"name":"SDS-V","also":"","kit":"simmons:sdsv","machine":"simmons","gain":0.4025,"sum":1582.985},{"name":"Simmons pew","also":"","kit":"simmons:pew","machine":"simmons","gain":0.5062,"sum":915.117},{"name":"Simmons flat","also":"","kit":"simmons:flat","machine":"simmons","gain":0.3697,"sum":1584.309},{"name":"Simmons noisy","also":"","kit":"simmons:noisy","machine":"simmons","gain":0.4447,"sum":914.592},{"name":"Simmons short","also":"","kit":"simmons:short","machine":"simmons","gain":0.6328,"sum":396.432},{"name":"Simmons thunder","also":"","kit":"simmons:thunder","machine":"simmons","gain":0.3688,"sum":1969.97},{"name":"MCS 8-bit","also":"","kit":"mcs:linn","machine":"mcs","gain":0.4114,"sum":1278.36},{"name":"MCS analog","also":"","kit":"mcs:simmons","machine":"mcs","gain":0.3987,"sum":1359.473},{"name":"Plain kit, both tunings","also":"","kit":"plain:studio","machine":"plain","gain":0.2026,"sum":2147.922}]},{"voice":"congaLo","label":"Low conga","sounds":[{"name":"LinnDrum stock","also":"","kit":"linn:stock","machine":"linn","gain":0.4087,"sum":1191.422},{"name":"Linn fat","also":"","kit":"linn:fat","machine":"linn","gain":0.4088,"sum":1186.502},{"name":"Linn tight","also":"","kit":"linn:tight","machine":"linn","gain":0.4087,"sum":1202.893},{"name":"LM-1 crunch","also":"","kit":"linn:lm1","machine":"linn","gain":0.4084,"sum":1122.442},{"name":"Linn clean 12-bit","also":"","kit":"linn:clean","machine":"linn","gain":0.4086,"sum":1229.416},{"name":"Linn long tail","also":"","kit":"linn:long","machine":"linn","gain":0.4088,"sum":1207.225},{"name":"Linn gated","also":"","kit":"linn:gated","machine":"linn","gain":0.4089,"sum":1197.172},{"name":"MCS 8-bit","also":"","kit":"mcs:linn","machine":"mcs","gain":0.4087,"sum":1118.204},{"name":"Plain kit, both tunings","also":"The 808 and DMX kits play this one too: the engine has no conga of their own.","kit":"plain:studio","machine":"plain","gain":0.2219,"sum":1527.825}]},{"voice":"congaHi","label":"High conga","sounds":[{"name":"LinnDrum stock","also":"","kit":"linn:stock","machine":"linn","gain":0.559,"sum":618.187},{"name":"Linn fat","also":"","kit":"linn:fat","machine":"linn","gain":0.559,"sum":614.762},{"name":"Linn tight","also":"","kit":"linn:tight","machine":"linn","gain":0.5593,"sum":625.831},{"name":"LM-1 crunch","also":"","kit":"linn:lm1","machine":"linn","gain":0.5595,"sum":574.044},{"name":"Linn clean 12-bit","also":"","kit":"linn:clean","machine":"linn","gain":0.5414,"sum":669.121},{"name":"Linn long tail","also":"","kit":"linn:long","machine":"linn","gain":0.5592,"sum":629.339},{"name":"Linn gated","also":"","kit":"linn:gated","machine":"linn","gain":0.5594,"sum":622.231},{"name":"MCS 8-bit","also":"","kit":"mcs:linn","machine":"mcs","gain":0.56,"sum":571.537},{"name":"Plain kit, both tunings","also":"The 808 and DMX kits play this one too: the engine has no conga of their own.","kit":"plain:studio","machine":"plain","gain":0.236,"sum":1270.777}]},{"voice":"cowbell","label":"Cowbell","sounds":[{"name":"LinnDrum stock","also":"","kit":"linn:stock","machine":"linn","gain":0.6266,"sum":305.062},{"name":"Linn fat","also":"","kit":"linn:fat","machine":"linn","gain":0.626,"sum":304.901},{"name":"Linn tight","also":"","kit":"linn:tight","machine":"linn","gain":0.6259,"sum":305.527},{"name":"LM-1 crunch","also":"","kit":"linn:lm1","machine":"linn","gain":0.6276,"sum":300.687},{"name":"Linn clean 12-bit","also":"","kit":"linn:clean","machine":"linn","gain":0.6259,"sum":306.086},{"name":"Linn long tail","also":"","kit":"linn:long","machine":"linn","gain":0.6261,"sum":305.624},{"name":"Linn gated","also":"","kit":"linn:gated","machine":"linn","gain":0.6261,"sum":305.351},{"name":"DMX, all 6 kits","also":"","kit":"dmx:stock","machine":"dmx","gain":0.7184,"sum":311.007},{"name":"MCS 8-bit","also":"","kit":"mcs:linn","machine":"mcs","gain":0.6266,"sum":300.532}]},{"voice":"clave","label":"Clave","sounds":[{"name":"LinnDrum stock","also":"","kit":"linn:stock","machine":"linn","gain":0.9241,"sum":105.758},{"name":"Linn fat","also":"","kit":"linn:fat","machine":"linn","gain":0.9295,"sum":104.029},{"name":"Linn tight","also":"","kit":"linn:tight","machine":"linn","gain":0.9069,"sum":111.571},{"name":"LM-1 crunch","also":"","kit":"linn:lm1","machine":"linn","gain":1.003,"sum":85.914},{"name":"Linn clean 12-bit","also":"","kit":"linn:clean","machine":"linn","gain":0.865,"sum":132.931},{"name":"Linn long tail","also":"","kit":"linn:long","machine":"linn","gain":0.9034,"sum":113.656},{"name":"Linn gated","also":"","kit":"linn:gated","machine":"linn","gain":0.9139,"sum":108.98},{"name":"DMX, all 6 kits","also":"","kit":"dmx:stock","machine":"dmx","gain":0.8978,"sum":187.275},{"name":"MCS 8-bit","also":"","kit":"mcs:linn","machine":"mcs","gain":1.0093,"sum":85.004}]},{"voice":"tamb","label":"Tambourine","sounds":[{"name":"LinnDrum stock","also":"","kit":"linn:stock","machine":"linn","gain":1.3206,"sum":153.886},{"name":"Linn fat","also":"","kit":"linn:fat","machine":"linn","gain":1.33,"sum":152.134},{"name":"Linn tight","also":"","kit":"linn:tight","machine":"linn","gain":1.3131,"sum":155.711},{"name":"LM-1 crunch","also":"","kit":"linn:lm1","machine":"linn","gain":1.3861,"sum":139.512},{"name":"Linn clean 12-bit","also":"","kit":"linn:clean","machine":"linn","gain":1.2817,"sum":162.334},{"name":"Linn long tail","also":"","kit":"linn:long","machine":"linn","gain":1.3153,"sum":156.238},{"name":"Linn gated","also":"","kit":"linn:gated","machine":"linn","gain":1.3195,"sum":154.736},{"name":"DMX, all 6 kits","also":"","kit":"dmx:stock","machine":"dmx","gain":1.6357,"sum":181.978},{"name":"MCS 8-bit","also":"","kit":"mcs:linn","machine":"mcs","gain":1.3857,"sum":138.695}]},{"voice":"cabasa","label":"Cabasa","sounds":[{"name":"LinnDrum stock","also":"","kit":"linn:stock","machine":"linn","gain":2.0148,"sum":86.373},{"name":"Linn fat","also":"","kit":"linn:fat","machine":"linn","gain":2.0054,"sum":86.245},{"name":"Linn tight","also":"","kit":"linn:tight","machine":"linn","gain":1.9837,"sum":89.344},{"name":"LM-1 crunch","also":"","kit":"linn:lm1","machine":"linn","gain":2.1335,"sum":74.16},{"name":"Linn clean 12-bit","also":"","kit":"linn:clean","machine":"linn","gain":1.8404,"sum":99.048},{"name":"Linn long tail","also":"","kit":"linn:long","machine":"linn","gain":1.8942,"sum":93.599},{"name":"Linn gated","also":"","kit":"linn:gated","machine":"linn","gain":1.9291,"sum":90.164},{"name":"DMX, all 6 kits","also":"","kit":"dmx:stock","machine":"dmx","gain":2.2351,"sum":115.877},{"name":"MCS 8-bit","also":"","kit":"mcs:linn","machine":"mcs","gain":2.168,"sum":72.637}]}]};
+  var ID = D.id, SHA = D.sha, KEY = "unison-drum-pad-" + ID, PADS = D.pads;
+  var ALL = []; PADS.forEach(function(p, pi){ p.sounds.forEach(function(s, si){ s.pi = pi; s.si = si; s.ix = ALL.length; ALL.push(s); }); });
+  function ios(){ try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {} }
+  ios();
+  var statusEl = document.getElementById("status"), statusTimer = 0;
+  function status(t, ok, hold){ statusEl.textContent = t; statusEl.className = ok ? "ok" : ""; clearTimeout(statusTimer); if (t && !hold) statusTimer = setTimeout(function(){ progress(); }, 3000); }
+
+  // ---- marks and notes ----------------------------------------------------
+  var marks = ALL.map(function(){ return 0; }), notes = PADS.map(function(){ return ""; }), gnote = "";
+  var cur = PADS.map(function(){ return 0; }), sel = 0;
+  function encode(){
+    var s = "m=" + ID + "." + SHA + "." + marks.join("");
+    notes.forEach(function(n, i){ if (n) s += "&n" + i + "=" + encodeURIComponent(n); });
+    if (gnote) s += "&g=" + encodeURIComponent(gnote);
+    return s;
+  }
+  function field(h, name){ var r = new RegExp("[#&]" + name + "=([^&]*)").exec("&" + h); try { return r ? decodeURIComponent(r[1]) : ""; } catch (e) { return ""; } }
+  function decodeInto(h){
+    h = (h || "").replace(/^#/, "");
+    var m = /(?:^|&)m=([a-z0-9]+)\.([0-9a-f]+)\.([0-3]*)/.exec(h);
+    if (!m || m[1] !== ID) return false;
+    marks = ALL.map(function(_, i){ return +(m[3][i] || 0); });
+    notes = PADS.map(function(_, i){ return field(h, "n" + i); });
+    gnote = field(h, "g");
+    return true;
+  }
+  function save(){
+    var h = encode();
+    try { history.replaceState(null, "", "#" + h); } catch (e) { location.hash = h; }
+    try { localStorage.setItem(KEY, h); try { localStorage.setItem(KEY + "-view", JSON.stringify({ sel: sel, cur: cur })); } catch (e) {} } catch (e) {}
+    progress();
+  }
+  (function restore(){
+    if (!decodeInto(location.hash)) { try { decodeInto(localStorage.getItem(KEY)); } catch (e) {} }
+    try { var v = JSON.parse(localStorage.getItem(KEY + "-view") || "null"); if (v && v.cur && v.cur.length === PADS.length) { cur = v.cur.map(function(c, i){ return Math.min(Math.max(0, c | 0), PADS[i].sounds.length - 1); }); sel = Math.min(Math.max(0, v.sel | 0), PADS.length - 1); } } catch (e) {}
+  })();
+
+  // ---- audio --------------------------------------------------------------
+  var AC = window.AudioContext || window.webkitAudioContext, ctx = null, out = null;
+  try { ctx = new AC({ latencyHint: "interactive" }); } catch (e) { ctx = new AC(); }
+  out = ctx.createGain();
+  var lim = ctx.createDynamicsCompressor();   // a safety net only: every sound peaks under -1 dB
+  lim.threshold.value = -1; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.1;
+  out.connect(lim); lim.connect(ctx.destination);
+  var startBtn = document.getElementById("start");
+  function running(){ return ctx.state === "running"; }
+  function paintStart(){ startBtn.style.display = running() ? "none" : "block"; }
+  function unlock(){
+    ios();
+    if (!running()) {
+      try { var b = ctx.createBuffer(1, 1, ctx.sampleRate), s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(0); } catch (e) {}
+      try { var p = ctx.resume(); if (p && p.then) p.then(paintStart, paintStart); } catch (e) {}
+    }
+    paintStart();
+  }
+  ctx.onstatechange = paintStart;
+  startBtn.onclick = unlock;
+  ["touchend", "click", "keydown"].forEach(function(t){ document.addEventListener(t, function(){ if (!running()) unlock(); }, { passive: true, capture: true }); });
+
+  var bufs = {};   // sound index -> AudioBuffer
+  var voices = {}; // pad index -> { src, g }   (a pad cuts its own last hit, like one voice of a machine)
+  var lastHit = null;
+  function fire(pi, evTime){
+    var s = PADS[pi].sounds[cur[pi]], b = bufs[s.ix];
+    var padEl = padEls[pi];
+    flash(padEl); if (pi === sel) flash(hitBtn);
+    if (!b) { pending = { pi: pi }; worker && worker.postMessage({ first: s.kit }); status("Building that sound, one moment", false, true); return null; }
+    var t = ctx.currentTime, now = performance.now();
+    cut(pi, t);
+    if (PADS[pi].voice === "hatClosed") { var oh = indexOfVoice("hatOpen"); if (oh > -1) cut(oh, t); }   // the hat choke
+    var src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = b; g.gain.value = s.gain; src.connect(g); g.connect(out);
+    src.start(0);
+    voices[pi] = { src: src, g: g };
+    lastHit = { pi: pi, ix: s.ix, ctxTime: t, now: now, evTime: evTime || now, running: running() };
+    return lastHit;
+  }
+  function cut(pi, t){ var v = voices[pi]; if (!v) return; try { v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(v.g.gain.value, t); v.g.gain.linearRampToValueAtTime(0, t + 0.004); v.src.stop(t + 0.006); } catch (e) {} voices[pi] = null; }
+  function indexOfVoice(v){ for (var i = 0; i < PADS.length; i++) if (PADS[i].voice === v) return i; return -1; }
+  function flash(el){ el.classList.add("hit"); clearTimeout(el._ft); el._ft = setTimeout(function(){ el.classList.remove("hit"); }, 110); }
+  var pending = null;
+
+  // ---- the engine, in a worker --------------------------------------------
+  var CACHE = D.cache, worker = null, built = 0, wanted = 0, buildMs = 0, mism = [];
+  function getFile(url){
+    var net = function(){ return fetch(url).then(function(r){ if (!r.ok) throw new Error(url + " " + r.status); return r; }); };
+    if (!window.caches) return net();
+    return caches.open(CACHE).then(function(c){ return c.match(url); }).then(function(r){ return r || net(); }, net);
+  }
+  var buildEl = document.getElementById("build");
+  function buildSay(t, cls){ buildEl.textContent = t; buildEl.className = cls || ""; }
+  function startEngine(){
+    buildSay("Getting the instruments ready…");
+    getFile(D.engine).then(function(r){ return r.text(); }).then(function(src){
+      var url = URL.createObjectURL(new Blob([src], { type: "application/javascript" }));
+      worker = new Worker(url);
+      // one job per kit: the voices whose sound this kit stands for
+      var jobs = {}, order = [];
+      ALL.forEach(function(s){ if (!jobs[s.kit]) { jobs[s.kit] = { k: D.kits.filter(function(k){ return k.id === s.kit; })[0], want: [] }; order.push(s.kit); } var v = PADS[s.pi].voice; if (jobs[s.kit].want.indexOf(v) < 0) jobs[s.kit].want.push(v); });
+      wanted = order.length;
+      // the sound each pad shows now goes first
+      var first = []; PADS.forEach(function(p, i){ var k = p.sounds[cur[i]].kit; if (first.indexOf(k) < 0) first.push(k); });
+      order = first.concat(order.filter(function(k){ return first.indexOf(k) < 0; }));
+      worker.onmessage = function(e){
+        var m = e.data; built++; buildMs += m.ms;
+        if (m.error) { mism.push(m.id + ": " + m.error); }
+        ALL.forEach(function(s){
+          if (s.kit !== m.id) return;
+          var v = PADS[s.pi].voice, d = m.voices[v];
+          if (!d) return;
+          if (Math.abs(m.sums[v] - s.sum) > 0.01 * Math.max(1, s.sum)) mism.push(PADS[s.pi].label + " / " + s.name + ": built " + m.sums[v] + ", page expects " + s.sum);
+          var b = ctx.createBuffer(1, d.length, ctx.sampleRate); b.getChannelData(0).set(d); bufs[s.ix] = b;
+        });
+        paintPads();
+        if (pending && bufs[PADS[pending.pi].sounds[cur[pending.pi]].ix]) { var p = pending; pending = null; status(""); fire(p.pi); }
+        if (built >= wanted) buildSay(mism.length ? "Ready, but " + mism.length + " sound(s) did not match the build. Tell me." : "Ready: all " + ALL.length + " sounds.", mism.length ? "bad" : "ok");
+        else buildSay("Getting the instruments ready: " + built + " of " + wanted + " kits. The pads already lit work now.");
+      };
+      worker.onerror = function(e){ buildSay("The instruments did not load (" + (e.message || "worker error") + "). Reload the page.", "bad"); };
+      worker.postMessage({ rate: ctx.sampleRate, jobs: order.map(function(k){ return jobs[k]; }) });
+    }).catch(function(){ buildSay("The instruments did not load. Check the wifi and reload.", "bad"); });
+  }
+
+  // ---- build the page -----------------------------------------------------
+  function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  var padsEl = document.getElementById("pads"), padEls = [], hitBtn = document.getElementById("hit");
+  PADS.forEach(function(p, pi){
+    var b = el("button", "pad"); b.dataset.pi = pi;
+    b.innerHTML = "<b></b><span></span>"; b.querySelector("b").textContent = p.label;
+    // a tap: the hit on pointerdown when the sound is on; otherwise the click turns it on and plays
+    var downAt = 0;
+    b.addEventListener("pointerdown", function(e){ if (!running()) return; downAt = e.timeStamp || 1; fire(pi, e.timeStamp); choose(pi, false); }, { passive: true });
+    b.addEventListener("click", function(){ if (downAt) { downAt = 0; return; } unlock(); var go = function(){ fire(pi); choose(pi, false); }; if (running()) go(); else { var p2 = ctx.resume(); if (p2 && p2.then) p2.then(go, go); else setTimeout(go, 30); } });
+    b.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+    padsEl.appendChild(b); padEls.push(b);
+  });
+  var ehead = document.getElementById("ehead"), sname = document.getElementById("sname"), salso = document.getElementById("salso");
+  var marksEl = document.getElementById("marks"), padnote = document.getElementById("padnote"), listEl = document.getElementById("list"), lhead = document.getElementById("lhead");
+  var MK = ["", "keep", "cut", "unsure"];
+  function paintPads(){
+    padEls.forEach(function(b, pi){
+      var p = PADS[pi], s = p.sounds[cur[pi]];
+      b.querySelector("span").textContent = (cur[pi] + 1) + "/" + p.sounds.length + " " + s.name;
+      b.dataset.m = marks[s.ix];
+      b.classList.toggle("sel", pi === sel);
+      b.classList.toggle("wait", !bufs[s.ix]);
+      b.classList.toggle("done", p.sounds.every(function(x){ return marks[x.ix]; }));
+    });
+  }
+  function paintEditor(){
+    var p = PADS[sel], s = p.sounds[cur[sel]];
+    ehead.textContent = p.label + ": sound " + (cur[sel] + 1) + " of " + p.sounds.length;
+    sname.textContent = s.name; salso.textContent = s.also || "";
+    [].forEach.call(marksEl.children, function(b){ b.classList.toggle("sel", +b.dataset.v === marks[s.ix]); });
+    padnote.placeholder = "Note on the " + p.label.toLowerCase() + " sounds (optional)";
+    if (document.activeElement !== padnote) padnote.value = notes[sel];
+    lhead.textContent = "Every " + p.label.toLowerCase() + " (" + p.sounds.length + ")";
+  }
+  function paintList(){
+    listEl.textContent = "";
+    PADS[sel].sounds.forEach(function(s, si){
+      var b = el("button"); b.dataset.si = si; b.dataset.m = marks[s.ix];
+      b.appendChild(el("span", "n", String(si + 1))); b.appendChild(el("span", "t", s.name)); b.appendChild(el("span", "k", MK[marks[s.ix]]));
+      b.classList.toggle("cur", si === cur[sel]);
+      b.onclick = function(){ unlock(); cur[sel] = si; fire(sel); paint(); saveView(); };
+      listEl.appendChild(b);
+    });
+  }
+  function paint(){ paintPads(); paintEditor(); paintList(); }
+  function choose(pi, scroll){ if (sel === pi) return; sel = pi; paint(); saveView(); }
+  function saveView(){ try { localStorage.setItem(KEY + "-view", JSON.stringify({ sel: sel, cur: cur })); } catch (e) {} }
+  function stepBy(d){ var n = PADS[sel].sounds.length; cur[sel] = (cur[sel] + d + n) % n; fire(sel); paint(); saveView(); }
+  function fast(btn, fn){
+    var downAt = 0;
+    btn.addEventListener("pointerdown", function(e){ if (!running()) return; downAt = 1; fn(e.timeStamp); }, { passive: true });
+    btn.addEventListener("click", function(){ if (downAt) { downAt = 0; return; } unlock(); var go = function(){ fn(); }; if (running()) go(); else { var p = ctx.resume(); if (p && p.then) p.then(go, go); else setTimeout(go, 30); } });
+  }
+  fast(document.getElementById("prev"), function(){ stepBy(-1); });
+  fast(document.getElementById("next"), function(){ stepBy(1); });
+  fast(hitBtn, function(t){ fire(sel, t); });
+  [].forEach.call(marksEl.children, function(b){
+    b.onclick = function(){ var s = PADS[sel].sounds[cur[sel]], v = +b.dataset.v; marks[s.ix] = marks[s.ix] === v ? 0 : v; save(); paint(); };
+  });
+  padnote.oninput = function(){ notes[sel] = padnote.value; save(); };
+  var pn = document.getElementById("pagenote"); pn.value = gnote; pn.oninput = function(){ gnote = pn.value; save(); };
+  function progress(){ var n = 0; marks.forEach(function(m){ if (m) n++; }); statusEl.className = ""; statusEl.textContent = n + " of " + ALL.length + " marked"; }
+  paint(); progress(); paintStart();
+  startEngine();
+
+  // ---- copy link ----------------------------------------------------------
+  document.getElementById("copy").onclick = function(){
+    save();
+    var u = location.href, ok = function(){ status("Copied. Text it to me.", true); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(ok, fb); else fb();
+    function fb(){ var f = document.getElementById("fallback"); f.style.display = "block"; f.value = u; f.focus(); f.select(); status("Select the link and copy it", false, true); }
+  };
+
+  // ---- save for offline ---------------------------------------------------
+  var saveBtn = document.getElementById("save"), saveState = document.getElementById("savestate");
+  var PAGE = location.pathname, FILES = [PAGE, D.engine];
+  function say(t, cls){ saveState.textContent = t; saveState.className = cls || "dim"; }
+  var canSave = !!(window.caches && navigator.serviceWorker && /^https?:$/.test(location.protocol));
+  if (!canSave) { saveBtn.style.display = "none"; say("Saving for offline is not available in this browser window (a Private tab can't do it), so the page needs wifi to open."); }
+  else {
+    navigator.serviceWorker.register(D.sw, { scope: D.swScope }).catch(function(){});
+    caches.open(CACHE).then(function(c){ return Promise.all(FILES.map(function(u){ return c.match(u); })); }).then(function(rs){
+      if (rs.every(Boolean)) { saveBtn.textContent = "Save again"; say("Saved on this phone. The page opens and plays without wifi.", "ok"); }
+    }).catch(function(){});
+    saveBtn.onclick = function(){
+      saveBtn.disabled = true; say("Saving…");
+      caches.open(CACHE).then(function(c){
+        return Promise.all(FILES.map(function(u){ return fetch(u, { cache: "reload" }).then(function(r){ if (!r.ok) throw new Error(r.status); return c.put(u, r); }); }))
+          .then(function(){ return Promise.all(FILES.map(function(u){ return c.match(u); })); });
+      }).then(function(rs){
+        saveBtn.disabled = false;
+        if (rs.every(Boolean)) { saveBtn.textContent = "Save again"; say("Saved on this phone. To be sure, switch to airplane mode and reload the page.", "ok"); }
+        else say("Not everything saved. Check the wifi and tap again.", "bad");
+      }, function(){ saveBtn.disabled = false; say("Could not save. Check the wifi and tap again. The page still works on wifi.", "bad"); });
+    };
+  }
+
+  // the check's hooks (scripts/check-drum-pad.mjs)
+  window.__dp = { data: D, all: ALL, ctx: function(){ return ctx; }, ready: function(){ return built >= wanted && wanted > 0; }, built: function(){ return [built, wanted, buildMs]; },
+    mismatches: function(){ return mism.slice(); }, lastHit: function(){ return lastHit; }, encode: encode, cur: function(){ return cur.slice(); }, sel: function(){ return sel; },
+    set: function(pi, si){ sel = pi; cur[pi] = si; paint(); }, has: function(ix){ return !!bufs[ix]; } };
+})();
+</script>
+</body>
+</html>
