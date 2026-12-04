@@ -52,7 +52,7 @@ function setup() {
       bow = false;
     }
     if (R.random_bool(0.5)) {
-      sl = 2 * R.random_int(1, floor(du / 6));
+      sl = R.random_int(1, min(4, floor(du / 3)));
     }
   }
   c = dist(0, 0, sl, dv);
@@ -139,6 +139,10 @@ function setup() {
   }
   if (span % n != 0 || (span / n < 2 && full > 8)) {
     n = 2;
+  }
+  // an odd distance has no halves: steps instead
+  if (span % n != 0) {
+    stepped = true;
   }
   // steps: one unit only when the whole form is 8 units or less in that
   // direction, and they can reach the halfway mark but never cross it
