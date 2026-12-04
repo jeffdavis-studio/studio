@@ -38,15 +38,20 @@ function setup() {
   flipu = R.random_bool(0.5);
   flipv = R.random_bool(0.5);
 
+  // 0 to 3 dividing lines
+  lines = R.random_int(0, cap - 1);
+
   // one side: slant and bow, either can be absent. A bow only goes outward.
-  sl = 0;
-  if (R.random_bool(0.5)) {
-    sl = 2 * R.random_int(1, floor(du / 6));
-  }
   bow = R.random_bool(0.4);
   // no curve if it would enter the margin
   if (du / 2 + 1 > (turn ? gh : gw) / 2 - margin) {
     bow = false;
+  }
+  // at least one change from the base rectangle: a form with no curve
+  // and no dividing line always gets a slant
+  sl = 0;
+  if (R.random_bool(0.5) || (!bow && lines == 0)) {
+    sl = 2 * R.random_int(1, floor(du / 6));
   }
   c = dist(0, 0, sl, dv);
   rise = 0;
@@ -111,7 +116,6 @@ function setup() {
   if (bow && side == 0) {
     side = R.random_int(1, 3);
   }
-  lines = R.random_int(0, cap - 1);
   stepped = R.random_bool(0.5);
   // the distance the sliding side can travel. Across a slanted form it is
   // measured along the short edge, so halves, thirds, quarters and the
