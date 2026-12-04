@@ -53,9 +53,13 @@ function setup() {
 
   // opposite side: 0 untouched, 1 parallel (same line shifted), 2 mirrored
   opp = R.random_int(0, 2);
+  if (du - 2 * sl - rise < 2) {
+    opp = 1;
+  }
 
   // the changed side as points, in units. An arc rises a whole number of units
   // from the side; its center is k side lengths from the middle of the side.
+  // A bowed side sits one rise in, so the curve stays inside the base rectangle.
   lpts = [];
   if (bow) {
     let cx = sl / 2 + k * dv;
@@ -70,7 +74,7 @@ function setup() {
     }
     let r = dist(0, 0, cx, cy);
     for (let i = 0; i <= 48; i++) {
-      lpts.push([cx + r * cos(a0 + (da * i) / 48), cy + r * sin(a0 + (da * i) / 48)]);
+      lpts.push([rise + cx + r * cos(a0 + (da * i) / 48), cy + r * sin(a0 + (da * i) / 48)]);
     }
   } else {
     lpts.push([0, 0]);
@@ -115,14 +119,20 @@ function setup() {
   full = dv;
   if (side < 2) {
     full = du;
-    span = du - sl;
+    span = du - sl - rise;
     if (opp == 2) {
-      span = du - 2 * sl;
+      span = du - 2 * sl - rise;
     }
   }
   n = R.random_int(2, cap);
   if (span % n != 0 || (span / n < 2 && full > 8)) {
     n = 2;
+  }
+  if (div == 1 && span % n != 0) {
+    div = 2;
+  }
+  if (span < 4 && full > 8) {
+    div = 0;
   }
   // one unit pieces only when the whole form is 8 units or less in that direction
   step = 2;
