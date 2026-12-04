@@ -1,4 +1,4 @@
-let R, w, h, unit, size, bw, bh, du, dv, turn, flipu, flipv, sl, bow, inward, c, k, rise, opp, side, div, span, n, step, lines, lpts, cpts, rpts;
+let R, w, h, unit, size, bw, bh, du, dv, turn, flipu, flipv, sl, bow, c, k, rise, opp, side, div, span, n, step, lines, lpts, cpts, rpts;
 let gw = 24;
 let gh = 18;
 let cap = 4;
@@ -37,13 +37,12 @@ function setup() {
   flipu = R.random_bool(0.5);
   flipv = R.random_bool(0.5);
 
-  // one side: slant and bow, either can be absent
+  // one side: slant and bow, either can be absent. A bow only goes outward.
   sl = 0;
   if (R.random_bool(0.5)) {
     sl = 2 * R.random_int(1, floor(du / 6));
   }
   bow = R.random_bool(0.5);
-  inward = R.random_bool(0.5);
   c = dist(0, 0, sl, dv);
   rise = 0;
   k = 0;
@@ -54,12 +53,6 @@ function setup() {
 
   // opposite side: 0 untouched, 1 parallel (same line shifted), 2 mirrored
   opp = R.random_int(0, 2);
-  if (opp < 2 && rise + sl > du - 2) {
-    inward = false;
-  }
-  if (opp == 2 && 2 * (rise + sl) > du - 2) {
-    inward = false;
-  }
 
   // the changed side as points, in units. An arc rises a whole number of units
   // from the side; its center is k side lengths from the middle of the side.
@@ -67,10 +60,6 @@ function setup() {
   if (bow) {
     let cx = sl / 2 + k * dv;
     let cy = dv / 2 - k * sl;
-    if (inward) {
-      cx = sl / 2 - k * dv;
-      cy = dv / 2 + k * sl;
-    }
     let a0 = atan2(0 - cy, 0 - cx);
     let da = atan2(dv - cy, sl - cx) - a0;
     if (da > PI) {
@@ -88,10 +77,10 @@ function setup() {
     lpts.push([sl, dv]);
   }
 
-  // the opposite side. No more than one slanted arc on the page:
-  // a slanted arc is copied across as its slanted line.
+  // the opposite side. One curve at most in a drawing:
+  // a bowed side is copied across as its straight line.
   cpts = lpts;
-  if (sl > 0 && bow) {
+  if (bow) {
     cpts = [
       [0, 0],
       [sl, dv],
@@ -113,7 +102,7 @@ function setup() {
 
   // subdivision: one side slides into the form. 0 none, 1 uniform, 2 steps that stop short
   side = R.random_int(0, 3);
-  if (sl > 0 && bow && side == 0) {
+  if (bow && side == 0) {
     side = R.random_int(1, 3);
   }
   div = R.random_choice([0, 1, 1, 2, 2]);
@@ -141,7 +130,7 @@ function setup() {
   window.$features = {
     Size: bw + ' x ' + bh,
     Slant: sl,
-    Bow: bow ? (inward ? 'In' : 'Out') : 'None',
+    Bow: rise,
     Opposite: ['Straight', 'Parallel', 'Mirrored'][opp],
     Division: ['None', 'Uniform', 'Steps'][div],
     Shapes: lines + 1,
