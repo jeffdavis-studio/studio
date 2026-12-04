@@ -38,20 +38,22 @@ function setup() {
   flipu = R.random_bool(0.5);
   flipv = R.random_bool(0.5);
 
-  // 0 to 3 dividing lines
-  lines = R.random_int(0, cap - 1);
-
-  // one side: slant and bow, either can be absent. A bow only goes outward.
-  bow = R.random_bool(0.4);
-  // no curve if it would enter the margin
-  if (du / 2 + 1 > (turn ? gh : gw) / 2 - margin) {
-    bow = false;
-  }
-  // at least one change from the base rectangle: a form with no curve
-  // and no dividing line always gets a slant
+  // 0 to 3 dividing lines, and one side: slant and bow, either can be absent.
+  // A bow only goes outward. At least one change from the base rectangle:
+  // with no line, no bow and no slant, all three are drawn again.
+  lines = 0;
+  bow = false;
   sl = 0;
-  if (R.random_bool(0.5) || (!bow && lines == 0)) {
-    sl = 2 * R.random_int(1, floor(du / 6));
+  while (lines == 0 && !bow && sl == 0) {
+    lines = R.random_int(0, cap - 1);
+    bow = R.random_bool(0.4);
+    // no curve if it would enter the margin
+    if (du / 2 + 1 > (turn ? gh : gw) / 2 - margin) {
+      bow = false;
+    }
+    if (R.random_bool(0.5)) {
+      sl = 2 * R.random_int(1, floor(du / 6));
+    }
   }
   c = dist(0, 0, sl, dv);
   rise = 0;
