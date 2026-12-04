@@ -78,6 +78,35 @@
             for (let j = 0; j < cases.length; j++) {
                 html += '<div class="row">' + form(cases[j], false) + form(cases[j], true) + '</div><div class="note">' + cases[j][7] + '</div>';
             }
+            // the parallel band: the same arc shifted across, against an arc from the same center, against no slant
+            function band(dv, sl, rise, wd, kind) {
+                let s = kind == 2 ? 0 : sl;
+                let l = side(dv, s, rise, false, false);
+                let c = Math.sqrt(s * s + dv * dv);
+                let k = (c * c / 4 - rise * rise) / (2 * rise * c);
+                let cx = s / 2 + k * dv;
+                let cy = dv / 2 - k * s;
+                let r = Math.sqrt(cx * cx + cy * cy);
+                let rp = [];
+                for (let i = 0; i <= 64; i++) {
+                    let y = dv * i / 64;
+                    if (kind == 1) { rp.push([cx - Math.sqrt((r - wd) * (r - wd) - (y - cy) * (y - cy)), y]); }
+                    else { rp.push([l[i][0] + wd, l[i][1]]); }
+                }
+                let all = l.concat(rp.slice().reverse());
+                let d = '';
+                for (let i = 0; i < all.length; i++) {
+                    d += (i == 0 ? 'M' : 'L') + (12 + all[i][0] - (s + wd) / 2).toFixed(3) + ' ' + (9 + all[i][1] - dv / 2).toFixed(3);
+                }
+                let grid = '';
+                for (let i = 0; i <= 24; i++) { grid += '<line x1="' + i + '" y1="0" x2="' + i + '" y2="18"/>'; }
+                for (let i = 0; i <= 18; i++) { grid += '<line x1="0" y1="' + i + '" x2="24" y2="' + i + '"/>'; }
+                return '<svg viewBox="0 0 24 18"><g stroke="#e4e4e4" stroke-width="0.03">' + grid + '</g><path d="' + d + 'Z" fill="none" stroke="#444" stroke-width="0.09" stroke-linejoin="round"/></svg>';
+            }
+            html += '<div class="row head" style="padding-top:18px"><div>The third set: same arc shifted across</div><div>Arc from the same center</div></div>';
+            html += '<div class="row">' + band(12, 4, 1, 4, 0) + band(12, 4, 1, 4, 1) + '</div><div class="note">Slant 4, rise 1, 4 units wide. Left is the current rule. Right keeps the true width even, and the ends no longer match the grid.</div>';
+            html += '<div class="row head"><div>Same arc shifted, with the slant</div><div>Same arc shifted, no slant</div></div>';
+            html += '<div class="row">' + band(12, 4, 2, 4, 0) + band(12, 4, 2, 4, 2) + '</div><div class="note">Slant 4 against slant 0, rise 2. Without the slant the band narrows evenly toward both ends.</div>';
             document.getElementById('rows').innerHTML = html;
         </script>
     </body>
