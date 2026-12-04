@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8">
+        <title>Daily Forms, corner study</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <!--
+            Dev page. Like Art Blocks, it defines tokenData before the artwork
+            loads, so DailyForms_corner.js runs here as it would on chain.
+
+            ?hash=0x<64 hex>   pin the token (otherwise random)
+
+            Tap or click for a new random token. s saves a png, g shows the unit grid.
+        -->
+        <style>
+            html, body {
+                margin: 0;
+                padding: 0;
+                overflow: hidden;
+                background: #fff;
+            }
+            body {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 100vw;
+                height: 100vh;
+            }
+            canvas {
+                display: block;
+            }
+        </style>
+        <script>
+            let params = new URLSearchParams(window.location.search);
+            let hash = params.get('hash');
+            if (!hash) {
+                hash = '0x';
+                for (let i = 0; i < 64; i++) {
+                    hash += Math.floor(Math.random() * 16).toString(16);
+                }
+            }
+            let tokenData = { hash: hash, tokenId: '0' };
+            if (!params.get('still')) {
+                window.addEventListener('click', function () {
+                    window.location.search = '';
+                });
+            }
+        </script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.11.3/p5.min.js"></script>
+        <script>
+            // dev page only: always load the newest copy of the artwork script
+            document.write('<script src="DailyForms_corner.js?t=' + Date.now() + '"><\/script>');
+        </script>
+    </head>
+    <body>
+    </body>
+</html>

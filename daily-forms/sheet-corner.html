@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8">
+        <title>Daily Forms, corner study sheet</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <!-- Dev page: 30 random tokens of DailyForms_v1.js. Tap one to open it alone. Reload for a new set. -->
+        <style>
+            body {
+                margin: 0;
+                padding: 8px;
+                background: #e9e9e9;
+                font: 12px Helvetica, Arial, sans-serif;
+            }
+            #cells {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+                gap: 8px;
+            }
+            a {
+                display: block;
+                position: relative;
+                aspect-ratio: 4 / 3;
+                background: #fff;
+            }
+            iframe {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                height: 100%;
+                border: 0;
+                pointer-events: none;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="cells"></div>
+        <script>
+            let cells = document.getElementById('cells');
+            for (let j = 0; j < 30; j++) {
+                let hash = '0x';
+                for (let i = 0; i < 64; i++) {
+                    hash += Math.floor(Math.random() * 16).toString(16);
+                }
+                let a = document.createElement('a');
+                a.href = 'DailyForms_corner.html?t=' + Date.now() + '&hash=' + hash;
+                let f = document.createElement('iframe');
+                f.src = 'DailyForms_corner.html?still=1&t=' + Date.now() + '&hash=' + hash;
+                a.appendChild(f);
+                cells.appendChild(a);
+            }
+        </script>
+    </body>
+</html>
