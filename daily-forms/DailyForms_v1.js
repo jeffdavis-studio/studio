@@ -43,7 +43,7 @@ function setup() {
   if (R.random_bool(0.5)) {
     sl = 2 * R.random_int(1, floor(du / 6));
   }
-  bow = R.random_bool(0.35);
+  bow = R.random_bool(0.4);
   // no curve if it would enter the margin
   if (du / 2 + 1 > (turn ? gh : gw) / 2 - margin) {
     bow = false;
@@ -125,8 +125,12 @@ function setup() {
       span = du - 2 * sl;
     }
   }
-  // equal pieces: the units have to allow it, else halves
+  // equal pieces: the units have to allow it. Thirds that do not fit try
+  // quarters, quarters try thirds, and after that halves.
   n = lines + 1;
+  if (n > 2 && (span % n != 0 || (span / n < 2 && full > 8))) {
+    n = 7 - n;
+  }
   if (span % n != 0 || (span / n < 2 && full > 8)) {
     n = 2;
   }
