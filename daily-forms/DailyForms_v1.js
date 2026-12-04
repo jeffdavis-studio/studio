@@ -1,4 +1,4 @@
-let R, w, h, unit, size, bw, bh, du, dv, turn, flipu, flipv, sl, bow, inward, c, k, rise, opp, side, div, span, n, step, lines, lpts, rpts;
+let R, w, h, unit, size, bw, bh, du, dv, turn, flipu, flipv, sl, bow, inward, c, k, rise, opp, side, div, span, n, step, lines, lpts, cpts, rpts;
 let gw = 24;
 let gh = 18;
 let cap = 4;
@@ -54,11 +54,7 @@ function setup() {
 
   // opposite side: 0 untouched, 1 parallel (same line shifted), 2 mirrored
   opp = R.random_int(0, 2);
-  // no more than one slanted arc on the page
-  if (sl > 0 && bow) {
-    opp = 0;
-  }
-  if (opp == 0 && rise + sl > du - 2) {
+  if (opp < 2 && rise + sl > du - 2) {
     inward = false;
   }
   if (opp == 2 && 2 * (rise + sl) > du - 2) {
@@ -92,18 +88,26 @@ function setup() {
     lpts.push([sl, dv]);
   }
 
-  // the opposite side
+  // the opposite side. No more than one slanted arc on the page:
+  // a slanted arc is copied across as its slanted line.
+  cpts = lpts;
+  if (sl > 0 && bow) {
+    cpts = [
+      [0, 0],
+      [sl, dv],
+    ];
+  }
   rpts = [];
   if (opp == 0) {
     rpts.push([du, 0]);
     rpts.push([du, dv]);
   }
-  for (let i = 0; i < lpts.length; i++) {
+  for (let i = 0; i < cpts.length; i++) {
     if (opp == 1) {
-      rpts.push([lpts[i][0] + du - sl, lpts[i][1]]);
+      rpts.push([cpts[i][0] + du - sl, cpts[i][1]]);
     }
     if (opp == 2) {
-      rpts.push([du - lpts[i][0], lpts[i][1]]);
+      rpts.push([du - cpts[i][0], cpts[i][1]]);
     }
   }
 

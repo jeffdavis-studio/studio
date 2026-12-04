@@ -44,9 +44,9 @@
                     hash += Math.floor(Math.random() * 16).toString(16);
                 }
                 let a = document.createElement('a');
-                a.href = 'DailyForms_v1.html?hash=' + hash;
+                a.href = 'DailyForms_v1.html?t=' + Date.now() + '&hash=' + hash;
                 let f = document.createElement('iframe');
-                f.src = 'DailyForms_v1.html?still=1&hash=' + hash;
+                f.src = 'DailyForms_v1.html?still=1&t=' + Date.now() + '&hash=' + hash;
                 a.appendChild(f);
                 cells.appendChild(a);
             }

@@ -47,7 +47,10 @@
             }
         </script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.11.3/p5.min.js"></script>
-        <script src="DailyForms_v1.js"></script>
+        <script>
+            // dev page only: always load the newest copy of the artwork script
+            document.write('<script src="DailyForms_v1.js?t=' + Date.now() + '"><\/script>');
+        </script>
     </head>
     <body>
     </body>
