@@ -108,16 +108,16 @@ function setup() {
     side = R.random_int(1, 3);
   }
   div = R.random_choice([0, 1, 1, 2, 2]);
-  // the distance the sliding side can travel. A slanted line is measured
-  // along the short edge of the form, so halves, thirds, quarters and the
+  // the distance the sliding side can travel. Across a slanted form it is
+  // measured along the short edge, so halves, thirds, quarters and the
   // halfway mark all sit on the short edge.
   span = dv;
   full = dv;
   if (side < 2) {
     full = du;
-    span = du - opp * sl;
-    if (opp == 0 && side == 0) {
-      span = du - sl;
+    span = du - sl;
+    if (opp == 2) {
+      span = du - 2 * sl;
     }
   }
   n = R.random_int(2, cap);
