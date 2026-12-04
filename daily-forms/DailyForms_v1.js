@@ -47,7 +47,7 @@ function setup() {
   rise = 0;
   k = 0;
   if (bow) {
-    rise = R.random_int(1, floor(c / 6));
+    rise = 1;
     k = (c * c / 4 - rise * rise) / (2 * rise * c);
   }
 
