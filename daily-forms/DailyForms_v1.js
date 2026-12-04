@@ -1,4 +1,4 @@
-let R, w, h, unit, size, bw, bh, du, dv, turn, flipu, flipv, sl, bow, c, k, rise, opp, side, div, span, n, step, lines, lpts, cpts, rpts;
+let R, w, h, unit, size, bw, bh, du, dv, turn, flipu, flipv, sl, bow, c, k, rise, opp, side, div, span, full, n, step, lines, lpts, cpts, rpts;
 let gw = 24;
 let gh = 18;
 let cap = 4;
@@ -112,19 +112,21 @@ function setup() {
   // along the short edge of the form, so halves, thirds, quarters and the
   // halfway mark all sit on the short edge.
   span = dv;
+  full = dv;
   if (side < 2) {
+    full = du;
     span = du - opp * sl;
     if (opp == 0 && side == 0) {
       span = du - sl;
     }
   }
   n = R.random_int(2, cap);
-  if (span % n != 0) {
+  if (span % n != 0 || (span / n < 2 && full > 8)) {
     n = 2;
   }
-  // one unit steps only when the form is 8 units or less in that direction
+  // one unit pieces only when the whole form is 8 units or less in that direction
   step = 2;
-  if (span <= 8) {
+  if (full <= 8) {
     step = R.random_int(1, 2);
   }
   if (span < 4) {
