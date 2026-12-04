@@ -54,6 +54,10 @@ function setup() {
 
   // opposite side: 0 untouched, 1 parallel (same line shifted), 2 mirrored
   opp = R.random_int(0, 2);
+  // no more than one slanted arc on the page
+  if (sl > 0 && bow) {
+    opp = 0;
+  }
   if (opp == 0 && rise + sl > du - 2) {
     inward = false;
   }
@@ -105,6 +109,9 @@ function setup() {
 
   // subdivision: one side slides into the form. 0 none, 1 uniform, 2 steps that stop short
   side = R.random_int(0, 3);
+  if (sl > 0 && bow && side == 0) {
+    side = R.random_int(1, 3);
+  }
   div = R.random_choice([0, 1, 1, 2, 2]);
   span = dv;
   if (side < 2) {
