@@ -15,14 +15,17 @@ function setup() {
   strokeCap(ROUND);
   strokeJoin(ROUND);
 
-  // base rectangle, whole units, area near 100, leaning wide
+  // base rectangle, whole units: for each short side from 6 to 10, the longest
+  // side that keeps the area at 100 or less. No length is used twice.
+  // The two that fit tall inside the margin can also stand tall.
   size = R.random_choice([
     [10, 10],
+    [11, 9],
+    [9, 11],
     [12, 8],
     [8, 12],
-    [14, 8],
+    [14, 7],
     [16, 6],
-    [18, 6],
   ]);
   bw = size[0];
   bh = size[1];
