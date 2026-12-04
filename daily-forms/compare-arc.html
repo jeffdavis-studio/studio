@@ -91,6 +91,8 @@
                 for (let i = 0; i <= 64; i++) {
                     let y = dv * i / 64;
                     if (kind == 1) { rp.push([cx - Math.sqrt((r - wd) * (r - wd) - (y - cy) * (y - cy)), y]); }
+                    else if (kind == 3) { rp.push([cx + wd * dv / c - Math.sqrt(r * r - (y - cy + wd * s / c) * (y - cy + wd * s / c)), y]); }
+                    else if (kind == 4) { rp.push([l[i][0] + wd * dv / c, l[i][1] - wd * s / c]); }
                     else { rp.push([l[i][0] + wd, l[i][1]]); }
                 }
                 let all = l.concat(rp.slice().reverse());
@@ -107,6 +109,11 @@
             html += '<div class="row">' + band(12, 4, 1, 4, 0) + band(12, 4, 1, 4, 1) + '</div><div class="note">Slant 4, rise 1, 4 units wide. Left is the current rule. Right keeps the true width even, and the ends no longer match the grid.</div>';
             html += '<div class="row head"><div>Same arc shifted, with the slant</div><div>Same arc shifted, no slant</div></div>';
             html += '<div class="row">' + band(12, 4, 2, 4, 0) + band(12, 4, 2, 4, 2) + '</div><div class="note">Slant 4 against slant 0, rise 2. Without the slant the band narrows evenly toward both ends.</div>';
+            html += '<div class="row head" style="padding-top:18px"><div>Now: same arc shifted straight across</div><div>Same arc shifted square to the slanted side</div></div>';
+            html += '<div class="row">' + band(12, 4, 2, 4, 0) + band(12, 4, 2, 4, 3) + '</div><div class="note">Slant 4, rise 2. Right: the arc moves 4 units along the line square to the slanted side, and the level top and bottom edges trim it. The band narrows evenly toward both ends. The two far corners leave the grid.</div>';
+            html += '<div class="row">' + band(12, 4, 1, 4, 0) + band(12, 4, 1, 4, 3) + '</div><div class="note">The same pair at rise 1.</div>';
+            html += '<div class="row head"><div>Shifted square to the side, level ends</div><div>Shifted square to the side, ends square too</div></div>';
+            html += '<div class="row">' + band(12, 4, 2, 4, 3) + band(12, 4, 2, 4, 4) + '</div><div class="note">Right: the ends follow the shift, so the whole form is a bent bar turned to the slant.</div>';
             document.getElementById('rows').innerHTML = html;
         </script>
     </body>
