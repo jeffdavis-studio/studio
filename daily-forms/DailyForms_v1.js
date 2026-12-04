@@ -108,12 +108,18 @@ function setup() {
     side = R.random_int(1, 3);
   }
   div = R.random_choice([0, 1, 1, 2, 2]);
+  // the distance the sliding side can travel. A slanted line is measured
+  // along the short edge of the form, so halves, thirds, quarters and the
+  // halfway mark all sit on the short edge.
   span = dv;
   if (side < 2) {
-    span = du;
-    if (opp == 1) {
+    span = du - opp * sl;
+    if (opp == 0 && side == 0) {
       span = du - sl;
     }
+  }
+  if (div == 2 && span < 4) {
+    div = 1;
   }
   n = R.random_int(2, cap);
   if (span % n != 0) {
