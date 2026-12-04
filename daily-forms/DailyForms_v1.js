@@ -1,4 +1,4 @@
-let R, w, h, unit, size, bw, bh, du, dv, turn, flipu, flipv, sl, bow, c, k, rise, opp, side, div, span, full, n, step, lines, lpts, cpts, rpts;
+let R, w, h, unit, size, bw, bh, du, dv, turn, flipu, flipv, sl, bow, c, k, rise, opp, side, stepped, span, full, n, step, lines, lpts, cpts, rpts;
 let gw = 24;
 let gh = 18;
 let cap = 4;
@@ -105,14 +105,14 @@ function setup() {
     }
   }
 
-  // subdivision: one side slides into the form. 0 none, 1 uniform
-  // (halves, thirds or quarters when the units allow, else halves),
-  // 2 steps of 1 or 2 units that can reach the halfway mark and never cross it
+  // subdivision: one side slides into the form, leaving 0 to 3 dividing lines,
+  // either equal pieces or steps of 1 or 2 units from that side
   side = R.random_int(0, 3);
   if (bow && side == 0) {
     side = R.random_int(1, 3);
   }
-  div = R.random_choice([0, 1, 1, 2, 2]);
+  lines = R.random_int(0, cap - 1);
+  stepped = R.random_bool(0.5);
   // the distance the sliding side can travel. Across a slanted form it is
   // measured along the short edge, so halves, thirds, quarters and the
   // halfway mark all sit on the short edge.
@@ -125,11 +125,13 @@ function setup() {
       span = du - 2 * sl;
     }
   }
-  n = R.random_int(2, cap);
+  // equal pieces: the units have to allow it, else halves
+  n = lines + 1;
   if (span % n != 0 || (span / n < 2 && full > 8)) {
     n = 2;
   }
-  // one unit pieces only when the whole form is 8 units or less in that direction
+  // steps: one unit only when the whole form is 8 units or less in that
+  // direction, and they can reach the halfway mark but never cross it
   step = 2;
   if (full <= 8) {
     step = R.random_int(1, 2);
@@ -137,13 +139,12 @@ function setup() {
   if (span < 4) {
     step = 1;
   }
-  lines = 0;
-  if (div == 1) {
+  if (lines > 0 && stepped) {
+    lines = min(lines, floor(span / step / 2));
+  }
+  if (lines > 0 && !stepped) {
     step = span / n;
     lines = n - 1;
-  }
-  if (div == 2) {
-    lines = R.random_int(1, min(cap - 1, floor(span / step / 2)));
   }
 
   window.$features = {
@@ -151,7 +152,7 @@ function setup() {
     Slant: sl,
     Bow: rise,
     Opposite: ['Straight', 'Parallel', 'Mirrored'][opp],
-    Division: ['None', 'Uniform', 'Steps'][div],
+    Division: lines == 0 ? 'None' : stepped ? 'Steps' : 'Equal',
     Shapes: lines + 1,
   };
 }
