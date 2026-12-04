@@ -2,6 +2,7 @@ let R, w, h, unit, size, bw, bh, du, dv, turn, flipu, flipv, sl, bow, c, k, rise
 let gw = 24;
 let gh = 18;
 let cap = 4;
+let margin = 3;
 let grid = false;
 
 function setup() {
@@ -43,6 +44,10 @@ function setup() {
     sl = 2 * R.random_int(1, floor(du / 6));
   }
   bow = R.random_bool(0.5);
+  // no curve if it would enter the margin
+  if (du / 2 + 1 > (turn ? gh : gw) / 2 - margin) {
+    bow = false;
+  }
   c = dist(0, 0, sl, dv);
   rise = 0;
   k = 0;
@@ -53,13 +58,9 @@ function setup() {
 
   // opposite side: 0 untouched, 1 parallel (same line shifted), 2 mirrored
   opp = R.random_int(0, 2);
-  if (du - 2 * sl - rise < 2) {
-    opp = 1;
-  }
 
   // the changed side as points, in units. An arc rises a whole number of units
   // from the side; its center is k side lengths from the middle of the side.
-  // A bowed side sits one rise in, so the curve stays inside the base rectangle.
   lpts = [];
   if (bow) {
     let cx = sl / 2 + k * dv;
@@ -74,7 +75,7 @@ function setup() {
     }
     let r = dist(0, 0, cx, cy);
     for (let i = 0; i <= 48; i++) {
-      lpts.push([rise + cx + r * cos(a0 + (da * i) / 48), cy + r * sin(a0 + (da * i) / 48)]);
+      lpts.push([cx + r * cos(a0 + (da * i) / 48), cy + r * sin(a0 + (da * i) / 48)]);
     }
   } else {
     lpts.push([0, 0]);
@@ -119,20 +120,14 @@ function setup() {
   full = dv;
   if (side < 2) {
     full = du;
-    span = du - sl - rise;
+    span = du - sl;
     if (opp == 2) {
-      span = du - 2 * sl - rise;
+      span = du - 2 * sl;
     }
   }
   n = R.random_int(2, cap);
   if (span % n != 0 || (span / n < 2 && full > 8)) {
     n = 2;
-  }
-  if (div == 1 && span % n != 0) {
-    div = 2;
-  }
-  if (span < 4 && full > 8) {
-    div = 0;
   }
   // one unit pieces only when the whole form is 8 units or less in that direction
   step = 2;
