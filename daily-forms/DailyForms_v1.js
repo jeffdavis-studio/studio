@@ -1,4 +1,4 @@
-let R, w, h, unit, size, bw, bh, du, dv, turn, flipu, flipv, sl, bow, inward, k, rise, opp, side, div, span, n, step, lines, lpts, rpts;
+let R, w, h, unit, size, bw, bh, du, dv, turn, flipu, flipv, sl, bow, inward, c, k, rise, opp, side, div, span, n, step, lines, lpts, rpts;
 let gw = 24;
 let gh = 18;
 let cap = 4;
@@ -44,10 +44,12 @@ function setup() {
   }
   bow = R.random_bool(0.5);
   inward = R.random_bool(0.5);
-  k = R.random_choice([0.5, 1, 2]);
+  c = dist(0, 0, sl, dv);
   rise = 0;
+  k = 0;
   if (bow) {
-    rise = dist(0, 0, sl, dv) * (sqrt(k * k + 0.25) - k);
+    rise = R.random_int(1, floor(c / 6));
+    k = (c * c / 4 - rise * rise) / (2 * rise * c);
   }
 
   // opposite side: 0 untouched, 1 parallel (same line shifted), 2 mirrored
@@ -59,8 +61,8 @@ function setup() {
     inward = false;
   }
 
-  // the changed side as points, in units. An arc's center sits on a grid point,
-  // k chord lengths from the middle of the side.
+  // the changed side as points, in units. An arc rises a whole number of units
+  // from the side; its center is k side lengths from the middle of the side.
   lpts = [];
   if (bow) {
     let cx = sl / 2 + k * dv;
