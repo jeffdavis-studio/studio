@@ -102,7 +102,7 @@ function setup() {
 
   // subdivision: one side slides into the form. 0 none, 1 uniform
   // (halves, thirds or quarters when the units allow, else halves),
-  // 2 steps of 2 units that can reach the halfway mark and never cross it
+  // 2 steps of 1 or 2 units that can reach the halfway mark and never cross it
   side = R.random_int(0, 3);
   if (bow && side == 0) {
     side = R.random_int(1, 3);
@@ -118,14 +118,14 @@ function setup() {
       span = du - sl;
     }
   }
-  if (div == 2 && span < 4) {
-    div = 1;
-  }
   n = R.random_int(2, cap);
   if (span % n != 0) {
     n = 2;
   }
-  step = 2;
+  step = R.random_int(1, 2);
+  if (span < 4) {
+    step = 1;
+  }
   lines = 0;
   if (div == 1) {
     step = span / n;
