@@ -1,4 +1,4 @@
-let R, w, h, unit, size, bw, bh, du, dv, turn, flipu, flipv, sl, bow, c, k, rise, opp, side, stepped, span, full, n, step, lines, lpts, cpts, rpts;
+let R, w, h, unit, size, bw, bh, du, dv, turn, flipu, flipv, sl, bow, c, k, rise, opp, side, side2, sideu, sidev, corner, stepped, span, span2, spanu, full, n, step, stepu, stepv, lines, lpts, cpts, rpts;
 let gw = 24;
 let gh = 18;
 let cap = 4;
@@ -122,35 +122,62 @@ function setup() {
   }
 
   // subdivision: one side slides into the form, leaving 0 to 3 dividing lines,
-  // either equal pieces or steps of 1 or 2 units from that side
+  // either equal pieces or steps of 1 or 2 units from that side.
+  // One time in three the side next to it slides too, so the shapes
+  // radiate from a corner. A bowed side never slides.
   side = R.random_int(0, 3);
   if (bow && side == 0) {
     side = R.random_int(1, 3);
+  }
+  corner = R.random_bool(1 / 3);
+  side2 = R.random_int(0, 1);
+  if (bow && side > 1) {
+    side2 = 1;
+  }
+  sideu = side2;
+  sidev = side;
+  if (side < 2) {
+    sideu = side;
+    sidev = side2 + 2;
   }
   stepped = R.random_bool(0.5);
   // the distance the sliding side can travel. Across a slanted form it is
   // measured along the short edge, so halves, thirds, quarters and the
   // halfway mark all sit on the short edge.
+  spanu = du - sl;
+  if (opp == 2) {
+    spanu = du - 2 * sl;
+  }
   span = dv;
+  span2 = dv;
   full = dv;
   if (side < 2) {
+    span = spanu;
+    span2 = spanu;
     full = du;
-    span = du - sl;
-    if (opp == 2) {
-      span = du - 2 * sl;
-    }
+  }
+  // from a corner both directions have to agree: the shorter distance sets
+  // the steps and the halfway mark, and equal pieces have to fit both
+  // no corner when the shorter distance is under 4 units
+  if (min(spanu, dv) < 4) {
+    corner = false;
+  }
+  if (corner) {
+    span = min(spanu, dv);
+    span2 = max(spanu, dv);
+    full = max(du, dv);
   }
   // equal pieces: the units have to allow it. Thirds that do not fit try
   // quarters, quarters try thirds, and after that halves.
   n = lines + 1;
-  if (n > 2 && (span % n != 0 || (span / n < 2 && full > 8))) {
+  if (n > 2 && (span % n != 0 || span2 % n != 0 || (span / n < 2 && full > 8))) {
     n = 7 - n;
   }
-  if (span % n != 0 || (span / n < 2 && full > 8)) {
+  if (span % n != 0 || span2 % n != 0 || (span / n < 2 && full > 8)) {
     n = 2;
   }
   // an odd distance has no halves: steps instead
-  if (span % n != 0) {
+  if (span % n != 0 || span2 % n != 0) {
     stepped = true;
   }
   // steps: one unit only when the whole form is 8 units or less in that
@@ -165,8 +192,11 @@ function setup() {
   if (lines > 0 && stepped) {
     lines = min(lines, floor(span / step / 2));
   }
+  stepu = step;
+  stepv = step;
   if (lines > 0 && !stepped) {
-    step = span / n;
+    stepu = spanu / n;
+    stepv = dv / n;
     lines = n - 1;
   }
 
@@ -176,6 +206,7 @@ function setup() {
     Bow: rise,
     Opposite: ['Straight', 'Parallel', 'Mirrored'][opp],
     Division: lines == 0 ? 'None' : stepped ? 'Steps' : 'Equal',
+    From: lines == 0 ? 'None' : corner ? 'Corner' : 'Side',
     Shapes: lines + 1,
   };
 }
@@ -214,25 +245,51 @@ function draw() {
   drawingContext.closePath();
   drawingContext.clip();
   for (let j = 1; j <= lines; j++) {
-    if (side == 0) {
+    if (!corner && side == 0) {
       beginShape();
       for (let i = 0; i < lpts.length; i++) {
-        vertex((lpts[i][0] + j * step) * unit, lpts[i][1] * unit);
+        vertex((lpts[i][0] + j * stepu) * unit, lpts[i][1] * unit);
       }
       endShape();
     }
-    if (side == 1) {
+    if (!corner && side == 1) {
       beginShape();
       for (let i = 0; i < rpts.length; i++) {
-        vertex((rpts[i][0] - j * step) * unit, rpts[i][1] * unit);
+        vertex((rpts[i][0] - j * stepu) * unit, rpts[i][1] * unit);
       }
       endShape();
     }
-    if (side == 2) {
-      line(-gw * unit, j * step * unit, gw * unit, j * step * unit);
+    if (!corner && side == 2) {
+      line(-gw * unit, j * stepv * unit, gw * unit, j * stepv * unit);
     }
-    if (side == 3) {
-      line(-gw * unit, (dv - j * step) * unit, gw * unit, (dv - j * step) * unit);
+    if (!corner && side == 3) {
+      line(-gw * unit, (dv - j * stepv) * unit, gw * unit, (dv - j * stepv) * unit);
+    }
+    // two sides next to each other slide together and meet at a corner.
+    // The side that slides across is always a straight line here.
+    if (corner) {
+      let x0 = lpts[0][0] + j * stepu;
+      let x1 = lpts[lpts.length - 1][0] + j * stepu;
+      let far = gw;
+      if (sideu == 1) {
+        x0 = rpts[0][0] - j * stepu;
+        x1 = rpts[rpts.length - 1][0] - j * stepu;
+        far = -gw;
+      }
+      let y = j * stepv;
+      let xe = x1;
+      let ye = dv;
+      if (sidev == 3) {
+        y = dv - j * stepv;
+        xe = x0;
+        ye = 0;
+      }
+      let x = x0 + ((x1 - x0) * y) / dv;
+      beginShape();
+      vertex(xe * unit, ye * unit);
+      vertex(x * unit, y * unit);
+      vertex((x + far) * unit, y * unit);
+      endShape();
     }
   }
   drawingContext.restore();
