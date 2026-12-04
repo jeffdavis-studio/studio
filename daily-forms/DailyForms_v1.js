@@ -43,7 +43,7 @@ function setup() {
   if (R.random_bool(0.5)) {
     sl = 2 * R.random_int(1, floor(du / 6));
   }
-  bow = R.random_bool(0.5);
+  bow = R.random_bool(0.35);
   // no curve if it would enter the margin
   if (du / 2 + 1 > (turn ? gh : gw) / 2 - margin) {
     bow = false;
