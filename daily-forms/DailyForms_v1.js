@@ -122,7 +122,11 @@ function setup() {
   if (span % n != 0) {
     n = 2;
   }
-  step = R.random_int(1, 2);
+  // one unit steps only when the form is 8 units or less in that direction
+  step = 2;
+  if (span <= 8) {
+    step = R.random_int(1, 2);
+  }
   if (span < 4) {
     step = 1;
   }
