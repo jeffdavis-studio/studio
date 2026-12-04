@@ -2,7 +2,8 @@ let R, w, h, unit, size, bw, bh, du, dv, turn, flipu, flipv, sl, bow, c, k, rise
 let gw = 24;
 let gh = 18;
 let cap = 4;
-let margin = 3;
+let marginx = 4;
+let marginy = 3;
 let grid = false;
 
 function setup() {
@@ -54,8 +55,9 @@ function setup() {
       lines = R.random_int(1, cap - 1);
     }
     bow = R.random_bool(0.4);
-    // no curve if it would enter the margin
-    if (du / 2 + 1 > (turn ? gh : gw) / 2 - margin) {
+    // no curve if it would enter the margin: 4 units left and right
+    // (the widest form is 16), 3 units top and bottom
+    if (du / 2 + 1 > (turn ? gh / 2 - marginy : gw / 2 - marginx)) {
       bow = false;
     }
     if (R.random_bool(0.5)) {
