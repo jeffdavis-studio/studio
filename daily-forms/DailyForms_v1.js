@@ -1,7 +1,7 @@
 let R, w, h, unit, size, bw, bh, du, dv, turn, flipu, flipv, sl, bow, inward, k, rise, opp, side, div, span, n, step, lines, lpts, rpts;
 let gw = 24;
 let gh = 18;
-let cap = 6;
+let cap = 4;
 let grid = false;
 
 function setup() {
@@ -111,7 +111,7 @@ function setup() {
       span = du - sl;
     }
   }
-  n = R.random_choice([2, 2, 3, 3, 4, 6]);
+  n = R.random_int(2, cap);
   if (span % n != 0) {
     n = 2;
   }
