@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8">
+        <title>Daily Forms, arc on a slanted side</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <!-- Dev page: the same form drawn two ways. Left: the arc's center is square to the slanted side
+             (what DailyForms_v1.js does). Right: the arc is made on the upright side, then the slant tilts it. -->
+        <style>
+            body { margin: 0; padding: 10px; background: #e9e9e9; font: 13px Helvetica, Arial, sans-serif; color: #333; }
+            .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+            .head { font-weight: bold; padding: 4px 0 8px; }
+            .note { padding: 2px 0 12px; color: #666; }
+            svg { display: block; width: 100%; background: #fafafa; }
+        </style>
+    </head>
+    <body>
+        <div class="row head"><div>Square to the slanted side</div><div>Upright, then tilted</div></div>
+        <div id="rows"></div>
+        <script>
+            // each case: distance between the two sides, side length, slant, rise, opposite (0 straight, 1 parallel, 2 mirrored), inward, turned
+            let cases = [
+                [6, 18, 2, 2, 0, false, true, 'Long wedge, long side arced out. Slant 2, rise 2.'],
+                [6, 18, 2, 3, 0, false, true, 'Same wedge, rise 3.'],
+                [8, 12, 4, 2, 1, false, false, 'Slant 4, rise 2, opposite side parallel.'],
+                [10, 10, 2, 1, 2, false, false, 'Slant 2, rise 1, opposite side mirrored.'],
+                [18, 6, 6, 1, 0, false, false, 'Bar with one slanted end, rise 1.'],
+                [8, 14, 2, 2, 0, true, true, 'Slant 2, rise 2, arced inward.'],
+                [8, 12, 4, 2, 2, false, false, 'Slant 4, rise 2, opposite side mirrored.']
+            ];
+            function side(dv, sl, rise, inward, upright) {
+                let pts = [];
+                let s = upright ? 0 : sl;
+                let c = Math.sqrt(s * s + dv * dv);
+                let k = (c * c / 4 - rise * rise) / (2 * rise * c);
+                let cx = s / 2 + k * dv;
+                let cy = dv / 2 - k * s;
+                if (inward) {
+                    cx = s / 2 - k * dv;
+                    cy = dv / 2 + k * s;
+                }
+                let a0 = Math.atan2(0 - cy, 0 - cx);
+                let da = Math.atan2(dv - cy, s - cx) - a0;
+                if (da > Math.PI) { da -= 2 * Math.PI; }
+                if (da < -Math.PI) { da += 2 * Math.PI; }
+                let r = Math.sqrt(cx * cx + cy * cy);
+                for (let i = 0; i <= 64; i++) {
+                    let x = cx + r * Math.cos(a0 + da * i / 64);
+                    let y = cy + r * Math.sin(a0 + da * i / 64);
+                    if (upright) { x += sl * y / dv; }
+                    pts.push([x, y]);
+                }
+                return pts;
+            }
+            function form(cs, upright) {
+                let du = cs[0], dv = cs[1], sl = cs[2], rise = cs[3], opp = cs[4], inward = cs[5], turn = cs[6];
+                let l = side(dv, sl, rise, inward, upright);
+                let r = [];
+                if (opp == 0) { r = [[du, 0], [du, dv]]; }
+                for (let i = 0; i < l.length; i++) {
+                    if (opp == 1) { r.push([l[i][0] + du - sl, l[i][1]]); }
+                    if (opp == 2) { r.push([du - l[i][0], l[i][1]]); }
+                }
+                let d = '';
+                let all = l.concat(r.slice().reverse());
+                for (let i = 0; i < all.length; i++) {
+                    let u = all[i][0] - du / 2, v = all[i][1] - dv / 2;
+                    let x = turn ? 12 + v : 12 + u;
+                    let y = turn ? 9 + u : 9 + v;
+                    d += (i == 0 ? 'M' : 'L') + x.toFixed(3) + ' ' + y.toFixed(3);
+                }
+                let grid = '';
+                for (let i = 0; i <= 24; i++) { grid += '<line x1="' + i + '" y1="0" x2="' + i + '" y2="18"/>'; }
+                for (let i = 0; i <= 18; i++) { grid += '<line x1="0" y1="' + i + '" x2="24" y2="' + i + '"/>'; }
+                return '<svg viewBox="0 0 24 18"><g stroke="#e4e4e4" stroke-width="0.03">' + grid + '</g><path d="' + d + 'Z" fill="none" stroke="#444" stroke-width="0.09" stroke-linejoin="round"/></svg>';
+            }
+            let html = '';
+            for (let j = 0; j < cases.length; j++) {
+                html += '<div class="row">' + form(cases[j], false) + form(cases[j], true) + '</div><div class="note">' + cases[j][7] + '</div>';
+            }
+            document.getElementById('rows').innerHTML = html;
+        </script>
+    </body>
+</html>
