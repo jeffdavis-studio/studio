@@ -4,7 +4,7 @@
         <meta charset="utf-8">
         <title>Daily Forms, corner study sheet</title>
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <!-- Dev page: 30 random tokens of DailyForms_v1.js. Tap one to open it alone. Reload for a new set. -->
+        <!-- Dev page: 30 random tokens of DailyForms_corner.js, corner divisions only. Tap one to open it alone. Reload for a new set. -->
         <style>
             body {
                 margin: 0;
@@ -37,19 +37,44 @@
     <body>
         <div id="cells"></div>
         <script>
+            // Only tokens whose division comes from a corner. The sheet runs the
+            // study script's setup on each random hash (no drawing) and keeps
+            // the ones that say Corner.
             let cells = document.getElementById('cells');
-            for (let j = 0; j < 30; j++) {
-                let hash = '0x';
-                for (let i = 0; i < 64; i++) {
-                    hash += Math.floor(Math.random() * 16).toString(16);
-                }
-                let a = document.createElement('a');
-                a.href = 'DailyForms_corner.html?t=' + Date.now() + '&hash=' + hash;
-                let f = document.createElement('iframe');
-                f.src = 'DailyForms_corner.html?still=1&t=' + Date.now() + '&hash=' + hash;
-                a.appendChild(f);
-                cells.appendChild(a);
-            }
+            fetch('DailyForms_corner.js?t=' + Date.now())
+                .then((r) => r.text())
+                .then((src) => {
+                    let run = new Function(
+                        'tokenData', 'min', 'max', 'floor', 'atan2', 'cos', 'sin', 'PI', 'TWO_PI', 'dist',
+                        'windowWidth', 'windowHeight', 'createCanvas', 'noFill', 'strokeCap', 'strokeJoin', 'ROUND', 'window',
+                        src + '\nsetup(); return window.$features;'
+                    );
+                    let nothing = function () {};
+                    let made = 0;
+                    let tries = 0;
+                    while (made < 30 && tries < 2000) {
+                        tries++;
+                        let hash = '0x';
+                        for (let i = 0; i < 64; i++) {
+                            hash += Math.floor(Math.random() * 16).toString(16);
+                        }
+                        let features = run(
+                            { hash: hash }, Math.min, Math.max, Math.floor, Math.atan2, Math.cos, Math.sin, Math.PI, 2 * Math.PI,
+                            (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1),
+                            1200, 900, nothing, nothing, nothing, nothing, 0, {}
+                        );
+                        if (features.From != 'Corner') {
+                            continue;
+                        }
+                        made++;
+                        let a = document.createElement('a');
+                        a.href = 'DailyForms_corner.html?t=' + Date.now() + '&hash=' + hash;
+                        let f = document.createElement('iframe');
+                        f.src = 'DailyForms_corner.html?still=1&t=' + Date.now() + '&hash=' + hash;
+                        a.appendChild(f);
+                        cells.appendChild(a);
+                    }
+                });
         </script>
     </body>
 </html>
