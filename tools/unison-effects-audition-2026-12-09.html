@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guitar and bass effects, one at a time</title>
+<style>
+  :root{ --bg:#16161a; --panel:#1f1f25; --edge:#34343d; --ink:#e8e8ec; --dim:#9a9aa6;
+    --accent:#c9a15a; --keep:#6fae78; --cut:#c46a5a; }
+  *{box-sizing:border-box}
+  html,body{overflow-x:hidden}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.45 ui-sans-serif,-apple-system,"Segoe UI",Inter,sans-serif;-webkit-text-size-adjust:100%;}
+  .wrap{max-width:640px;margin:0 auto;padding:16px 14px 90px}
+  h1{font-size:22px;font-weight:600;margin:0 0 8px}
+  p{margin:0 0 10px}
+  .dim{color:var(--dim)}
+  .head1{color:var(--accent);font-weight:600}
+  button{font:inherit;color:var(--ink);background:#2a2a32;border:1px solid var(--edge);border-radius:8px;
+    min-height:44px;min-width:44px;padding:8px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  #soundon{display:block;width:100%;font-weight:600;margin:6px 0 12px;background:var(--panel);border-color:var(--accent)}
+  #soundon.ok{border-color:var(--keep);color:var(--keep)}
+  .bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--edge);margin-bottom:12px}
+  .bar .r1{display:flex;gap:8px;align-items:center}
+  #copy{flex:0 0 auto;background:var(--accent);border-color:var(--accent);color:#1a1a1a;font-weight:600}
+  #stop{flex:0 0 auto}
+  #status{flex:1 1 0;min-width:0;color:var(--dim);font-size:14px;line-height:1.25}
+  #status.ok{color:var(--keep)}
+  #fallback{display:none;width:100%;margin-top:8px;min-height:44px;font:16px ui-monospace,monospace;background:#111;color:var(--ink);border:1px solid var(--edge);border-radius:6px;padding:6px}
+  .nav{display:flex;gap:6px;margin-top:8px}
+  .nav button{flex:1 1 0;min-width:0;padding:4px 0;font-size:13px;line-height:1.2;color:var(--dim)}
+  .nav button b{display:block;font-size:15px;color:var(--ink);font-weight:600}
+  h2.sec{font-size:19px;font-weight:600;margin:30px 0 6px;scroll-margin-top:130px}
+  p.mins{color:var(--accent);font-size:14px;margin:0 0 6px}
+  .card{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:12px;margin-bottom:12px}
+  .card h3{font-size:17px;font-weight:600;margin:0 0 4px}
+  .card .sub{color:var(--dim);font-size:15px;margin:0 0 8px}
+  .clips{display:flex;flex-wrap:wrap;gap:6px}
+  .play{flex:1 1 40%;min-width:0;display:flex;text-align:left;align-items:center;gap:8px;padding:8px 10px}
+  .play .tx{flex:1 1 0;min-width:0}
+  .play .ic{flex:0 0 auto;color:var(--accent)}
+  .play.on{background:var(--accent);border-color:var(--accent);color:#1a1a1a;font-weight:600}
+  .play.on .ic{color:#1a1a1a}
+  .play.wait{border-color:var(--accent)}
+  .mk{display:flex;gap:6px;align-items:center;margin-top:8px}
+  .mk .lab{flex:1 1 0;min-width:0;font-size:15px;line-height:1.2}
+  .seg{display:flex;gap:4px;flex:0 0 auto}
+  .seg button{padding:8px 6px;min-width:58px;color:var(--dim);font-size:15px}
+  .seg button.sel[data-v="1"]{background:var(--keep);border-color:var(--keep);color:#10160f;font-weight:600}
+  .seg button.sel[data-v="2"]{background:var(--cut);border-color:var(--cut);color:#1a0f0e;font-weight:600}
+  .seg button.sel[data-v="3"]{background:#3a3a44;color:var(--ink);border-color:#5a5a66}
+  .marks{border-top:1px solid var(--edge);margin-top:10px;padding-top:2px}
+  textarea.note{display:block;width:100%;margin-top:8px;min-height:88px;font-family:inherit;font-size:16px;line-height:1.3;color:var(--ink);background:#111;border:1px solid var(--edge);border-radius:8px;padding:8px 10px;resize:vertical}
+  .foot{color:var(--dim);font-size:14px;margin:18px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="head1">Headphones. On a phone speaker the compressor and the amps are hard to tell apart.</p>
+  <h1>Guitar and bass effects, one at a time</h1>
+  <p>Every guitar and bass effect in Unison is its own pedal now, drawn on its own. This page plays each one alone, on the guitar part and the bass line from the travel page, at the low end, the middle and the top of its range. Then eight guitar boards and eight bass boards, as the engine draws them. About 11 minutes once through, and each part stands alone.</p>
+  <p>Your marks set how often each effect is drawn and how far each one can go: keep, cut or unsure on each amp, pedal and board, and like or don't like on each setting.</p>
+  <p class="dim">Every sound is matched in loudness to its card's first sound, so you are choosing the sound, not the level. Tap a sound to hear it; tap another on the same card and it flips at the same spot in the bar; tap it again to stop. Your marks stay on this phone if the page reloads. When you stop, done or not, tap Copy link and text it to me.</p>
+  
+  <p>Tap the sound-on button once first.</p>
+  <button id="soundon">Sound on</button>
+  <div class="bar">
+    <div class="r1"><button id="copy">Copy link</button><button id="stop">Stop</button><span id="status"></span></div>
+    <textarea id="fallback" readonly></textarea>
+    <div class="nav" id="nav"></div>
+  </div>
+  <div id="main"></div>
+  <h2 class="sec" id="notes">Notes</h2>
+  <p class="dim">Anything the marks don't say.</p>
+  <div class="card"><h3>Guitar</h3><textarea class="note" id="ng" placeholder="Guitar note"></textarea></div>
+  <div class="card"><h3>Bass</h3><textarea class="note" id="nb" placeholder="Bass note"></textarea></div>
+  <p class="foot">Verified in Chrome and WebKit on the Mac, not on an iPhone.</p>
+</div>
+<script>
+/* marks link: #m=fx1.<ver>.<one digit per mark, in page order>&g=<guitar note>&b=<bass note>
+   kcu: 0 none, 1 keep, 2 cut, 3 unsure. like: 0 none, 1 like, 2 don't like. */
+(function(){
+  "use strict";
+  var D = {"id":"fx1","ver":"94d1a5a","clipDir":"unison-effects-audition-2026-12-09","margin":4410,"sr":44100,"part2":true,"sections":[{"id":"g1","h":"Guitar, one thing at a time","intro":"The guitar part from the travel page. The guitar has no direct path, so every pedal plays into the warm clean amp, and Dry is that amp alone. Low is the gentle end of the pedal's range, Top the strong end, Middle in between.","mins":4.9,"cards":[{"title":"Guitar amps","sub":"The four amps, dark to bright, each alone. Flip between them.","clips":[{"file":"g-amp-dark.m4a","label":"Dark","frames":378000},{"file":"g-amp-cleanWarm.m4a","label":"Clean, warm","frames":378000},{"file":"g-amp-midForward.m4a","label":"Mid-forward","frames":378000},{"file":"g-amp-cleanBright.m4a","label":"Clean, bright","frames":378000}],"marks":[{"slot":0,"label":"Dark","kind":"kcu"},{"slot":1,"label":"Clean, warm","kind":"kcu"},{"slot":2,"label":"Mid-forward","kind":"kcu"},{"slot":3,"label":"Clean, bright","kind":"kcu"}]},{"title":"Compressor","sub":"","clips":[{"file":"g-amp-cleanWarm.m4a","label":"Dry","frames":378000},{"file":"g-compressor-low.m4a","label":"Low","frames":378000},{"file":"g-compressor-mid.m4a","label":"Middle","frames":378000},{"file":"g-compressor-top.m4a","label":"Top","frames":378000},{"file":"g-compressor-old.m4a","label":"Harder, as on Compressed and bright","frames":378000}],"marks":[{"slot":4,"label":"The pedal","kind":"kcu"},{"slot":5,"label":"Low","kind":"like"},{"slot":6,"label":"Middle","kind":"like"},{"slot":7,"label":"Top","kind":"like"},{"slot":8,"label":"Harder, as on Compressed and bright","kind":"like"}]},{"title":"Overdrive","sub":"","clips":[{"file":"g-amp-cleanWarm.m4a","label":"Dry","frames":378000},{"file":"g-overdrive-low.m4a","label":"Low","frames":378000},{"file":"g-overdrive-mid.m4a","label":"Middle","frames":378000},{"file":"g-overdrive-top.m4a","label":"Top","frames":378000}],"marks":[{"slot":9,"label":"The pedal","kind":"kcu"},{"slot":10,"label":"Low","kind":"like"},{"slot":11,"label":"Middle","kind":"like"},{"slot":12,"label":"Top","kind":"like"}]},{"title":"Chorus","sub":"","clips":[{"file":"g-amp-cleanWarm.m4a","label":"Dry","frames":378000},{"file":"g-chorus-low.m4a","label":"Low","frames":378000},{"file":"g-chorus-mid.m4a","label":"Middle","frames":378000},{"file":"g-chorus-top.m4a","label":"Top","frames":378000},{"file":"g-chorus-old.m4a","label":"Lighter, as under the echo","frames":378000}],"marks":[{"slot":13,"label":"The pedal","kind":"kcu"},{"slot":14,"label":"Low","kind":"like"},{"slot":15,"label":"Middle","kind":"like"},{"slot":16,"label":"Top","kind":"like"},{"slot":17,"label":"Lighter, as under the echo","kind":"like"}]},{"title":"Phaser","sub":"","clips":[{"file":"g-amp-cleanWarm.m4a","label":"Dry","frames":378000},{"file":"g-phaser-low.m4a","label":"Low","frames":378000},{"file":"g-phaser-mid.m4a","label":"Middle","frames":378000},{"file":"g-phaser-top.m4a","label":"Top","frames":378000}],"marks":[{"slot":18,"label":"The pedal","kind":"kcu"},{"slot":19,"label":"Low","kind":"like"},{"slot":20,"label":"Middle","kind":"like"},{"slot":21,"label":"Top","kind":"like"}]},{"title":"Flanger","sub":"","clips":[{"file":"g-amp-cleanWarm.m4a","label":"Dry","frames":378000},{"file":"g-flanger-low.m4a","label":"Low","frames":378000},{"file":"g-flanger-mid.m4a","label":"Middle","frames":378000},{"file":"g-flanger-top.m4a","label":"Top","frames":378000}],"marks":[{"slot":22,"label":"The pedal","kind":"kcu"},{"slot":23,"label":"Low","kind":"like"},{"slot":24,"label":"Middle","kind":"like"},{"slot":25,"label":"Top","kind":"like"}]},{"title":"Slapback","sub":"In a song these never play alone, there is always something under them.","clips":[{"file":"g-amp-cleanWarm.m4a","label":"Dry","frames":378000},{"file":"g-slapback-low.m4a","label":"Low","frames":378000},{"file":"g-slapback-mid.m4a","label":"Middle","frames":378000},{"file":"g-slapback-top.m4a","label":"Top","frames":378000}],"marks":[{"slot":26,"label":"The pedal","kind":"kcu"},{"slot":27,"label":"Low","kind":"like"},{"slot":28,"label":"Middle","kind":"like"},{"slot":29,"label":"Top","kind":"like"}]},{"title":"Tape echo","sub":"In a song these never play alone, there is always something under them.","clips":[{"file":"g-amp-cleanWarm.m4a","label":"Dry","frames":378000},{"file":"g-tapeEcho-low.m4a","label":"Low","frames":378000},{"file":"g-tapeEcho-mid.m4a","label":"Middle","frames":378000},{"file":"g-tapeEcho-top.m4a","label":"Top","frames":378000}],"marks":[{"slot":30,"label":"The pedal","kind":"kcu"},{"slot":31,"label":"Low","kind":"like"},{"slot":32,"label":"Middle","kind":"like"},{"slot":33,"label":"Top","kind":"like"}]}]},{"id":"b1","h":"Bass, one thing at a time","intro":"The bass line from the travel page. Every pedal here plays straight to the desk, and Dry is the bass direct, nothing on the board. Low is the gentle end of the pedal's range, Top the strong end, Middle in between.","mins":3.1,"cards":[{"title":"Bass: direct and the three amps","sub":"The bass direct, then each amp alone. Flip between them.","clips":[{"file":"b-amp-direct.m4a","label":"Direct","frames":407077},{"file":"b-amp-tubeWarm.m4a","label":"Warm tube amp","frames":407077},{"file":"b-amp-cleanSS.m4a","label":"Clean amp","frames":407077},{"file":"b-amp-brightActive.m4a","label":"Bright scooped amp","frames":407077}],"marks":[{"slot":34,"label":"Direct","kind":"kcu"},{"slot":35,"label":"Warm tube amp","kind":"kcu"},{"slot":36,"label":"Clean amp","kind":"kcu"},{"slot":37,"label":"Bright scooped amp","kind":"kcu"}]},{"title":"Compressor","sub":"","clips":[{"file":"b-amp-direct.m4a","label":"Dry","frames":407077},{"file":"b-compressor-low.m4a","label":"Low","frames":407077},{"file":"b-compressor-mid.m4a","label":"Middle","frames":407077},{"file":"b-compressor-top.m4a","label":"Top","frames":407077}],"marks":[{"slot":38,"label":"The pedal","kind":"kcu"},{"slot":39,"label":"Low","kind":"like"},{"slot":40,"label":"Middle","kind":"like"},{"slot":41,"label":"Top","kind":"like"}]},{"title":"Overdrive","sub":"","clips":[{"file":"b-amp-direct.m4a","label":"Dry","frames":407077},{"file":"b-overdrive-low.m4a","label":"Low","frames":407077},{"file":"b-overdrive-mid.m4a","label":"Middle","frames":407077},{"file":"b-overdrive-top.m4a","label":"Top","frames":407077}],"marks":[{"slot":42,"label":"The pedal","kind":"kcu"},{"slot":43,"label":"Low","kind":"like"},{"slot":44,"label":"Middle","kind":"like"},{"slot":45,"label":"Top","kind":"like"}]},{"title":"Chorus","sub":"","clips":[{"file":"b-amp-direct.m4a","label":"Dry","frames":407077},{"file":"b-chorus-low.m4a","label":"Low","frames":407077},{"file":"b-chorus-mid.m4a","label":"Middle","frames":407077},{"file":"b-chorus-top.m4a","label":"Top","frames":407077}],"marks":[{"slot":46,"label":"The pedal","kind":"kcu"},{"slot":47,"label":"Low","kind":"like"},{"slot":48,"label":"Middle","kind":"like"},{"slot":49,"label":"Top","kind":"like"}]},{"title":"Flanger","sub":"","clips":[{"file":"b-amp-direct.m4a","label":"Dry","frames":407077},{"file":"b-flanger-low.m4a","label":"Low","frames":407077},{"file":"b-flanger-mid.m4a","label":"Middle","frames":407077},{"file":"b-flanger-top.m4a","label":"Top","frames":407077}],"marks":[{"slot":50,"label":"The pedal","kind":"kcu"},{"slot":51,"label":"Low","kind":"like"},{"slot":52,"label":"Middle","kind":"like"},{"slot":53,"label":"Top","kind":"like"}]}]},{"id":"g2","h":"The draw: eight guitar boards","intro":"Eight boards as the engine draws them, from consecutive seeds, not picked, on the same guitar part. Each one flips against the bare line, the warm clean amp alone. Does it sound like a record?","mins":1.3,"cards":[{"title":"Board 1","sub":"Compressor, bright clean amp","clips":[{"file":"g-amp-cleanWarm.m4a","label":"Bare line","frames":378000},{"file":"g-board-1.m4a","label":"This board","frames":378000}],"marks":[{"slot":54,"label":"This board","kind":"kcu"}]},{"title":"Board 2","sub":"Compressor, phaser, warm clean amp, tape echo","clips":[{"file":"g-amp-cleanWarm.m4a","label":"Bare line","frames":378000},{"file":"g-board-2.m4a","label":"This board","frames":378000}],"marks":[{"slot":55,"label":"This board","kind":"kcu"}]},{"title":"Board 3","sub":"Compressor, mid-forward amp, slapback","clips":[{"file":"g-amp-cleanWarm.m4a","label":"Bare line","frames":378000},{"file":"g-board-3.m4a","label":"This board","frames":378000}],"marks":[{"slot":56,"label":"This board","kind":"kcu"}]},{"title":"Board 4","sub":"Compressor, phaser, bright clean amp","clips":[{"file":"g-amp-cleanWarm.m4a","label":"Bare line","frames":378000},{"file":"g-board-4.m4a","label":"This board","frames":378000}],"marks":[{"slot":57,"label":"This board","kind":"kcu"}]},{"title":"Board 5","sub":"Compressor, phaser, bright clean amp, tape echo","clips":[{"file":"g-amp-cleanWarm.m4a","label":"Bare line","frames":378000},{"file":"g-board-5.m4a","label":"This board","frames":378000}],"marks":[{"slot":58,"label":"This board","kind":"kcu"}]},{"title":"Board 6","sub":"Compressor, flanger, warm clean amp","clips":[{"file":"g-amp-cleanWarm.m4a","label":"Bare line","frames":378000},{"file":"g-board-6.m4a","label":"This board","frames":378000}],"marks":[{"slot":59,"label":"This board","kind":"kcu"}]},{"title":"Board 7","sub":"Compressor, chorus, mid-forward amp","clips":[{"file":"g-amp-cleanWarm.m4a","label":"Bare line","frames":378000},{"file":"g-board-7.m4a","label":"This board","frames":378000}],"marks":[{"slot":60,"label":"This board","kind":"kcu"}]},{"title":"Board 8","sub":"Compressor, bright clean amp","clips":[{"file":"g-amp-cleanWarm.m4a","label":"Bare line","frames":378000},{"file":"g-board-8.m4a","label":"This board","frames":378000}],"marks":[{"slot":61,"label":"This board","kind":"kcu"}]}]},{"id":"b2","h":"The draw: eight bass boards","intro":"Eight boards as the engine draws them, from consecutive seeds, not picked, on the same bass line. Each one flips against the bare line, the bass direct. Does it sound like a record?","mins":1.4,"cards":[{"title":"Board 1","sub":"Compressor, direct","clips":[{"file":"b-amp-direct.m4a","label":"Bare line","frames":407077},{"file":"b-board-1.m4a","label":"This board","frames":407077}],"marks":[{"slot":62,"label":"This board","kind":"kcu"}]},{"title":"Board 2","sub":"Compressor, bright scooped amp","clips":[{"file":"b-amp-direct.m4a","label":"Bare line","frames":407077},{"file":"b-board-2.m4a","label":"This board","frames":407077}],"marks":[{"slot":63,"label":"This board","kind":"kcu"}]},{"title":"Board 3","sub":"Compressor, direct","clips":[{"file":"b-amp-direct.m4a","label":"Bare line","frames":407077},{"file":"b-board-3.m4a","label":"This board","frames":407077}],"marks":[{"slot":64,"label":"This board","kind":"kcu"}]},{"title":"Board 4","sub":"Compressor, warm tube amp","clips":[{"file":"b-amp-direct.m4a","label":"Bare line","frames":407077},{"file":"b-board-4.m4a","label":"This board","frames":407077}],"marks":[{"slot":65,"label":"This board","kind":"kcu"}]},{"title":"Board 5","sub":"Compressor, direct","clips":[{"file":"b-amp-direct.m4a","label":"Bare line","frames":407077},{"file":"b-board-5.m4a","label":"This board","frames":407077}],"marks":[{"slot":66,"label":"This board","kind":"kcu"}]},{"title":"Board 6","sub":"Compressor, chorus, bright scooped amp","clips":[{"file":"b-amp-direct.m4a","label":"Bare line","frames":407077},{"file":"b-board-6.m4a","label":"This board","frames":407077}],"marks":[{"slot":67,"label":"This board","kind":"kcu"}]},{"title":"Board 7","sub":"Compressor, chorus, warm tube amp","clips":[{"file":"b-amp-direct.m4a","label":"Bare line","frames":407077},{"file":"b-board-7.m4a","label":"This board","frames":407077}],"marks":[{"slot":68,"label":"This board","kind":"kcu"}]},{"title":"Board 8","sub":"Compressor, overdrive, direct","clips":[{"file":"b-amp-direct.m4a","label":"Bare line","frames":407077},{"file":"b-board-8.m4a","label":"This board","frames":407077}],"marks":[{"slot":69,"label":"This board","kind":"kcu"}]}]}],"nslots":70};
+  var KEY = "unison-fx-audition-" + D.id;
+  function ios(){ try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {} }
+  ios();
+  var statusEl = document.getElementById("status"), statusTimer = 0;
+  function status(t, ok, hold){ statusEl.textContent = t; statusEl.className = ok ? "ok" : ""; clearTimeout(statusTimer); if (t && !hold) statusTimer = setTimeout(function(){ statusEl.textContent = ""; }, 4000); }
+  function el(tag, cls, txt){ var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+
+  // ---- marks --------------------------------------------------------------
+  var marks = []; for (var i = 0; i < D.nslots; i++) marks.push(0);
+  var notes = { g: "", b: "" };
+  function encode(){
+    var s = "m=" + D.id + "." + D.ver + "." + marks.join("");
+    if (notes.g) s += "&g=" + encodeURIComponent(notes.g);
+    if (notes.b) s += "&b=" + encodeURIComponent(notes.b);
+    return s;
+  }
+  function field(h, name){ var r = new RegExp("[#&]" + name + "=([^&]*)").exec("&" + h); try { return r ? decodeURIComponent(r[1]) : ""; } catch (e) { return ""; } }
+  function decodeInto(h){
+    h = (h || "").replace(/^#/, "");
+    var m = /(?:^|&)m=([a-z0-9]+)\.([0-9a-f]+)\.([0-3]*)/.exec(h);
+    if (!m || m[1] !== D.id) return false;
+    for (var i = 0; i < D.nslots; i++) marks[i] = +(m[3][i] || 0);
+    notes.g = field(h, "g"); notes.b = field(h, "b");
+    return true;
+  }
+  function save(){
+    var h = encode();
+    try { history.replaceState(null, "", "#" + h); } catch (e) { location.hash = h; }
+    try { localStorage.setItem(KEY, h); } catch (e) {}
+    progress();
+  }
+  (function restore(){ if (decodeInto(location.hash)) return; try { decodeInto(localStorage.getItem(KEY)); } catch (e) {} })();
+
+  // ---- audio --------------------------------------------------------------
+  var AC = window.AudioContext || window.webkitAudioContext, ctx = null, out = null;
+  function audio(){
+    ios();
+    if (!ctx) { ctx = new AC(); out = ctx.createGain(); out.connect(ctx.destination); }
+    if (ctx.state !== "running") { try { ctx.resume(); } catch (e) {} }
+    return ctx;
+  }
+  var son = document.getElementById("soundon");
+  son.onclick = function(){
+    audio();
+    try { var b = ctx.createBuffer(1, 1, ctx.sampleRate), s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(0); } catch (e) {}
+    son.textContent = "Sound is on"; son.classList.add("ok");
+  };
+  ["touchend", "pointerup", "click"].forEach(function(t){ document.addEventListener(t, function(){ if (ctx) audio(); }, { passive: true }); });
+  function decode(ab){ return new Promise(function(res, rej){ var p = ctx.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); }); }
+
+  var M = D.margin / D.sr, XF = 0.010;
+  var bufCard = -1, bufs = {}, loads = {};
+  function loadClip(ci, file){
+    if (bufCard !== ci) { bufCard = ci; bufs = {}; loads = {}; }   // one card decoded at a time
+    if (loads[file]) return loads[file];
+    return (loads[file] = fetch(D.clipDir + "/" + file).then(function(r){ if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(decode)
+      .then(function(b){ if (bufCard === ci) bufs[file] = b; return b; }, function(e){ if (bufCard === ci) delete loads[file]; throw e; }));
+  }
+  var playing = null, want = null;
+  window.__aud = { get playing(){ return playing; }, get ctx(){ return ctx; }, get out(){ return out; }, bufs: function(){ return bufs; } };   // the check script reads this
+  function lit(btn, on){ btn.classList.toggle("on", on); btn.classList.remove("wait"); btn.querySelector(".ic").textContent = on ? "■" : "▶"; }
+  function clearWait(){ [].forEach.call(document.querySelectorAll(".play.wait"), function(b){ b.classList.remove("wait"); b.querySelector(".ic").textContent = "▶"; }); }
+  function fadeOut(p, t){ p.g.gain.cancelScheduledValues(t); p.g.gain.setValueAtTime(p.g.gain.value, t); p.g.gain.linearRampToValueAtTime(0, t + XF); try { p.src.stop(t + XF + 0.005); } catch (e) {} }
+  function stopAll(){ want = null; clearWait(); if (playing) { var p = playing; playing = null; fadeOut(p, ctx.currentTime); lit(p.btn, false); } }
+  document.getElementById("stop").onclick = stopAll;
+  function pos(p, t){ var x = (t - p.startAt) % p.dur; return x < 0 ? x + p.dur : x; }
+  // start file at loop position x (seconds into the loop) at time t, fading in over XF while the old one fades out
+  // the loop's length comes from the build (frames rendered), never the decoded length: Chrome keeps the
+  // AAC encoder's end padding, Safari trims it; both start at the same sample
+  function frames(ci, file){ var c = CARDS[ci].clips; for (var i = 0; i < c.length; i++) if (c[i].file === file) return c[i].frames; return 0; }
+  function start(ci, file, btn, x, t){
+    var b = bufs[file], g = ctx.createGain(), src = ctx.createBufferSource(), dur = frames(ci, file) / D.sr;
+    src.buffer = b; src.loop = true; src.loopStart = M; src.loopEnd = M + dur; src.connect(g); g.connect(out);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + XF);
+    src.start(t, M + x);
+    var old = playing;
+    playing = { card: ci, file: file, btn: btn, src: src, g: g, startAt: t - x, dur: dur, t0: t };
+    if (old) { fadeOut(old, t); lit(old.btn, false); }
+    lit(btn, true); status("");
+  }
+  function tap(ci, file, btn){
+    audio();
+    if (playing && playing.btn === btn) { stopAll(); return; }
+    var tok = want = {};
+    var same = playing && playing.card === ci;
+    function go(){
+      if (want !== tok) return;
+      var t = ctx.currentTime + 0.03;
+      var x = (playing && playing.card === ci) ? pos(playing, t) : 0;
+      if (playing && playing.card !== ci) stopAll(), want = tok;
+      clearWait(); start(ci, file, btn, x, t);
+    }
+    if (bufCard === ci && bufs[file]) go();
+    else {
+      if (!same) stopAll(), want = tok;
+      clearWait(); btn.classList.add("wait"); btn.querySelector(".ic").textContent = "…"; status("Loading the sound", false, true);
+      loadClip(ci, file).then(go, function(){ if (want === tok) { stopAll(); status("That sound did not load. Check the wifi and tap again."); } });
+    }
+    CARDS[ci].clips.forEach(function(k){ if (k.file !== file) loadClip(ci, k.file).catch(function(){}); });
+  }
+
+  // ---- the page -----------------------------------------------------------
+  var CARDS = [], main = document.getElementById("main"), nav = document.getElementById("nav"), navBtns = [];
+  var LABELS = { kcu: [["1", "Keep"], ["2", "Cut"], ["3", "Unsure"]], like: [["1", "Like"], ["2", "Don't"]] };
+  D.sections.forEach(function(s, si){
+    var h = el("h2", "sec", s.h); h.id = s.id; main.appendChild(h);
+    main.appendChild(el("p", "mins", "About " + Math.max(1, Math.round(s.mins)) + " minutes"));
+    main.appendChild(el("p", "", s.intro));
+    s.cards.forEach(function(c){
+      var ci = CARDS.length; CARDS.push(c);
+      var card = el("div", "card"); card.appendChild(el("h3", "", c.title));
+      if (c.sub) card.appendChild(el("p", "sub", c.sub));
+      var row = el("div", "clips");
+      c.clips.forEach(function(k){
+        var b = el("button", "play"); b.appendChild(el("span", "ic", "▶")); b.appendChild(el("span", "tx", k.label));
+        b.setAttribute("data-file", k.file); b.onclick = function(){ tap(ci, k.file, b); };
+        row.appendChild(b);
+      });
+      card.appendChild(row);
+      var mk = el("div", "marks");
+      c.marks.forEach(function(m){
+        var r = el("div", "mk"); r.appendChild(el("span", "lab", m.label));
+        var seg = el("div", "seg");
+        LABELS[m.kind].forEach(function(o){
+          var b = el("button", "", o[1]); b.setAttribute("data-v", o[0]); b.setAttribute("data-slot", m.slot);
+          b.onclick = function(){ marks[m.slot] = marks[m.slot] === +o[0] ? 0 : +o[0]; paint(); save(); };
+          seg.appendChild(b);
+        });
+        r.appendChild(seg); mk.appendChild(r);
+      });
+      card.appendChild(mk); main.appendChild(card);
+    });
+    var nb = el("button"); nb.appendChild(el("b", "", ["Guitar", "Bass", "Guitar draw", "Bass draw"][si])); nb.appendChild(el("span", "", ""));
+    nb.onclick = function(){ document.getElementById(s.id).scrollIntoView(); };
+    nav.appendChild(nb); navBtns.push({ b: nb, s: s });
+  });
+  function paint(){ [].forEach.call(document.querySelectorAll(".seg button"), function(b){ b.classList.toggle("sel", marks[+b.getAttribute("data-slot")] === +b.getAttribute("data-v")); }); }
+  function progress(){
+    navBtns.forEach(function(n){ var t = 0, d = 0; n.s.cards.forEach(function(c){ c.marks.forEach(function(m){ t++; if (marks[m.slot]) d++; }); }); n.b.lastChild.textContent = d + " of " + t; });
+  }
+  var ng = document.getElementById("ng"), nbx = document.getElementById("nb");
+  ng.value = notes.g; nbx.value = notes.b;
+  ng.oninput = function(){ notes.g = ng.value; save(); }; nbx.oninput = function(){ notes.b = nbx.value; save(); };
+  paint(); progress();
+
+  document.getElementById("copy").onclick = function(){
+    save();
+    var url = location.href.split("#")[0] + "#" + encode(), fb = document.getElementById("fallback");
+    function shown(){ fb.style.display = "block"; fb.value = url; fb.focus(); fb.select(); status("Copy the link from the box below."); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function(){ status("Link copied. Text it to me.", true); fb.style.display = "none"; }, shown);
+    else shown();
+  };
+})();
+</script>
+</body>
+</html>
