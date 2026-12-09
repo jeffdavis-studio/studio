@@ -274,10 +274,10 @@
 <div id="masterCard"></div>
 <div id="layers"></div>
 <div id="add" class="row"><div class="lbl">Add a layer<button id="palRnd" title="add a random instrument (one you don't have yet, while any are left)">Random</button></div><div id="pal"></div></div>
-<footer title="engine @55eceb9 · built 2026-11-26">Unison jam &middot; every sound is synthesized in this page by the engine at 55eceb9</footer>
+<footer title="engine @6577af9 · built 2026-12-09">Unison jam &middot; every sound is synthesized in this page by the engine at 6577af9</footer>
 
 <script>
-/* ===== src/core/prng.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/core/prng.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // prng.js — Unison determinism core: ONE PRNG stream per song, seeded from the
 // token hash, consumed in canonical draw order (Technical Architecture v1.2).
 //
@@ -348,9 +348,17 @@
     }
     return U.makePrng(hex);
   };
+  // (effects modular, 2026-12-09) weighted pick from a {id: w} table with one uniform u (ids in key order)
+  U.pickW = function (u, W) {
+    const ids = Object.keys(W).filter((k) => W[k] > 0);
+    let tot = 0; for (const k of ids) tot += W[k];
+    let x = u * tot;
+    for (const k of ids) { if (x < W[k]) return k; x -= W[k]; }
+    return ids[ids.length - 1];
+  };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/core/mix.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/core/mix.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // mix.js — the fan-in ≤2 summing rule, as a primitive.
 //
 // Bake-off finding (2026-07-21, decision brief in Drive): Chrome's offline
@@ -519,7 +527,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/desk/desk.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/desk/desk.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // desk.js — the 24-track desk as a running audio graph.
 //
 // The desk is the data structure, not a metaphor (Composition Brief 2 / Tech
@@ -1659,7 +1667,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/production/production.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/production/production.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // production.js — the per-strip effects (effects slice 2, 2026-11-18, Asana
 // 1220328751228343; spec: files/unison/effects-menu-2026-11-08/PROPOSAL.md §2
 // and Jeff's 11/17 rule, "All effects should apply everywhere. All
@@ -2200,7 +2208,7 @@
 
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/production/vocoder.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/production/vocoder.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // vocoder.js — the production room's vocoder insert, slice 1 (2026-11-05,
 // Asana 1220085081650427; design in files/unison/vocoder-2026-11-05/RESULT.md).
 //
@@ -2533,7 +2541,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/analogpoly.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/analogpoly.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // analogpoly.js — the analog poly core: one module that builds every Juno and
 // OB-Xa voice, behind a family lock. Asana 1220084594874974, slice 1
 // (2026-11-02); the rack doc's build 3 (files/unison/rack-parts-proposal-
@@ -3158,7 +3166,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/juno.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/juno.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // juno.js — Juno-60-flavor poly voice, raw Web Audio, zero dependencies.
 // Ported from the 2026-07-21 bake-off winner (voice-raw.js), restructured to
 // live behind a desk strip: U.createJuno(ctx, strip, patchName) builds its own
@@ -3794,7 +3802,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/minimoog.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/minimoog.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // minimoog.js — Minimoog Model D-lineage mono voice, zero dependencies.
 //
 // THE MONO BASS LANE (build order 808 → Juno → Minimoog → …; it also absorbs
@@ -4632,7 +4640,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/obxa.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/obxa.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // obxa.js — Oberheim OB-Xa-lineage poly voice, zero dependencies.
 //
 // THE BRASS/PAD POLY LANE (build order 808 → Juno → Minimoog → OB-Xa → …).
@@ -5219,7 +5227,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/fm.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/fm.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // fm.js — six-operator FM keys voice (the DX7 lineage), zero dependencies.
 //
 // THE FM LANE (build order 808 → Juno → Minimoog → OB-Xa → Linn → FM).
@@ -6375,7 +6383,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/bassguitar.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/bassguitar.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // bassguitar.js — electric bass guitar, the first session player of the human
 // rack (Rack 2), zero dependencies.
 //
@@ -6755,6 +6763,89 @@
     else if (chain.levelDb) desk.boardLevel(roleId, chain.levelDb);
   };
 
+  // ---- THE BOARD AS SLOTS (effects modular slice 1, 2026-12-09, Asana
+  // 1221037946508937; design files/unison/effects-modular-2026-12-01/DESIGN.md
+  // in the morgan repo). The bass board: dynamics (compressor) -> drive
+  // (overdrive) -> modulation (chorus or flanger, one at most) -> amp (one
+  // of three voicings) or direct (a level block). No time effects on bass
+  // (only if he asks). On its own fork "bassBoard", so the bassBook fork's
+  // reads (model, tone, style, figure, the legacy chain pick, the technique)
+  // never move: k (1 or 2 pedals; the bare board has no share, he cut it),
+  // two slot picks, the modulation pick, the amp-or-direct pick, then every
+  // effect's settings from its own fixed block, read whether on or not.
+  // Ranges are the pedal's own (U.BASS_PEDALS), except the fretless's
+  // chorus, which takes the deeper half of depthMs (the old chorusFretless
+  // lean, the one exception the design keeps). U.BASS_CHAINS stays only as
+  // the source of harness/fxmod-shares.mjs, which writes U.BASS_BOARD.
+  U.BASS_SLOTS = { dynamics: ["compressor"], drive: ["overdrive"], modulation: ["chorus", "flanger"] };
+  U.BASS_SLOT_ORDER = ["dynamics", "drive", "modulation"];
+  U.BASS_FX_ORDER = ["compressor", "overdrive", "chorus", "flanger"];
+  // BEGIN GENERATED BASS_BOARD (harness/fxmod-shares.mjs)
+  // 20000 songs, seed "shares": the legacy chain draw's shares, his 11/30 marks applied
+  U.BASS_BOARD = {lane: {funk: {k: {"1":0.925, "2":0.075}, slot: {dynamics: 0.8923, drive: 0.02836, modulation: 0.07935}, fx: {compressor: 1, overdrive: 1, chorus: 0.808, flanger: 0.192}, amp: {tubeWarm: 0.231, direct: 0.388, brightActive: 0.335, cleanSS: 0.046}}, synthRnB: {k: {"1":0.831, "2":0.169}, slot: {dynamics: 0.8801, drive: 0.009648, modulation: 0.1103}, fx: {compressor: 1, overdrive: 1, chorus: 0.853, flanger: 0.147}, amp: {direct: 0.517, brightActive: 0.146, tubeWarm: 0.316, cleanSS: 0.022}}, newWave: {k: {"1":0.712, "2":0.288}, slot: {dynamics: 0.8622, drive: 0.02748, modulation: 0.1103}, fx: {compressor: 1, overdrive: 1, chorus: 0.746, flanger: 0.254}, amp: {brightActive: 0.096, direct: 0.651, cleanSS: 0.078, tubeWarm: 0.176}}, synthPop: {k: {"1":0.724, "2":0.276}, slot: {dynamics: 0.8632, drive: 0.01277, modulation: 0.1241}, fx: {compressor: 1, overdrive: 1, chorus: 0.805, flanger: 0.195}, amp: {direct: 0.658, tubeWarm: 0.208, brightActive: 0.098, cleanSS: 0.035}}, earlyHipHop: {k: {"1":0.886, "2":0.114}, slot: {dynamics: 0.8878, drive: 0.02985, modulation: 0.08238}, fx: {compressor: 1, overdrive: 1, chorus: 0.818, flanger: 0.182}, amp: {direct: 0.557, brightActive: 0.171, tubeWarm: 0.214, cleanSS: 0.057}}}, mx: {active: {slot: {modulation: 0.85}, amp: {tubeWarm: 0.73, direct: 0.9, brightActive: 1.92}}, fretless: {slot: {modulation: 1.66, drive: 0.65}, fx: {chorus: 1.14, flanger: 0.45}, amp: {tubeWarm: 1.66, direct: 0.88, brightActive: 0.61, cleanSS: 0.65}}, p: {slot: {modulation: 0.87}, amp: {brightActive: 0.7}}, shortScale: {slot: {drive: 1.17}, fx: {flanger: 1.14}, amp: {tubeWarm: 0.86, cleanSS: 1.17}}}};
+  // END GENERATED BASS_BOARD
+  U.BASS_FX_LEVEL_DB = {"amp:tubeWarm":{muted: 0.2, all: -0.3, finger: -0.5, pick: -0.3, slap: -0.5}, "amp:cleanSS":{muted: -0.4, all: -0.6, finger: -0.7, pick: -0.6, slap: -0.8}, "amp:brightActive":{muted: 0.4, all: 0.1, finger: 0, pick: 0.2, slap: 0}, compressor: {muted: 1.7, all: 3.1, finger: 3.4, pick: 4, slap: 3.2}, overdrive: {muted: 1.9, all: 1.7, finger: 1.5, pick: 2, slap: 1.8}, chorus: {muted: 1.4, all: 1.4, finger: 1.5, pick: 1.4, slap: 1.4}, flanger: {muted: 1, all: 0.9, finger: 0.8, pick: 0.9, slap: 0.9}};
+  U.BASS_FX_PAIR_LEVEL_DB = {};
+  // two terms on every board, measured as the residual the block sum leaves
+  // (harness/fxmod-residual.mjs, fxmod-terms.mjs): the written figure's kind
+  // and the model (the 11/26 levels record: per song the gap spread 1-2 dB
+  // by model). Sound with sound and the written line, never a technique.
+  U.BASS_BOARD_PATTERN_DB = {"octaveAlt":0.2, "synco16":0.5, "seq16":-0.5, "octavePush":0.4};
+  U.BASS_BOARD_MODEL_DB = {"shortScale":-0.2, "p":-0.5, "fretless":0.5, "active":0.7, "j":0.3};
+  U.BASS_BOARD_FORCE = null;   // harnesses only: { pedals: [...ids], amp: id | "direct", centre }, applied after the reads
+  U.bassBoardLevel = function (ids, amp, voicing, kind, model) {
+    const cell = (t) => (t ? (t[voicing] != null ? t[voicing] : t.all) || 0 : 0);
+    let db = cell(U.BASS_FX_LEVEL_DB["amp:" + amp]) + (U.BASS_BOARD_PATTERN_DB[kind] || 0) + (U.BASS_BOARD_MODEL_DB[model] || 0);
+    for (const id of ids) db += cell(U.BASS_FX_LEVEL_DB[id]);
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) db += cell(U.BASS_FX_PAIR_LEVEL_DB[ids[i] + "+" + ids[j]]);
+    return +db.toFixed(2);
+  };
+  U.drawBassBoard = function (hash, lane, model, voicing, kind) {
+    const B = U.BASS_BOARD;
+    if (!B) return null;
+    const G = U.forkPrng(hash, "bassBoard");
+    const L = B.lane[lane] || B.lane.synthPop, MX = B.mx[model] || {};
+    const mul = (tab, id) => (MX[tab] && MX[tab][id] != null ? MX[tab][id] : 1);
+    const uk = G.r(), us = [G.r(), G.r()], um = G.r(), ua = G.r();
+    const k = +U.pickW(uk, L.k);
+    const slots = [];
+    for (let i = 0; i < k; i++) {
+      const W = {};
+      for (const s of U.BASS_SLOT_ORDER) if (!slots.includes(s)) W[s] = L.slot[s] * mul("slot", s);
+      slots.push(U.pickW(us[i], W));
+    }
+    const on = {};
+    for (const s of slots) {
+      if (U.BASS_SLOTS[s].length === 1) { on[s] = U.BASS_SLOTS[s][0]; continue; }
+      const W = {};
+      for (const id of U.BASS_SLOTS[s]) W[id] = (L.fx[id] || 0) * mul("fx", id);
+      on[s] = U.pickW(um, W);
+    }
+    const AW = {};
+    for (const a in L.amp) AW[a] = L.amp[a] * mul("amp", a);
+    let amp = U.pickW(ua, AW);
+    const set = {};
+    for (const id of U.BASS_FX_ORDER) {
+      const P = U.BASS_PEDALS[id], o = {};
+      for (const key of P.keys) o[key] = G.r();
+      if (U.BASS_BOARD_FORCE && U.BASS_BOARD_FORCE.centre) for (const key of P.keys) o[key] = 0.5;
+      set[id] = o;
+    }
+    let ids = U.BASS_SLOT_ORDER.filter((s) => on[s]).map((s) => on[s]);
+    if (U.BASS_BOARD_FORCE) { ids = U.BASS_BOARD_FORCE.pedals.slice(); amp = U.BASS_BOARD_FORCE.amp || amp; }
+    const pedals = ids.map((id) => {
+      const P = U.BASS_PEDALS[id], o = { id };
+      for (const key of P.keys) {
+        let [lo, hi] = P.range[key];
+        if (id === "chorus" && key === "depthMs" && model === "fretless") lo = (lo + hi) / 2;   // the fretless's deeper chorus
+        o[key] = +(lo + set[id][key] * (hi - lo)).toFixed(4);
+      }
+      if (id === "compressor" && U.BASS_COMP_THR_MUL[voicing]) o.thrMul = U.BASS_COMP_THR_MUL[voicing];
+      return o;
+    });
+    return { id: ids.join("+") + ">" + amp, board: true, k: ids.length, amp: amp === "direct" ? null : amp, pedals, levelDb: U.bassBoardLevel(ids, amp, voicing, kind, model) };
+  };
+
   // The panel: every knob the page shows and the fitter may move.
   U.BASSGUITAR_KNOBS = [
     { key: "decay", label: "sustain", min: 0.15, max: 40, log: true, unit: "s" },
@@ -7110,7 +7201,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/rhythmguitar.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/rhythmguitar.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // rhythmguitar.js — clean electric rhythm guitar, the fourth and last stop of
 // the human rack (Rack 2), zero dependencies.
 //
@@ -7487,6 +7578,112 @@
       else if (p.id === "overdrive") desk.overdrive(roleId, { drive: p.drive, hpHz: F.hpHz, toneHz: p.toneHz, refPeak });
     }
     if (chain.amp) desk.amp(roleId, Object.assign({ refPeak }, U.GTR_AMPS[chain.amp]), { outDb: chain.levelDb || 0 });
+    // the slot board (effects modular, 2026-12-09): the time slot sits after the amp
+    for (const p of chain.post || []) {
+      const F = U.GTR_PEDALS[p.id].fix;
+      if (p.id === "slapback") desk.echoInsert(roleId, { sec: p.ms / 1000, fb: p.fb, wet: p.wet, lp: F.lp, wow: F.wow });
+      else if (p.id === "tapeEcho") desk.echoInsert(roleId, { sec: U.echoSeconds(F.time, bpm), fb: p.fb, wet: p.wet, lp: F.lp, wow: F.wow });
+    }
+  };
+
+  // ---- THE BOARD AS SLOTS (effects modular slice 1, 2026-12-09, Asana
+  // 1221037946508937; design files/unison/effects-modular-2026-12-01/DESIGN.md
+  // in the morgan repo). Jeff 11/30: "Let's make effects modular not preset
+  // recipes." The board is fixed slots in signal order, each filled on its
+  // own or left empty: dynamics (compressor) -> drive (overdrive) ->
+  // modulation (chorus, phaser or flanger, one at most) -> amp (one of the
+  // four voicings, always on) -> time (slapback or tape echo, one at most).
+  // The draw, on its own fork "gtrBoard" (so the gtrBook fork's reads, the
+  // model, tone, legacy chain pick and the style, never move): how many
+  // pedals k (1 to 3; the bare board has no share, he cut it), which slots
+  // (weighted, without replacement; time is not eligible when k is 1:
+  // slapback never alone), which effect in the slot, the amp, then every
+  // effect's settings from its own fixed block of uniforms, read whether
+  // the slot is on or not. Ranges are the pedal's own (U.GTR_PEDALS); the
+  // chains' range overrides retired. One combination guard: drive and a
+  // time effect together, the time effect's wet takes the low half of its
+  // range. U.GTR_CHAINS stays only as the source of the share script
+  // (harness/fxmod-shares.mjs), which writes U.GTR_BOARD.
+  U.GTR_SLOTS = { dynamics: ["compressor"], drive: ["overdrive"], modulation: ["chorus", "phaser", "flanger"], time: ["slapback", "tapeEcho"] };
+  U.GTR_SLOT_ORDER = ["dynamics", "drive", "modulation", "time"];
+  U.GTR_FX_ORDER = ["compressor", "overdrive", "chorus", "phaser", "flanger", "slapback", "tapeEcho"];
+  U.GTR_BOARD_KMAX = 3;
+  // BEGIN GENERATED GTR_BOARD (harness/fxmod-shares.mjs)
+  // 20000 songs, seed "shares": the legacy chain draw's shares, his 11/30 marks applied
+  U.GTR_BOARD = {lane: {funk: {k: {"1":0.601, "2":0.281, "3":0.119}, slot: {dynamics: 0.9982, drive: 0.0000282, modulation: 0.001618, time: 0.0001327}, fx: {compressor: 1, overdrive: 1, chorus: 0.549, phaser: 0.355, flanger: 0.095, slapback: 0.5, tapeEcho: 0.5}, amp: {cleanWarm: 0.279, cleanBright: 0.611, dark: 0.059, midForward: 0.051}}, synthRnB: {k: {"1":0.438, "2":0.393, "3":0.169}, slot: {dynamics: 0.997, drive: 0.0000284, modulation: 0.002775, time: 0.0001782}, fx: {compressor: 1, overdrive: 1, chorus: 0.668, phaser: 0.208, flanger: 0.124, slapback: 0.6, tapeEcho: 0.4}, amp: {cleanBright: 0.477, dark: 0.068, cleanWarm: 0.401, midForward: 0.054}}, newWave: {k: {"1":0.216, "2":0.583, "3":0.201}, slot: {dynamics: 0.9928, drive: 0.0002515, modulation: 0.006259, time: 0.0006712}, fx: {compressor: 1, overdrive: 1, chorus: 0.729, phaser: 0.047, flanger: 0.224, slapback: 0.673, tapeEcho: 0.327}, amp: {cleanBright: 0.299, midForward: 0.152, cleanWarm: 0.484, dark: 0.066}}, synthPop: {k: {"1":0.25, "2":0.53, "3":0.22}, slot: {dynamics: 0.9939, drive: 0.00007855, modulation: 0.005597, time: 0.000408}, fx: {compressor: 1, overdrive: 1, chorus: 0.728, phaser: 0.077, flanger: 0.195, slapback: 0.614, tapeEcho: 0.386}, amp: {cleanBright: 0.346, dark: 0.085, cleanWarm: 0.485, midForward: 0.085}}, earlyHipHop: {k: {"1":0.47, "2":0.317, "3":0.213}, slot: {dynamics: 0.9969, drive: 0.00014, modulation: 0.002475, time: 0.0004671}, fx: {compressor: 1, overdrive: 1, chorus: 0.644, phaser: 0.24, flanger: 0.116, slapback: 0.254, tapeEcho: 0.746}, amp: {cleanBright: 0.459, cleanWarm: 0.252, dark: 0.159, midForward: 0.131}}}, mx: {humbucker: {slot: {drive: 1.5}, amp: {cleanBright: 0.89, dark: 0.89, midForward: 1.5}}, strat: {slot: {drive: 0.84}, amp: {midForward: 0.84}}, tele: {slot: {drive: 0.81}, amp: {midForward: 0.81}}}};
+  // END GENERATED GTR_BOARD
+  // level per block, dB, per voicing (effects modular slice 2; a board's
+  // level is the sum of its blocks', U.gtrBoardLevel)
+  U.GTR_FX_LEVEL_DB = {"amp:cleanBright":{funk: 2.6, all: 0.7, chop: -1.5, skank: -0.5}, "amp:cleanWarm":{funk: 3.6, all: 1.2, chop: -1.7, skank: 0}, "amp:midForward":{funk: 1.3, all: -0.2, chop: -2, skank: -1.2}, "amp:dark":{funk: 2.7, all: 0.5, chop: -2.3, skank: -1}, compressor: {funk: -1.8, all: -0.8, chop: 0, skank: 1}, overdrive: {funk: 3.1, all: 2.4, chop: 1.5, skank: 2.5}, chorus: {funk: 1.3, all: 1.3, chop: 1.4, skank: 1}, phaser: {funk: 1.1, all: 1.2, chop: 1.4, skank: 1.1}, flanger: {funk: 0.6, all: 0.8, chop: 1.2, skank: 0.4}, slapback: {funk: -0.2, all: -0.2, chop: -0.2, skank: -0.2}, tapeEcho: {funk: -0.2, all: -0.2, chop: -0.2, skank: -0.3}};
+  U.GTR_FX_PAIR_LEVEL_DB = {};
+  // and two terms on every board, measured as the residual the block sum
+  // leaves (harness/fxmod-residual.mjs, fxmod-terms.mjs): the written pattern
+  // (the board's compressor meets the pattern's trim, palm-muted and octave
+  // lines hardest; files/unison/style-sound-2026-11-25/RESULT.md named it)
+  // and the model (di keeps the instrument's own compressor, which differs
+  // by model). Keyed on sound with sound and the written line, never a style.
+  U.GTR_BOARD_PATTERN_DB = {"gtr.arp":0.9, "gtr.mutedChuck16":3.3, "gtr.octaveMelody":-2.7, "gtr.palmMute8":5.7};
+  U.GTR_BOARD_MODEL_DB = {"strat":-0.5, "tele":0.6};
+  U.GTR_BOARD_FORCE = null;   // harnesses only: { pedals: [...ids], amp, centre }, applied after the reads (centre: every setting at the middle of its range)
+  U.gtrBoardLevel = function (ids, amp, voicing, pattern, model) {
+    const cell = (t) => (t ? (t[voicing] != null ? t[voicing] : t.all) || 0 : 0);
+    let db = cell(U.GTR_FX_LEVEL_DB["amp:" + amp]) + (U.GTR_BOARD_PATTERN_DB[pattern] || 0) + (U.GTR_BOARD_MODEL_DB[model] || 0);
+    for (const id of ids) db += cell(U.GTR_FX_LEVEL_DB[id]);
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) db += cell(U.GTR_FX_PAIR_LEVEL_DB[ids[i] + "+" + ids[j]]);
+    return +db.toFixed(2);
+  };
+  U.drawGtrBoard = function (hash, lane, model, voicing, pattern) {
+    const B = U.GTR_BOARD;
+    if (!B) return null;
+    const G = U.forkPrng(hash, "gtrBoard");
+    const L = B.lane[lane] || B.lane.synthPop, MX = B.mx[model] || {};
+    const mul = (tab, id) => (MX[tab] && MX[tab][id] != null ? MX[tab][id] : 1);
+    // the structural reads, always all seven: k, three slot picks, modulation, time, amp
+    const uk = G.r(), us = [G.r(), G.r(), G.r()], um = G.r(), ut = G.r(), ua = G.r();
+    const k = +U.pickW(uk, L.k);
+    const slots = [];
+    for (let i = 0; i < k; i++) {
+      const W = {};
+      for (const s of U.GTR_SLOT_ORDER) {
+        if (slots.includes(s)) continue;
+        if (s === "time" && k === 1) continue;   // slapback (or any repeat) never alone
+        W[s] = L.slot[s] * mul("slot", s);
+      }
+      slots.push(U.pickW(us[i], W));
+    }
+    const fxOf = (s, u) => {
+      const W = {};
+      for (const id of U.GTR_SLOTS[s]) W[id] = (L.fx[id] || 0) * mul("fx", id);
+      return U.pickW(u, W);
+    };
+    const on = {};
+    for (const s of slots) on[s] = U.GTR_SLOTS[s].length === 1 ? U.GTR_SLOTS[s][0] : fxOf(s, s === "modulation" ? um : ut);
+    const AW = {};
+    for (const a in L.amp) AW[a] = L.amp[a] * mul("amp", a);
+    let amp = U.pickW(ua, AW);
+    // the settings: every effect's own fixed block, in U.GTR_FX_ORDER, read always
+    const set = {};
+    for (const id of U.GTR_FX_ORDER) {
+      const P = U.GTR_PEDALS[id], o = { id };
+      for (const key of P.keys) o[key] = G.r();
+      if (U.GTR_BOARD_FORCE && U.GTR_BOARD_FORCE.centre) for (const key of P.keys) o[key] = 0.5;
+      set[id] = o;
+    }
+    let pre = U.GTR_SLOT_ORDER.filter((s) => s !== "time" && on[s]).map((s) => on[s]);
+    let post = on.time ? [on.time] : [];
+    if (U.GTR_BOARD_FORCE) { pre = U.GTR_BOARD_FORCE.pedals.filter((id) => id !== "slapback" && id !== "tapeEcho"); post = U.GTR_BOARD_FORCE.pedals.filter((id) => id === "slapback" || id === "tapeEcho"); amp = U.GTR_BOARD_FORCE.amp || amp; }
+    const drive = pre.includes("overdrive");
+    const resolve = (id) => {
+      const P = U.GTR_PEDALS[id], o = { id };
+      for (const key of P.keys) {
+        let [lo, hi] = P.range[key];
+        if (drive && key === "wet" && (id === "slapback" || id === "tapeEcho")) hi = lo + (hi - lo) / 2;   // the combination guard
+        o[key] = +(lo + set[id][key] * (hi - lo)).toFixed(4);
+      }
+      return o;
+    };
+    const ids = pre.concat(post);
+    return { id: ids.join("+") + ">" + amp, board: true, k: ids.length, amp, pedals: pre.map(resolve), post: post.map(resolve), levelDb: U.gtrBoardLevel(ids, amp, voicing, pattern, model) };
   };
 
   // An octave shape for a melody note (the book's gtr.octaveMelody): the
@@ -7923,7 +8120,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/tr808.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/tr808.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // tr808.js — THE MACHINE. A TR-808-lineage core voice: bass drum, snare,
 // closed hat, open hat, each with a front panel the token actually turns.
 //
@@ -9207,7 +9404,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/linn.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/linn.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // linn.js — THE STUDIO MACHINE. A Linn-family (LM-1 / LinnDrum lineage)
 // drum computer: the new wave / synth-pop / 80s R&B kit.
 //
@@ -10029,7 +10226,7 @@
     get EPROM_HZ() { return U.CIRCUIT_LINN.epromHz; }, get RECON_HZ() { return U.CIRCUIT_LINN.reconHz; } };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/romkits.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/romkits.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // romkits.js — THE OTHER SAMPLED MACHINE: the DMX (Oberheim lineage, 1981),
 // drum engine slice 3, 2026-11-03, Asana 1219959495948201.
 //
@@ -10385,7 +10582,7 @@
   // the lock refuses; the MCS is a kit drawn across families, which is slice 4.
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/simmons.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/simmons.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // simmons.js — THE ELECTRONIC FAMILY'S FIRST MACHINE: the Simmons toms
 // (SDS-V lineage, 1981; SDS-7, 1983), drum engine slice 3, 2026-11-03,
 // Asana 1219959495948201.
@@ -10557,7 +10754,7 @@
   U.SIMMONS_VOICES = ["tomHi", "tomMid", "tomLo"];
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/drumengine.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/drumengine.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // drumengine.js — ONE DRUM ENGINE, THE MACHINES AS FAMILIES (2026-11-02,
 // drum engine slice 1, Asana 1219959495948201; the rack and parts doc,
 // 10/31).
@@ -10788,7 +10985,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/drumkits.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/drumkits.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // drumkits.js — the drum engine, slice 4 (2026-11-06, Asana 1219959495948201):
 // THE KIT BOOKS and THE KIT AS A DRAW ACROSS FAMILIES.
 //
@@ -11146,7 +11343,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/sampler.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/sampler.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // sampler.js — THE SAMPLER KEYBOARD, the gap filler (2026-11-05, slice 1,
 // Asana 1220085081678265; build 7 of the 10/31 rack and parts doc; design in
 // files/unison/sampler-2026-11-05/RESULT.md in the morgan repo).
@@ -11768,7 +11965,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/drums.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/drums.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // drums.js — the drum machine: 808/LM-1-flavor voices, synthesized at runtime
 // into short AudioBuffers, played back as one-shots.
 //
@@ -12183,7 +12380,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/books.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/books.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // books.js — Pattern Books v1, as data.
 //
 // This file IS the document: "Unison — Pattern Books v1 (draft)" (Morgan,
@@ -15465,7 +15662,7 @@
 
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/bassplayer.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/bassplayer.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // bassplayer.js — the PERFORMANCE half of the bass guitar: a session player.
 //
 // Rack 2's rule (kb/projects/unison.md, 2026-07-11): every human instrument is
@@ -15611,7 +15808,14 @@
       for (let k = 0; k < U.BASS_CHAIN_UNIFORMS; k++) us.push(G.r());
       // level harnesses only: the same song through a given chain (reads unchanged)
       if (U.BASS_CHAIN_FORCE && U.BASS_CHAINS[U.BASS_CHAIN_FORCE.id]) cid = U.BASS_CHAIN_FORCE.id;
-      out.chain = U.resolveBassChain(cid, us, out.voicing);
+      // THE BOARD AS SLOTS (effects modular slice 1, 2026-12-09, Asana
+      // 1221037946508937): the chain pick and its block above are still
+      // read (the technique below is unchanged) and recorded as legacyChain;
+      // the board comes from U.drawBassBoard on its own fork "bassBoard".
+      // A harness chain force still forces a named chain.
+      const board = U.BASS_CHAIN_FORCE ? null : U.drawBassBoard && U.drawBassBoard(hash, lane, model, out.voicing, kind);
+      out.chain = board || U.resolveBassChain(cid, us, out.voicing);
+      out.legacyChain = cid;
     }
     // THE TECHNIQUE (bass books slice 2, 2026-11-05, Asana 1220085081674111):
     // appended after slice 1's reads, which stay where they are. One read for
@@ -16098,7 +16302,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/gtrplayer.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/gtrplayer.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // gtrplayer.js — the PERFORMANCE half of the rhythm guitar: a session
 // guitarist on the rhythmGtr strip.
 //
@@ -16223,9 +16427,15 @@
     for (let k = 0; k < U.GTR_CHAIN_UNIFORMS; k++) us.push(G.r());
     // level harnesses only: the same song through a given chain (reads unchanged)
     if (U.GTR_CHAIN_FORCE && U.GTR_CHAINS[U.GTR_CHAIN_FORCE.id]) cid = U.GTR_CHAIN_FORCE.id;
-    const chain = U.resolveGtrChain(cid, us, sheet.gtrVoicing);
+    // THE BOARD AS SLOTS (effects modular slice 1, 2026-12-09, Asana
+    // 1221037946508937): the chain pick and its block above are still read
+    // (the fork's count never moves, so the style below is unchanged) and
+    // recorded as legacyChain; the board comes from U.drawGtrBoard on its
+    // own fork "gtrBoard". A harness chain force still forces a named chain.
+    const board = U.GTR_CHAIN_FORCE ? null : U.drawGtrBoard && U.drawGtrBoard(hash, sheet.lane, model, sheet.gtrVoicing, sheet.picks.rhythmGtr.id);
+    const chain = board || U.resolveGtrChain(cid, us, sheet.gtrVoicing);
     if (chain.id !== "di") Object.assign(params, U.GTR_BOARD_OFF);
-    const out = Object.assign({ model, voicing: sheet.gtrVoicing, tone: +u.toFixed(4), chain, params }, pk);
+    const out = Object.assign({ model, voicing: sheet.gtrVoicing, tone: +u.toFixed(4), chain, legacyChain: cid, params }, pk);
     // THE STYLE (guitar books slice 2, 2026-11-04, Asana 1220085081631823):
     // appended after slice 1's reads, which stay where they are. One read
     // for the style (lane × pattern weights; never the chain, 2026-11-25), one for its seed, then
@@ -16449,6 +16659,11 @@
   // pattern trim reaches the board's compressor, every style on it lands 5-8
   // dB low on a board, a pattern-and-chain matter recorded in the morgan repo
   // files/unison/style-sound-2026-11-25/RESULT.md. di never has a cell.
+  // keyed by chain id (the named chains, harness forces) and, since the slot
+  // board (2026-12-09), by effect id: byrne's stabs with a slapback repeat
+  // behind them (the 11/25 fit's slapback cell, where the slapback was the
+  // board's one effect). compBright's +1.0 was the hard-squeeze compressor
+  // range, which retired with the chains' range overrides.
   U.GTR_STYLE_CHAIN_LEVEL_DB = { byrne: { compBright: 1.0, slapback: -2.3 } };
   // the guardrails (RESULT.md slice 2, Design), measured on the census
   // ghostCap: the applied ghost chance is held under it, so a song's measured
@@ -16500,7 +16715,9 @@
   U.gtrStyleLevel = function (gb) {
     const st = gb && gb.style, ch = gb && gb.chain;
     if (!st || U.GTR_STYLE_OFF) return { trimDb: 0, chain: ch };
-    const sc = (U.GTR_STYLE_CHAIN_LEVEL_DB[st.id] || {})[ch && ch.id] || 0;
+    // on a slot board (2026-12-09) the trim is keyed by the effects on it
+    const T = U.GTR_STYLE_CHAIN_LEVEL_DB[st.id] || {};
+    const sc = ch && ch.board ? ch.pedals.concat(ch.post || []).reduce((a, p) => a + (T[p.id] || 0), 0) : T[ch && ch.id] || 0;
     const db = sc ? +((st.levelDb || 0) + sc).toFixed(2) : st.levelDb;
     if (!db) return { trimDb: 0, chain: ch };
     if (ch && ch.amp) return { trimDb: 0, chain: Object.assign({}, ch, { levelDb: +((ch.levelDb || 0) + db).toFixed(2) }) };
@@ -16616,7 +16833,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/fmplayer.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/fmplayer.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // fmplayer.js — the PERFORMANCE half of the FM keys: a session keyboard
 // player on the FM chord strips (compA's tine EP, colour's glass and brass).
 //
@@ -16757,7 +16974,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/testPhrase.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/testPhrase.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // testPhrase.js — deterministic 8-bar test phrase, ported from the bake-off
 // (phrase.js) onto the engine's canonical PRNG (core/prng.js).
 //
@@ -16851,7 +17068,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/form.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/form.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // form.js — the song's form: the book of returns (2026-10-30, Asana
 // 1220073468300418; design files/unison/structure-design-2026-10-30 in the
 // morgan repo, DESIGN.md + draw.py, transcribed here as written).
@@ -17172,7 +17389,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/session.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/session.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // session.js — the session sheet and the arrangement realizer.
 //
 // Two tiers, in this order, each on its own stream (core/prng.js):
@@ -19381,7 +19598,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/render/renderer.js @ 55eceb9 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/render/renderer.js @ 6577af9 — verbatim from jeffdavis-studio/unison-engine ===== */
 // renderer.js — song assembly + the render pipeline (Technical Architecture
 // v1.2 playback model): live-first, with (a) a cheap analysis pre-render for
 // verification/metrics and (b) an on-demand full OfflineAudioContext render
