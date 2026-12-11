@@ -64,6 +64,7 @@
             let gray = luminance.filter(c => c.s < 10);
             document.getElementById('note').textContent =
                 "Caran d'Ache Luminance 6901, " + luminance.length + ' colors, shown as H S B (p5 HSB: H 0 to 360, S and B 0 to 100). ' +
+                'L is CIELAB lightness, 0 black to 100 white. ' +
                 'Ordered by H, low to high; where two share an H, the higher S + B comes first. ' +
                 "Screen colors from artistpigments.org; numbers and names from Caran d'Ache's color chart. " +
                 'Outlines are the 009 Black pencil. A screen only approximates a pencil on paper.';
@@ -79,7 +80,7 @@
                     s.style.borderColor = black;
                     let t = document.createElement('div');
                     t.className = 'label';
-                    t.innerHTML = c.n + ' ' + c.name + '<br><span class="hsb">H ' + c.h + ' S ' + c.s + ' B ' + c.b + '</span>';
+                    t.innerHTML = c.n + ' ' + c.name + '<br><span class="hsb">H ' + c.h + ' S ' + c.s + ' B ' + c.b + '<br>L ' + c.l + '</span>';
                     d.appendChild(s);
                     d.appendChild(t);
                     cells.appendChild(d);
