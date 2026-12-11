@@ -27,10 +27,13 @@
                 gap: 16px 12px;
             }
             .swatch {
-                width: 100%;
-                aspect-ratio: 1 / 1;
-                box-sizing: border-box;
+                display: block;
                 border: 4px solid;
+            }
+            .swatch::before {
+                content: '';
+                display: block;
+                padding-top: 100%;
             }
             .label {
                 margin-top: 5px;
@@ -72,7 +75,7 @@
                     let d = document.createElement('div');
                     let s = document.createElement('div');
                     s.className = 'swatch';
-                    s.style.background = c.hex;
+                    s.style.backgroundColor = c.hex;
                     s.style.borderColor = black;
                     let t = document.createElement('div');
                     t.className = 'label';
