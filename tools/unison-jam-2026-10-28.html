@@ -274,10 +274,10 @@
 <div id="masterCard"></div>
 <div id="layers"></div>
 <div id="add" class="row"><div class="lbl">Add a layer<button id="palRnd" title="add a random instrument (one you don't have yet, while any are left)">Random</button></div><div id="pal"></div></div>
-<footer title="engine @128350b · built 2026-12-11">Unison jam &middot; every sound is synthesized in this page by the engine at 128350b</footer>
+<footer title="engine @e10f668 · built 2026-12-11">Unison jam &middot; every sound is synthesized in this page by the engine at e10f668</footer>
 
 <script>
-/* ===== src/core/prng.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/core/prng.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // prng.js — Unison determinism core: ONE PRNG stream per song, seeded from the
 // token hash, consumed in canonical draw order (Technical Architecture v1.2).
 //
@@ -358,7 +358,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/core/mix.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/core/mix.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // mix.js — the fan-in ≤2 summing rule, as a primitive.
 //
 // Bake-off finding (2026-07-21, decision brief in Drive): Chrome's offline
@@ -527,7 +527,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/desk/desk.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/desk/desk.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // desk.js — the 24-track desk as a running audio graph.
 //
 // The desk is the data structure, not a metaphor (Composition Brief 2 / Tech
@@ -1667,7 +1667,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/production/production.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/production/production.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // production.js — the per-strip effects (effects slice 2, 2026-11-18, Asana
 // 1220328751228343; spec: files/unison/effects-menu-2026-11-08/PROPOSAL.md §2
 // and Jeff's 11/17 rule, "All effects should apply everywhere. All
@@ -2208,7 +2208,7 @@
 
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/production/vocoder.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/production/vocoder.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // vocoder.js — the production room's vocoder insert, slice 1 (2026-11-05,
 // Asana 1220085081650427; design in files/unison/vocoder-2026-11-05/RESULT.md).
 //
@@ -2541,7 +2541,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/analogpoly.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/analogpoly.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // analogpoly.js — the analog poly core: one module that builds every Juno and
 // OB-Xa voice, behind a family lock. Asana 1220084594874974, slice 1
 // (2026-11-02); the rack doc's build 3 (files/unison/rack-parts-proposal-
@@ -3166,7 +3166,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/juno.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/juno.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // juno.js — Juno-60-flavor poly voice, raw Web Audio, zero dependencies.
 // Ported from the 2026-07-21 bake-off winner (voice-raw.js), restructured to
 // live behind a desk strip: U.createJuno(ctx, strip, patchName) builds its own
@@ -3802,7 +3802,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/minimoog.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/minimoog.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // minimoog.js — Minimoog Model D-lineage mono voice, zero dependencies.
 //
 // THE MONO BASS LANE (build order 808 → Juno → Minimoog → …; it also absorbs
@@ -4640,7 +4640,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/obxa.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/obxa.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // obxa.js — Oberheim OB-Xa-lineage poly voice, zero dependencies.
 //
 // THE BRASS/PAD POLY LANE (build order 808 → Juno → Minimoog → OB-Xa → …).
@@ -5227,7 +5227,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/fm.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/fm.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // fm.js — six-operator FM keys voice (the DX7 lineage), zero dependencies.
 //
 // THE FM LANE (build order 808 → Juno → Minimoog → OB-Xa → Linn → FM).
@@ -6383,7 +6383,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/bassguitar.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/bassguitar.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // bassguitar.js — electric bass guitar, the first session player of the human
 // rack (Rack 2), zero dependencies.
 //
@@ -7201,7 +7201,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/rhythmguitar.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/rhythmguitar.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // rhythmguitar.js — clean electric rhythm guitar, the fourth and last stop of
 // the human rack (Rack 2), zero dependencies.
 //
@@ -8122,7 +8122,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/tr808.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/tr808.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // tr808.js — THE MACHINE. A TR-808-lineage core voice: bass drum, snare,
 // closed hat, open hat, each with a front panel the token actually turns.
 //
@@ -9406,7 +9406,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/linn.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/linn.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // linn.js — THE STUDIO MACHINE. A Linn-family (LM-1 / LinnDrum lineage)
 // drum computer: the new wave / synth-pop / 80s R&B kit.
 //
@@ -10228,7 +10228,7 @@
     get EPROM_HZ() { return U.CIRCUIT_LINN.epromHz; }, get RECON_HZ() { return U.CIRCUIT_LINN.reconHz; } };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/romkits.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/romkits.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // romkits.js — THE OTHER SAMPLED MACHINE: the DMX (Oberheim lineage, 1981),
 // drum engine slice 3, 2026-11-03, Asana 1219959495948201.
 //
@@ -10584,7 +10584,7 @@
   // the lock refuses; the MCS is a kit drawn across families, which is slice 4.
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/simmons.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/simmons.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // simmons.js — THE ELECTRONIC FAMILY'S FIRST MACHINE: the Simmons toms
 // (SDS-V lineage, 1981; SDS-7, 1983), drum engine slice 3, 2026-11-03,
 // Asana 1219959495948201.
@@ -10756,7 +10756,7 @@
   U.SIMMONS_VOICES = ["tomHi", "tomMid", "tomLo"];
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/drumengine.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/drumengine.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // drumengine.js — ONE DRUM ENGINE, THE MACHINES AS FAMILIES (2026-11-02,
 // drum engine slice 1, Asana 1219959495948201; the rack and parts doc,
 // 10/31).
@@ -10987,7 +10987,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/drumkits.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/drumkits.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // drumkits.js — the drum engine, slice 4 (2026-11-06, Asana 1219959495948201):
 // THE KIT BOOKS and THE KIT AS A DRAW ACROSS FAMILIES.
 //
@@ -11237,7 +11237,10 @@
   U.resolveDrumKit = function (sheet, u) {
     const lane = sheet.lane;
     const share = (U.DRUM_KIT_SHARE[lane] || 0) * U.DRUM_KIT_SHARE_SCALE;
-    if (!(u[0] < share) || !sheet.drumMachine) return { taken: false };
+    if (!(u[0] < share) || !sheet.drumMachine) {
+      const pd = sheet.drumMachine && U.drumPadSubs ? U.drumPadSubs(sheet, u, null) : { subs: {}, kept: [] };
+      return { taken: false, subs: pd.subs, padKept: pd.kept };
+    }
     const mcs = u[1] < (U.DRUM_KIT_MCS_SHARE[lane] || 0);
     const kits = {}, strips = {}, panels = {};
     U.DRUM_KIT_STRIPS.forEach((st, i) => {
@@ -11259,7 +11262,10 @@
     const order = []; for (const st of U.DRUM_KIT_STRIPS) if (order.indexOf(strips[st].machine) < 0) order.push(strips[st].machine);
     const names = mcs ? "MCS" : order.map((m) => kits[m].name).join(" + ");
     const label = "kit: " + names + " · " + ["kick", "snare", "hats", "tomsFills"].map((st) => (st === "tomsFills" ? "toms" : st) + " " + short[strips[st].machine]).join(" / ");
-    return { taken: true, mcs, kits, strips, panels, label };
+    const dk = { taken: true, mcs, kits, strips, panels, label };
+    const pd = U.drumPadSubs(sheet, u, dk);
+    dk.subs = pd.subs; dk.padKept = pd.kept;
+    return dk;
   };
 
   // the trim (dB) a strip plays at on a taken kit: its machine's song trim
@@ -11274,6 +11280,119 @@
   U.drumKitRecord = function (machine, id, mcs) {
     if (mcs) return U.DRUM_KIT_MCS.kits[machine];
     return BOOKS[machine].find((x) => x.id === id);
+  };
+
+  // ---- HIS PAD MARKS (2026-12-11, Asana 1221400728223670) ----------------
+  // Jeff marked every drum sound on the pad page (12/10: keep 103, cut 35,
+  // unsure 18; files/unison/drum-pad-2026-12-01/marks/2026-12-10-decoded.txt).
+  // His cuts are per PAD, not per machine (Linn hats out, Linn kicks in; DMX
+  // snares out, DMX hats in), so a kit draws per pad: a cut sound leaves the
+  // draw for that pad only and its kit still plays its other pads. Mid and
+  // high tom take the low tom's marks ("Same rankings as low"). The congas
+  // are out ("I don't care for any of the congas"). Sound ids are kit ids:
+  // "<machine>:<kit>", "mcs:<machine>" for the MCS, "<machine>:free" for an
+  // untaken song's free panel.
+  U.DRUM_PAD_CUT = {
+    kick: ["808:boom", "808:deep", "dmx:boom", "dmx:dark", "dmx:fills", "dmx:stock"],
+    snare: ["808:soft", "dmx:boom", "dmx:bright", "dmx:dark", "dmx:fills", "dmx:stock", "dmx:tight", "linn:fat", "linn:lm1"],
+    clap: ["dmx:boom", "dmx:bright", "dmx:dark", "dmx:fills", "dmx:stock", "dmx:tight"],
+    rim: ["808:boom", "808:bright", "808:crack", "808:deep", "808:electro", "808:soft", "808:tight"],
+    hatClosed: ["linn:clean", "linn:fat", "linn:gated", "linn:lm1", "linn:long", "linn:stock", "linn:tight", "mcs:linn"],
+    hatOpen: ["linn:clean", "linn:fat", "linn:gated", "linn:lm1", "linn:long", "linn:stock", "linn:tight", "mcs:linn"],
+    tomLo: ["simmons:noisy"], tomMid: ["simmons:noisy"], tomHi: ["simmons:noisy"],
+    tamb: ["dmx:boom", "dmx:bright", "dmx:dark", "dmx:fills", "dmx:stock", "dmx:tight"],
+    cabasa: ["dmx:boom", "dmx:bright", "dmx:dark", "dmx:fills", "dmx:stock", "dmx:tight"],
+  };
+  U.DRUM_PAD_GONE = { congaLo: 1, congaHi: 1 };
+  // THE COLLAPSE ("A lot of the sounds seem pretty much identical. I would be
+  // fine measuring ones that are closely related and just using a single
+  // representative sound"): kept sounds that measure near-identical on a pad
+  // play one representative (a keep, nearest the cluster's centre). Measured
+  // at each kit's centre; threshold and clusters in the RESULT.md above,
+  // "Marks applied, 12/11". Cowbell and clave are never collapsed ("keep all").
+  U.DRUM_PAD_REP = {
+    kick: { "linn:stock": "linn:clean", "mcs:linn": "linn:clean" },
+    hatOpen: { "808:deep": "808:boom" },
+    tomLo: { "mcs:linn": "linn:lm1" },
+    tomHi: { "dmx:fills": "dmx:bright" },
+  };
+  // the pads each strip plays (session.js's hits), and each machine's pads
+  U.DRUM_STRIP_PADS = { kick: ["kick"], snare: ["snare", "clap"], hats: ["hatClosed", "hatOpen"], tomsFills: ["tomLo", "tomMid", "tomHi"],
+    ePerc: ["cowbell", "clave", "rim"], percTime: ["hatClosed", "tamb", "cabasa"], percAccent: [] };
+  const CORE9 = ["kick", "snare", "clap", "rim", "hatClosed", "hatOpen", "tomLo", "tomMid", "tomHi"];
+  U.DRUM_MACHINE_PADS = { "808": CORE9, linn: CORE9.concat(["cowbell", "clave", "tamb", "cabasa"]), dmx: CORE9.concat(["cowbell", "clave", "tamb", "cabasa"]), simmons: ["tomLo", "tomMid", "tomHi"] };
+  U.drumSoundId = (machine, kitId, mcs) => (mcs ? "mcs:" + machine : machine + ":" + kitId);
+  U.drumPadOut = function (pad, id) {
+    if (U.DRUM_PAD_GONE[pad]) return true;
+    if (/:free$/.test(id)) {
+      // a free panel is out on a pad only where every book sound of its
+      // machine on that pad is cut (the 808 rim, the Linn hats)
+      const m = id.split(":")[0], ids = BOOKS[m].map((x) => m + ":" + x.id);
+      if (U.DRUM_KIT_MCS.kits[m]) ids.push("mcs:" + m);
+      const cut = U.DRUM_PAD_CUT[pad] || [];
+      return ids.every((x) => cut.indexOf(x) > -1);
+    }
+    return (U.DRUM_PAD_CUT[pad] || []).indexOf(id) > -1 || !!(U.DRUM_PAD_REP[pad] && U.DRUM_PAD_REP[pad][id]);
+  };
+  // the substitutes: per strip, each pad the strip plays whose sound is out
+  // gets a surviving book kit's sound. A duplicate plays its representative.
+  // A cut draws from the lane's machines for that strip (an aux strip: draw
+  // 68's machine, then the lane's core machines), each machine's weight
+  // shared by its surviving kits; both hats go to one kit when one survives
+  // for both. The pick reads panel uniforms 20, 19, 18 of the strip's block
+  // (no kit ranges over more than 8 keys, so nothing else reads them) and the
+  // substitute's panel is drawn from the strip's panel uniforms. Taken and
+  // untaken songs alike. Returns { subs: { strip: { pad: { machine, kit, id,
+  // panel } } }, kept: [pads left as they were because nothing survives] }.
+  U.drumPadSubs = function (sheet, u, dk) {
+    const lane = sheet.lane, subs = {}, kept = [];
+    const taken = dk && dk.taken;
+    if (!taken && !(sheet.drumMachine === "linn" || (sheet.drumMachine === "808" && sheet.kit === "machine"))) return { subs, kept };
+    const SM = U.DRUM_KIT_STRIP_MACHINES[lane] || {};
+    const laneAll = {};
+    for (const st in SM) for (const m in SM[st]) laneAll[m] = (laneAll[m] || 0) + SM[st][m];
+    const cands = (W, pads) => {
+      const out = [];
+      for (const m in W) {
+        if (!BOOKS[m] || !(W[m] > 0)) continue;
+        if (pads.some((p) => U.DRUM_MACHINE_PADS[m].indexOf(p) < 0)) continue;
+        const ok = BOOKS[m].filter((kit) => pads.every((p) => !U.drumPadOut(p, m + ":" + kit.id)));
+        for (const kit of ok) out.push({ m, kit, w: W[m] / ok.length });
+      }
+      return out;
+    };
+    const take = (m, kit, uni) => ({ machine: m, kit: kit.id, id: m + ":" + kit.id, panel: U.drawDrumKitFromBook(m, kit, uni) });
+    U.DRUM_KIT_STRIPS.forEach((st, i) => {
+      const b = 2 + i * U.DRUM_KIT_STRIP_UNIFORMS, uni = u.slice(b + 2, b + 2 + U.DRUM_KIT_PANEL_UNIFORMS);
+      let m, id;
+      if (taken) { const s = dk.strips[st]; m = s.machine; id = U.drumSoundId(m, s.kit, dk.kits[m].mcs); }
+      else { m = sheet.drumMachine; id = m + ":free"; }
+      const pads = U.DRUM_STRIP_PADS[st].filter((p) => U.DRUM_MACHINE_PADS[m].indexOf(p) > -1 && !U.DRUM_PAD_GONE[p] && U.drumPadOut(p, id));
+      if (!pads.length) return;
+      const res = {};
+      for (const p of pads) {
+        const r = U.DRUM_PAD_REP[p] && U.DRUM_PAD_REP[p][id];
+        if (r) { const [rm, rk] = r.split(":"); res[p] = take(rm, BOOKS[rm].find((x) => x.id === rk), uni); }
+      }
+      const rest = pads.filter((p) => !res[p]);
+      if (rest.length) {
+        const W = U.DRUM_KIT_AUX[st] ? { [sheet.drumMachine]: 1 } : SM[st] || {};
+        let groups = [rest];
+        if (rest.length > 1 && !cands(W, rest).length && !cands(laneAll, rest).length) groups = rest.map((p) => [p]);
+        groups.forEach((g, k) => {
+          let c = cands(W, g);
+          if (!c.length) c = cands(laneAll, g);
+          if (!c.length) { kept.push(st + ":" + g.join("+")); return; }
+          let tot = 0; for (const x of c) tot += x.w;
+          let x = uni[U.DRUM_KIT_PANEL_UNIFORMS - 1 - k] * tot, pick = c[c.length - 1];
+          for (const e of c) { if (x < e.w) { pick = e; break; } x -= e.w; }
+          const t = take(pick.m, pick.kit, uni);
+          for (const p of g) res[p] = t;
+        });
+      }
+      if (Object.keys(res).length) subs[st] = res;
+    });
+    return { subs, kept };
   };
 
   // THE MIXED-KIT LOCK: a taken song's kit, strip by strip. Each strip's
@@ -11345,7 +11464,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/sampler.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/sampler.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // sampler.js — THE SAMPLER KEYBOARD, the gap filler (2026-11-05, slice 1,
 // Asana 1220085081678265; build 7 of the 10/31 rack and parts doc; design in
 // files/unison/sampler-2026-11-05/RESULT.md in the morgan repo).
@@ -11967,7 +12086,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/drums.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/drums.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // drums.js — the drum machine: 808/LM-1-flavor voices, synthesized at runtime
 // into short AudioBuffers, played back as one-shots.
 //
@@ -12259,7 +12378,24 @@
     };
   }
 
-  U.createDrumKit = function (ctx, strips, flavor, panel) {
+  // HIS PAD MARKS (2026-12-11, drumkits.js U.drumPadSubs): `subs` is
+  // { strip: { pad: { panel, gain } } }, a per-strip, per-pad swap: that pad
+  // on that strip plays the substitute panel's voice at `gain` (the
+  // substitute's strip trim over the strip's own, session.js). The congas
+  // are out of every kit (Jeff 12/10): a conga hit is never played.
+  const PAD_GONE = { congaHi: 1, congaLo: 1 };
+  function subBuffers(ctx, subs) {
+    const out = {}, built = new Map();
+    for (const st in subs || {}) for (const pad in subs[st]) {
+      const s = subs[st][pad];
+      if (!built.has(s.panel)) built.set(s.panel, U.buildDrumVoices(U.drumMachineOf(s.panel), s.panel));
+      const v = built.get(s.panel)[pad];
+      if (v) (out[st] = out[st] || {})[pad] = { buf: toAudioBuffer(ctx, v), gain: typeof s.gain === "number" ? s.gain : 1 };
+    }
+    return out;
+  }
+
+  U.createDrumKit = function (ctx, strips, flavor, panel, subs) {
     const panHit = hitPanner(ctx, strips);
     const raw = buildBuffers(flavor);
     if (panel && !U.buildDrumVoices) throw new Error("drums.js: a machine panel needs instruments/drumengine.js loaded");
@@ -12293,13 +12429,15 @@
     // would click; the ramp is the VCA closing.
     const openHat = {};   // stripId -> { g, gain, end }
 
+    const subB = subBuffers(ctx, subs);
     function fire(stripId, bufName, t, gain, accent) {
       const bus = buses[stripId];
-      if (!bus) return;
+      if (!bus || PAD_GONE[bufName]) return;
+      const sb = subB[stripId] && subB[stripId][bufName];
       const src = ctx.createBufferSource();
-      src.buffer = bufs[bufName];
+      src.buffer = sb ? sb.buf : bufs[bufName];
       const g = ctx.createGain();
-      const level = gain * (accent ? acc.hit : acc.rest);
+      const level = gain * (sb ? sb.gain : 1) * (accent ? acc.hit : acc.rest);
       g.gain.value = level;
       if (panel && (bufName === "hatClosed" || bufName === "hatOpen")) {
         const pending = openHat[stripId];
@@ -12309,7 +12447,7 @@
           openHat[stripId] = null;
         }
         if (bufName === "hatOpen") {
-          openHat[stripId] = { g, gain: level, t, end: t + bufs.hatOpen.duration };
+          openHat[stripId] = { g, gain: level, t, end: t + src.buffer.duration };
         }
       }
       src.connect(g);
@@ -12319,7 +12457,7 @@
       held.push(src, g, out);
     }
 
-    return { fire, buffers: bufs, held, panel: panel || null };
+    return { fire, buffers: bufs, subs: subB, held, panel: panel || null };
   };
 
   // THE KIT ACROSS FAMILIES (2026-11-06, the drum engine slice 4,
@@ -12330,7 +12468,7 @@
   // the strip's accent by its machine (U.drumAccent), the hat choke within the
   // strip as createDrumKit's. createDrumKit itself is not touched: an untaken
   // song never comes here.
-  U.createMixedDrumKit = function (ctx, strips, flavor, panels) {
+  U.createMixedDrumKit = function (ctx, strips, flavor, panels, subs) {
     const panHit = hitPanner(ctx, strips);
     const byPanel = new Map(), bufsOf = {}, accOf = {};
     for (const id in strips) {
@@ -12352,16 +12490,17 @@
       strips[id].input.add(bus);
       buses[id] = { node: bus, mix: U.chainMixer(ctx, bus) };
     }
-    const held = [], openHat = {};
+    const held = [], openHat = {}, subB = subBuffers(ctx, subs);
     function fire(stripId, bufName, t, gain, accent) {
       const bus = buses[stripId];
-      if (!bus) return;
+      if (!bus || PAD_GONE[bufName]) return;
       const bufs = bufsOf[stripId], acc = accOf[stripId];
-      if (!bufs[bufName]) return;   // a voice the strip's machine does not have is silent, never another machine's
+      const sb = subB[stripId] && subB[stripId][bufName];
+      if (!sb && !bufs[bufName]) return;   // a voice the strip's machine does not have is silent, never another machine's (his pad marks' substitutes aside)
       const src = ctx.createBufferSource();
-      src.buffer = bufs[bufName];
+      src.buffer = sb ? sb.buf : bufs[bufName];
       const g = ctx.createGain();
-      const level = gain * (accent ? acc.hit : acc.rest);
+      const level = gain * (sb ? sb.gain : 1) * (accent ? acc.hit : acc.rest);
       g.gain.value = level;
       if (bufName === "hatClosed" || bufName === "hatOpen") {
         const pending = openHat[stripId];
@@ -12370,7 +12509,7 @@
           pending.g.gain.linearRampToValueAtTime(0, t + 0.004);
           openHat[stripId] = null;
         }
-        if (bufName === "hatOpen") openHat[stripId] = { g, gain: level, t, end: t + bufs.hatOpen.duration };
+        if (bufName === "hatOpen") openHat[stripId] = { g, gain: level, t, end: t + src.buffer.duration };
       }
       src.connect(g);
       const out = panHit(stripId, bufName, g);
@@ -12378,11 +12517,11 @@
       src.start(t);
       held.push(src, g, out);
     }
-    return { fire, buffers: bufsOf, held, panels, mixed: true };
+    return { fire, buffers: bufsOf, subs: subB, held, panels, mixed: true };
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/books.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/books.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // books.js — Pattern Books v1, as data.
 //
 // This file IS the document: "Unison — Pattern Books v1 (draft)" (Morgan,
@@ -12734,7 +12873,7 @@
   U.EPERC = [
     { id: "eperc.cowbell_quarters", w: 4, p: "x...x...x...x...", voice: "cowbell", linnOnly: true },
     { id: "eperc.cowbell_synco",    w: 8, p: "..x...x...x.....", voice: "cowbell", linnOnly: true },
-    { id: "eperc.conga_run",        w: 4, kind: "congaRun" },
+    { id: "eperc.conga_run",        w: 0, kind: "congaRun" },   // out 2026-12-11 (Jeff 12/10: "I don't care for any of the congas"); was 4
     { id: "eperc.accent_only",      w: 16, p: "...........x....", voice: "cowbell", linnOnly: true },
     // Son clave, 3-2. Bar 1 is the three side (1, the "and" of 2, 4); bar 2 is
     // the two side (2, 3). Gated off new wave — the clave is the Latin-leaning
@@ -15664,7 +15803,7 @@
 
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/bassplayer.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/bassplayer.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // bassplayer.js — the PERFORMANCE half of the bass guitar: a session player.
 //
 // Rack 2's rule (kb/projects/unison.md, 2026-07-11): every human instrument is
@@ -16304,7 +16443,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/gtrplayer.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/gtrplayer.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // gtrplayer.js — the PERFORMANCE half of the rhythm guitar: a session
 // guitarist on the rhythmGtr strip.
 //
@@ -16835,7 +16974,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/fmplayer.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/fmplayer.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // fmplayer.js — the PERFORMANCE half of the FM keys: a session keyboard
 // player on the FM chord strips (compA's tine EP, colour's glass and brass).
 //
@@ -16976,7 +17115,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/testPhrase.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/testPhrase.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // testPhrase.js — deterministic 8-bar test phrase, ported from the bake-off
 // (phrase.js) onto the engine's canonical PRNG (core/prng.js).
 //
@@ -17070,7 +17209,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/form.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/form.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // form.js — the song's form: the book of returns (2026-10-30, Asana
 // 1220073468300418; design files/unison/structure-design-2026-10-30 in the
 // morgan repo, DESIGN.md + draw.py, transcribed here as written).
@@ -17391,7 +17530,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/session.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/session.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // session.js — the session sheet and the arrangement realizer.
 //
 // Two tiers, in this order, each on its own stream (core/prng.js):
@@ -17856,6 +17995,12 @@
     // read for EVERY song in this order whether or not anything is up, so
     // tier 1 stays 86 draws. An influence patch that forces a strip up
     // (afrobeat's percAccent) is the song's one aux voice, rate exempt.
+    // THE CONGAS ARE OUT (Jeff 12/10, the drum pad page: "I don't care for any
+    // of the congas"; Asana 1221400728223670). percAccent plays the kit's
+    // congas only, so the strip is down on every song before the aux rule
+    // (it is never the song's aux voice, and afrobeat's patch no longer lifts
+    // it); the conga run left the ePerc book (books.js, weight 0).
+    mutes.percAccent = true;
     if (!R.hash) throw new Error("drawSession: the auxPerc fork needs the stream's hash (U.makePrng)");
     const AG = U.forkPrng(R.hash, "auxPerc");
     const auxRoll = AG.r(), auxPickRoll = AG.r();
@@ -18739,8 +18884,20 @@
       g.value = tr.base === null ? deskTrim0[id] * Math.pow(10, tr.kit / 20) : Math.pow(10, (tr.base + tr.kit) / 20);
       dkPanels[id] = dk.panels[m];
     }
-    const kit = dk ? U.createMixedDrumKit(ctx, kitStrips, sheet.kit, dkPanels)
-      : U.createDrumKit(ctx, kitStrips, sheet.kit, use808 ? sheet.panel808 : useLinn ? sheet.panelLinn : null);
+    // HIS PAD MARKS (2026-12-11, drumkits.js U.drumPadSubs): a pad whose
+    // sound he cut (or that collapsed into a representative) plays the
+    // substitute sheet.drumKit.subs drew, taken and untaken songs alike, at
+    // the substitute's own strip level: its machine's song trim plus its
+    // kit's, over the strip's trim as set above.
+    const padSubs = {};
+    const ps = !opts.legacyDrums && sheet.drumKit && sheet.drumKit.subs ? sheet.drumKit.subs : null;
+    if (ps) for (const id in ps) for (const pad in ps[id]) {
+      const sub = ps[id][pad], tr = U.drumKitStripTrimDb(sub.machine, U.drumKitRecord(sub.machine, sub.kit, false), id, { LINN_TRIM_DB, TRIM_LINN_PERC_DB, TRIM_808_PERC_DB });
+      const want = tr.base === null ? deskTrim0[id] * Math.pow(10, tr.kit / 20) : Math.pow(10, (tr.base + tr.kit) / 20);
+      (padSubs[id] = padSubs[id] || {})[pad] = { panel: sub.panel, gain: want / kitStrips[id].trim.gain.value };
+    }
+    const kit = dk ? U.createMixedDrumKit(ctx, kitStrips, sheet.kit, dkPanels, padSubs)
+      : U.createDrumKit(ctx, kitStrips, sheet.kit, use808 ? sheet.panel808 : useLinn ? sheet.panelLinn : null, padSubs);
     const lv = (e, dflt) => (useLinn && e.linnVoice) || e.voice || dflt;
     // The Linn's crash (each section's first downbeat) and ride (in place of
     // the closed hat on a ride song) were removed 2026-10-27; the hats strip
@@ -19600,7 +19757,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/render/renderer.js @ 128350b — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/render/renderer.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
 // renderer.js — song assembly + the render pipeline (Technical Architecture
 // v1.2 playback model): live-first, with (a) a cheap analysis pre-render for
 // verification/metrics and (b) an on-demand full OfflineAudioContext render
@@ -20607,7 +20764,9 @@
     // song's share (not always); a taken layer plays the kit strip by strip
     // and its card reads the kit's label. A picked kit (the dropdown) is the
     // listener's choice of panel, so a picked layer plays it.
-    if (U.resolveDrumKit && d.cls === "drums" && !s.jamPicked) { var dkj = U.resolveDrumKit(PS, U.drawDrumKit(patchH)); if (dkj.taken) s.drumKit = dkj; }
+    // His pad marks (2026-12-11): an untaken layer keeps the draw's per-pad
+    // substitutes too (dkj.subs: his cut sounds and the congas never play)
+    if (U.resolveDrumKit && d.cls === "drums" && !s.jamPicked) { var dkj = U.resolveDrumKit(PS, U.drawDrumKit(patchH)); if (dkj.taken || (dkj.subs && Object.keys(dkj.subs).length)) s.drumKit = dkj; }
     var E = v > 0 ? elems(inst, vrOf(v)) : [];
     if (E.length) {
       var drums = d.cls === "drums";
