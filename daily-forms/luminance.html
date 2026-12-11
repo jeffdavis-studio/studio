@@ -2,9 +2,9 @@
 <html>
     <head>
         <meta charset="utf-8">
-        <title>Luminance 6901, all colors</title>
+        <title>Luminance 6901, all colors in HSB</title>
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <!-- Every pencil in luminance.js as a flat swatch, in the maker's number order. Screen colors are approximations. -->
+        <!-- Every pencil in luminance.js as a flat swatch, in the array's order (by hue, then S + B highest first; low-saturation pencils last). Outline = the 009 Black pencil's hex. Screen colors are approximations. -->
         <style>
             body {
                 margin: 0;
@@ -18,47 +18,72 @@
                 max-width: 640px;
                 line-height: 1.4;
             }
-            #cells {
+            p.row {
+                margin: 28px 0 12px 0;
+            }
+            .cells {
                 display: grid;
-                grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+                grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
                 gap: 16px 12px;
             }
             .swatch {
                 width: 100%;
                 aspect-ratio: 1 / 1;
-                outline: 1px solid #ececec;
+                box-sizing: border-box;
+                border: 4px solid;
             }
             .label {
                 margin-top: 5px;
                 line-height: 1.3;
             }
-            .lf {
-                color: #999;
+            .hsb {
+                color: #777;
+            }
+            @media (min-width: 900px) {
+                .cells {
+                    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+                }
+                .swatch {
+                    border-width: 5px;
+                }
             }
         </style>
     </head>
     <body>
         <p id="note"></p>
-        <div id="cells"></div>
+        <div class="cells" id="hue"></div>
+        <p class="row" id="graynote"></p>
+        <div class="cells" id="gray"></div>
         <script src="luminance.js"></script>
         <script>
+            let black = luminance.find(c => c.n == '009').hex;
+            let hue = luminance.filter(c => c.s >= 10);
+            let gray = luminance.filter(c => c.s < 10);
             document.getElementById('note').textContent =
-                "Caran d'Ache Luminance 6901, " + luminance.length + ' colors. ' +
-                "Numbers, names and lightfastness from Caran d'Ache's color chart; screen colors from artistpigments.org. " +
-                'A screen only approximates a pencil on paper.';
-            let cells = document.getElementById('cells');
-            for (let c of luminance) {
-                let d = document.createElement('div');
-                let s = document.createElement('div');
-                s.className = 'swatch';
-                s.style.background = c.hex;
-                let t = document.createElement('div');
-                t.className = 'label';
-                t.innerHTML = c.n + ' ' + c.name + '<br><span class="lf">LF' + c.lf + '</span>';
-                d.appendChild(s);
-                d.appendChild(t);
-                cells.appendChild(d);
+                "Caran d'Ache Luminance 6901, " + luminance.length + ' colors, shown as H S B (p5 HSB: H 0 to 360, S and B 0 to 100). ' +
+                'Ordered by H, low to high; where two share an H, the higher S + B comes first. ' +
+                "Screen colors from artistpigments.org; numbers and names from Caran d'Ache's color chart. " +
+                'Outlines are the 009 Black pencil. A screen only approximates a pencil on paper.';
+            document.getElementById('graynote').textContent =
+                'White, black, greys and the palest tints (S under 10) have no meaningful hue, so they sit here, lightest first.';
+            function draw(list, id) {
+                let cells = document.getElementById(id);
+                for (let c of list) {
+                    let d = document.createElement('div');
+                    let s = document.createElement('div');
+                    s.className = 'swatch';
+                    s.style.background = c.hex;
+                    s.style.borderColor = black;
+                    let t = document.createElement('div');
+                    t.className = 'label';
+                    t.innerHTML = c.n + ' ' + c.name + '<br><span class="hsb">H ' + c.h + ' S ' + c.s + ' B ' + c.b + '</span>';
+                    d.appendChild(s);
+                    d.appendChild(t);
+                    cells.appendChild(d);
+                }
             }
+            draw(hue, 'hue');
+            draw(gray, 'gray');
         </script>
     </body>
 </html>
