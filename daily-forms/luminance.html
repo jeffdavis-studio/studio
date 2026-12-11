@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8">
+        <title>Luminance 6901, all colors</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <!-- Every pencil in luminance.js as a flat swatch, in the maker's number order. Screen colors are approximations. -->
+        <style>
+            body {
+                margin: 0;
+                padding: 16px;
+                background: #fff;
+                color: #222;
+                font: 12px Helvetica, Arial, sans-serif;
+            }
+            p {
+                margin: 0 0 16px 0;
+                max-width: 640px;
+                line-height: 1.4;
+            }
+            #cells {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+                gap: 16px 12px;
+            }
+            .swatch {
+                width: 100%;
+                aspect-ratio: 1 / 1;
+                outline: 1px solid #ececec;
+            }
+            .label {
+                margin-top: 5px;
+                line-height: 1.3;
+            }
+            .lf {
+                color: #999;
+            }
+        </style>
+    </head>
+    <body>
+        <p id="note"></p>
+        <div id="cells"></div>
+        <script src="luminance.js"></script>
+        <script>
+            document.getElementById('note').textContent =
+                "Caran d'Ache Luminance 6901, " + luminance.length + ' colors. ' +
+                "Numbers, names and lightfastness from Caran d'Ache's color chart; screen colors from artistpigments.org. " +
+                'A screen only approximates a pencil on paper.';
+            let cells = document.getElementById('cells');
+            for (let c of luminance) {
+                let d = document.createElement('div');
+                let s = document.createElement('div');
+                s.className = 'swatch';
+                s.style.background = c.hex;
+                let t = document.createElement('div');
+                t.className = 'label';
+                t.innerHTML = c.n + ' ' + c.name + '<br><span class="lf">LF' + c.lf + '</span>';
+                d.appendChild(s);
+                d.appendChild(t);
+                cells.appendChild(d);
+            }
+        </script>
+    </body>
+</html>
