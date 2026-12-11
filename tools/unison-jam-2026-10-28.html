@@ -274,10 +274,10 @@
 <div id="masterCard"></div>
 <div id="layers"></div>
 <div id="add" class="row"><div class="lbl">Add a layer<button id="palRnd" title="add a random instrument (one you don't have yet, while any are left)">Random</button></div><div id="pal"></div></div>
-<footer title="engine @e10f668 · built 2026-12-11">Unison jam &middot; every sound is synthesized in this page by the engine at e10f668</footer>
+<footer title="engine @192d887 · built 2026-12-11">Unison jam &middot; every sound is synthesized in this page by the engine at 192d887</footer>
 
 <script>
-/* ===== src/core/prng.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/core/prng.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // prng.js — Unison determinism core: ONE PRNG stream per song, seeded from the
 // token hash, consumed in canonical draw order (Technical Architecture v1.2).
 //
@@ -358,7 +358,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/core/mix.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/core/mix.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // mix.js — the fan-in ≤2 summing rule, as a primitive.
 //
 // Bake-off finding (2026-07-21, decision brief in Drive): Chrome's offline
@@ -527,7 +527,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/desk/desk.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/desk/desk.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // desk.js — the 24-track desk as a running audio graph.
 //
 // The desk is the data structure, not a metaphor (Composition Brief 2 / Tech
@@ -1667,7 +1667,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/production/production.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/production/production.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // production.js — the per-strip effects (effects slice 2, 2026-11-18, Asana
 // 1220328751228343; spec: files/unison/effects-menu-2026-11-08/PROPOSAL.md §2
 // and Jeff's 11/17 rule, "All effects should apply everywhere. All
@@ -2208,7 +2208,7 @@
 
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/production/vocoder.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/production/vocoder.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // vocoder.js — the production room's vocoder insert, slice 1 (2026-11-05,
 // Asana 1220085081650427; design in files/unison/vocoder-2026-11-05/RESULT.md).
 //
@@ -2541,7 +2541,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/analogpoly.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/analogpoly.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // analogpoly.js — the analog poly core: one module that builds every Juno and
 // OB-Xa voice, behind a family lock. Asana 1220084594874974, slice 1
 // (2026-11-02); the rack doc's build 3 (files/unison/rack-parts-proposal-
@@ -3166,7 +3166,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/juno.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/juno.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // juno.js — Juno-60-flavor poly voice, raw Web Audio, zero dependencies.
 // Ported from the 2026-07-21 bake-off winner (voice-raw.js), restructured to
 // live behind a desk strip: U.createJuno(ctx, strip, patchName) builds its own
@@ -3802,7 +3802,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/minimoog.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/minimoog.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // minimoog.js — Minimoog Model D-lineage mono voice, zero dependencies.
 //
 // THE MONO BASS LANE (build order 808 → Juno → Minimoog → …; it also absorbs
@@ -4640,7 +4640,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/obxa.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/obxa.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // obxa.js — Oberheim OB-Xa-lineage poly voice, zero dependencies.
 //
 // THE BRASS/PAD POLY LANE (build order 808 → Juno → Minimoog → OB-Xa → …).
@@ -5227,7 +5227,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/fm.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/fm.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // fm.js — six-operator FM keys voice (the DX7 lineage), zero dependencies.
 //
 // THE FM LANE (build order 808 → Juno → Minimoog → OB-Xa → Linn → FM).
@@ -6383,7 +6383,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/bassguitar.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/bassguitar.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // bassguitar.js — electric bass guitar, the first session player of the human
 // rack (Rack 2), zero dependencies.
 //
@@ -7201,7 +7201,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/rhythmguitar.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/rhythmguitar.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // rhythmguitar.js — clean electric rhythm guitar, the fourth and last stop of
 // the human rack (Rack 2), zero dependencies.
 //
@@ -8122,7 +8122,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/tr808.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/tr808.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // tr808.js — THE MACHINE. A TR-808-lineage core voice: bass drum, snare,
 // closed hat, open hat, each with a front panel the token actually turns.
 //
@@ -9406,7 +9406,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/linn.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/linn.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // linn.js — THE STUDIO MACHINE. A Linn-family (LM-1 / LinnDrum lineage)
 // drum computer: the new wave / synth-pop / 80s R&B kit.
 //
@@ -10228,7 +10228,7 @@
     get EPROM_HZ() { return U.CIRCUIT_LINN.epromHz; }, get RECON_HZ() { return U.CIRCUIT_LINN.reconHz; } };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/romkits.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/romkits.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // romkits.js — THE OTHER SAMPLED MACHINE: the DMX (Oberheim lineage, 1981),
 // drum engine slice 3, 2026-11-03, Asana 1219959495948201.
 //
@@ -10584,7 +10584,7 @@
   // the lock refuses; the MCS is a kit drawn across families, which is slice 4.
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/simmons.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/simmons.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // simmons.js — THE ELECTRONIC FAMILY'S FIRST MACHINE: the Simmons toms
 // (SDS-V lineage, 1981; SDS-7, 1983), drum engine slice 3, 2026-11-03,
 // Asana 1219959495948201.
@@ -10756,7 +10756,7 @@
   U.SIMMONS_VOICES = ["tomHi", "tomMid", "tomLo"];
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/drumengine.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/drumengine.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // drumengine.js — ONE DRUM ENGINE, THE MACHINES AS FAMILIES (2026-11-02,
 // drum engine slice 1, Asana 1219959495948201; the rack and parts doc,
 // 10/31).
@@ -10987,7 +10987,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/drumkits.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/drumkits.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // drumkits.js — the drum engine, slice 4 (2026-11-06, Asana 1219959495948201):
 // THE KIT BOOKS and THE KIT AS A DRAW ACROSS FAMILIES.
 //
@@ -11464,7 +11464,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/sampler.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/sampler.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // sampler.js — THE SAMPLER KEYBOARD, the gap filler (2026-11-05, slice 1,
 // Asana 1220085081678265; build 7 of the 10/31 rack and parts doc; design in
 // files/unison/sampler-2026-11-05/RESULT.md in the morgan repo).
@@ -12086,7 +12086,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/drums.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/drums.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // drums.js — the drum machine: 808/LM-1-flavor voices, synthesized at runtime
 // into short AudioBuffers, played back as one-shots.
 //
@@ -12521,7 +12521,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/books.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/books.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // books.js — Pattern Books v1, as data.
 //
 // This file IS the document: "Unison — Pattern Books v1 (draft)" (Morgan,
@@ -15616,8 +15616,11 @@
     // rises: 5.8 under 100, 4.5 at 125 and up, as read; guess, Morgan, on the slope)
     notes: [2.5, 7.5], fast: 0.5,
     // weight of a strike on the beat, the offbeat 8th and the 16ths between,
-    // each drawn in its range (guess, Morgan)
-    wBeat: [0.15, 0.5], wOff8: [0.8, 1.6], wSix: [0.35, 1.1],
+    // each drawn in its range (guess, Morgan). wBeat and wSix are ranges that
+    // move with the song's syncopation amount (U.SYNC below): [range at s = 0,
+    // range at s = 1]; s = 1 is the original he heard on the 11/30 trip
+    // (0.15-0.5 / 0.35-1.1), s = 0 the eased setting C of the 12/07 page
+    wBeat: [[0.45, 1.1], [0.15, 0.5]], wOff8: [0.8, 1.6], wSix: [[0.25, 0.8], [0.35, 1.1]],
     // chance a kick step carries a bass note (reference corrected 62%, the
     // engine 86%; guess, Morgan, on the spread)
     lock: [0.1, 0.55],
@@ -15635,6 +15638,34 @@
     approachW: 3,
     TRIES: 8,
   };
+  // ---- syncopation as a range (Jeff 12/10, Asana 1221400871971057) ----
+  // "we're thinking about syncopation as a range now rather than as something
+  // that is binary" (and 11/30: old against new is "a way to add pattern
+  // variety"). Each song draws an amount s for the bass figure and one for the
+  // 8th-note hats; every setting that moves with it runs in a straight line
+  // from its eased end (s = 0) to the original (s = 1). Bass and hats draw
+  // apart: on the 88 reference songs their syncopation correlates at r = 0.22,
+  // under the 0.3 line for one shared amount. The shape of the draw is fitted
+  // to the reference spread (morgan repo files/unison/syncopation-range-2026-12-11/
+  // RESULT.md). Internal, never a trait. Its own fork, so no other draw moves.
+  U.SYNC = {
+    shared: false,
+    // the shape: a share `top` of songs draw s in [0.8, 1], near the original
+    // he heard (he liked it better than he first thought), the rest in
+    // [0, low]. Chosen over a uniform draw and a draw leaning to the
+    // original because it puts the census quartiles and the share of songs
+    // over 45% closest to the reference (the eased end already reaches the
+    // reference's lowest quarter, so the lines stop at setting C)
+    top: 0.3, low: 0.5,
+  };
+  U.drawSync = function (hash) {
+    const M = U.SYNC, G = U.forkPrng(hash, "syncopation"), a = G.r(), b = G.r();
+    const at = (u) => +(u < M.top ? 0.8 + 0.2 * (u / M.top) : M.low * (u - M.top) / (1 - M.top)).toFixed(4);
+    return { bass: at(a), hat: at(M.shared ? a : b) };
+  };
+  // a range [lo, hi] at amount s, from [range at 0, range at 1]
+  const syncRange = (r, s) => [r[0][0] + s * (r[1][0] - r[0][0]), r[0][1] + s * (r[1][1] - r[0][1])];
+  const syncVal = (r, s) => r[0] + s * (r[1] - r[0]);
   const figPick = (list, u) => { let t = 0; for (const e of list) t += e.w; let x = u * t; for (const e of list) { if (x < e.w) return e.v; x -= e.w; } return list[list.length - 1].v; };
   const figLerp = (r, u) => r[0] + u * (r[1] - r[0]);
   const figCat = (k) => (k % 4 === 0 ? 0 : k % 2 === 0 ? 1 : 2);
@@ -15685,10 +15716,12 @@
     const blk = () => { const a = []; for (let i = 0; i < 5 * 64; i++) a.push(G.r()); return a; };
     let B0 = blk();
     const share = Math.min(1, (M.share[o.kind] || 0) * (1 + (M.shareFast - 1) * Math.max(0, Math.min(1, ((o.bpm || 110) - 120) / 20))));
+    const sync = U.drawSync(hash).bass;
     const fastMul = 1 - (1 - M.fast) * Math.max(0, Math.min(1, ((o.bpm || 110) - 100) / 35));
     const p = {
       notes: +(figLerp(M.notes, s[1]) * fastMul).toFixed(2),
-      w: [figLerp(M.wBeat, s[2]), figLerp(M.wOff8, s[3]), figLerp(M.wSix, s[4])].map((x) => +x.toFixed(3)),
+      w: [figLerp(syncRange(M.wBeat, sync), s[2]), figLerp(M.wOff8, s[3]), figLerp(syncRange(M.wSix, sync), s[4])].map((x) => +x.toFixed(3)),
+      sync,
       lock: +figLerp(M.lock, s[5]).toFixed(3),
       ant: s[6] < M.antSongs ? +figLerp(M.ant, s[7]).toFixed(3) : 0,
       len: figPick(M.len, s[8]), form: figPick(M.form, s[9]),
@@ -15728,9 +15761,13 @@
     // base grid: 8ths (with gaps and 16th pairs or runs) or 16ths (with gaps)
     // (guess, Morgan)
     base16: 0.35,
-    gaps8: [0, 7], adds8: [0, 5],        // on the 8ths base: 8th steps dropped, 16ths added
+    // on the 8ths base: 8th steps dropped (0 to the upper bound), 16ths added
+    // (same), and the chance an added 16th joins its neighbour as a pair or
+    // run. Each moves with the song's hat syncopation amount (U.SYNC):
+    // [value at s = 0, value at s = 1]; s = 1 is the original (gaps 0-7, adds
+    // 0-5, run 0.3), s = 0 the eased setting H of the 12/07 page (0-5, 0-4, 0.2)
+    gaps8Hi: [5, 7], adds8Hi: [4, 5], run: [0.2, 0.3],
     gaps16: [2, 10],                      // on the 16ths base: steps dropped
-    run: 0.3,                            // an added 16th joins its neighbour as a pair or run
     open: [{ v: "none", w: 60 }, { v: "electro", w: 25 }, { v: "offbeat", w: 15 }],
     lastBeat: [0.2, 0.7],                // chance the phrase's last bar redraws its last beat
     // brief 1B (2026-11-22, Asana 1220746406848870): a share of generated songs
@@ -15752,6 +15789,8 @@
     for (let i = 0; i < 32; i++) b.push(G.r());
     for (let i = 0; i < 8; i++) c.push(G.r());
     const base16 = s[0] < M.base16, open = figPick(M.open, s[3]);
+    const sync = U.drawSync(hash).hat;
+    const gaps8 = [0, syncVal(M.gaps8Hi, sync)], adds8 = [0, syncVal(M.adds8Hi, sync)], run = syncVal(M.run, sync);
     const order = (u, ks) => ks.map((k) => [u[k], k]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
     const build = (u, from, keep) => {
       const on = new Set((keep || []).filter((k) => k < from));
@@ -15761,14 +15800,14 @@
         for (const k of order(u, [...Array(16 - from).keys()].map((x) => x + from)).slice(0, g)) on.delete(k);
       } else {
         for (let k = from; k < 16; k += 2) on.add(k);
-        const g = Math.round(figLerp(M.gaps8, s[1]) * (16 - from) / 16);
+        const g = Math.round(figLerp(gaps8, s[1]) * (16 - from) / 16);
         for (const k of order(u, [...Array(8).keys()].map((x) => 2 * x).filter((k) => k >= from)).slice(0, g)) on.delete(k);
-        const n = Math.round(figLerp(M.adds8, s[2]) * (16 - from) / 16);
+        const n = Math.round(figLerp(adds8, s[2]) * (16 - from) / 16);
         let added = 0;
         for (const k of order(u.slice(16).concat(u.slice(0, 16)), [...Array(8).keys()].map((x) => 2 * x + 1).filter((k) => k >= from))) {
           if (added >= n) break;
           on.add(k); added++;
-          if (u[16 + k] < M.run && k + 1 < 16 && !on.has(k + 1)) on.add(k + 1);
+          if (u[16 + k] < run && k + 1 < 16 && !on.has(k + 1)) on.add(k + 1);
         }
       }
       let p = "";
@@ -15798,12 +15837,12 @@
     }
     const aSteps = [...A].map((c, k) => (c !== "." ? k : -1)).filter((k) => k >= 0);
     const B = build(b, 12, aSteps);
-    return { A, B, base16, open, cell, lastBeat: +figLerp(M.lastBeat, s[4]).toFixed(3), lastOn: s[5] < figLerp(M.lastBeat, s[4]) };
+    return { A, B, base16, open, cell, sync: base16 ? null : sync, lastBeat: +figLerp(M.lastBeat, s[4]).toFixed(3), lastOn: s[5] < figLerp(M.lastBeat, s[4]) };
   };
 
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/bassplayer.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/bassplayer.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // bassplayer.js — the PERFORMANCE half of the bass guitar: a session player.
 //
 // Rack 2's rule (kb/projects/unison.md, 2026-07-11): every human instrument is
@@ -16284,14 +16323,21 @@
     while (target < root + 7) target += 12;
     while (target > 64) target -= 12;
     if (target <= root + 2) target += 12;
-    const pcs = scalePcs(c), inner = [];
+    // the run fix (bass-hats page 12/07, landed 12/11, Asana 1221400871971057):
+    // over a dominant chord the climb walks the chord's own tones, not the scale
+    const rel = (m) => (((m - root) % 12) + 12) % 12;
+    const dom = c.tones && c.tones.some((m) => rel(m) === 4) && c.tones.some((m) => rel(m) === 10);
+    const chordPcs = {}; if (dom) for (const m of c.tones) chordPcs[((m % 12) + 12) % 12] = 1;
+    const pcs = dom ? chordPcs : scalePcs(c), inner = [];
     for (let m = root + 1; m < target; m++) if (pcs[((m % 12) + 12) % 12]) inner.push(m);
     const k = Math.max(1, Math.min(n - 2, inner.length));
     const pick = [];
     for (let j = 0; j < k; j++) pick.push(inner[Math.round(((j + 1) * (inner.length + 1)) / (k + 1)) - 1] || inner[inner.length - 1]);
     const notes = [root, ...pick, target].filter((m, j, a) => j === 0 || m > a[j - 1]);
     const cnt = notes.length, out = [];
-    const stepOf = cnt <= 4 ? (j) => 16 - 2 * (cnt - j) : (j) => 16 - (cnt - j);
+    // a 16th climb starts on beat 3 or its "and" (an even step), not just after it
+    const s0 = cnt <= 4 ? 0 : (16 - cnt) - ((16 - cnt) % 2);
+    const stepOf = cnt <= 4 ? (j) => 16 - 2 * (cnt - j) : (j) => s0 + j;
     for (let j = 0; j < cnt; j++) {
       const i = Math.max(8, stepOf(j)), last = j === cnt - 1;
       out.push({ i, midi: notes[j], vel: last ? 0.9 : 0.8 + 0.02 * j, dur: last ? 16 - i + 1 : (cnt <= 4 ? 1.8 : 0.95) });
@@ -16384,7 +16430,9 @@
         out.push({ i, midi, vel: i === 0 ? 0.9 : 0.86, dur: c.fig ? Math.min(1.7, (evs.find((e) => e.i === i) || { dur: 1.7 }).dur) : 1.7 });
       }
       if (climbing) {
-        const cl = climb(c, Math.floor(d.seven), 4 + Math.floor(R.r() * 5));
+        // on a sparse groove (5 strikes a bar or fewer) the climb stays on 8ths
+        const nDraw = 4 + Math.floor(R.r() * 5);
+        const cl = climb(c, Math.floor(d.seven), grid.length <= 5 ? Math.min(4, nDraw) : nDraw);
         const res = sortI(out.concat(cl.evs));
         res.climb = { bar: c.bar, target: cl.target, nextTones: cl.nextTones };
         return res;
@@ -16443,7 +16491,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/gtrplayer.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/gtrplayer.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // gtrplayer.js — the PERFORMANCE half of the rhythm guitar: a session
 // guitarist on the rhythmGtr strip.
 //
@@ -16974,7 +17022,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/fmplayer.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/fmplayer.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // fmplayer.js — the PERFORMANCE half of the FM keys: a session keyboard
 // player on the FM chord strips (compA's tine EP, colour's glass and brass).
 //
@@ -17115,7 +17163,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/testPhrase.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/testPhrase.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // testPhrase.js — deterministic 8-bar test phrase, ported from the bake-off
 // (phrase.js) onto the engine's canonical PRNG (core/prng.js).
 //
@@ -17209,7 +17257,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/form.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/form.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // form.js — the song's form: the book of returns (2026-10-30, Asana
 // 1220073468300418; design files/unison/structure-design-2026-10-30 in the
 // morgan repo, DESIGN.md + draw.py, transcribed here as written).
@@ -17530,7 +17578,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/session.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/session.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // session.js — the session sheet and the arrangement realizer.
 //
 // Two tiers, in this order, each on its own stream (core/prng.js):
@@ -19757,7 +19805,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/render/renderer.js @ e10f668 — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/render/renderer.js @ 192d887 — verbatim from jeffdavis-studio/unison-engine ===== */
 // renderer.js — song assembly + the render pipeline (Technical Architecture
 // v1.2 playback model): live-first, with (a) a cheap analysis pre-render for
 // verification/metrics and (b) an on-demand full OfflineAudioContext render
