@@ -46,7 +46,7 @@
         <p id="note"></p>
         <p id="picked">Tap a swatch for its name.</p>
         <div id="wrap"><svg id="map" xmlns="http://www.w3.org/2000/svg"></svg></div>
-        <script src="luminance.js?v=20261212a"></script>
+        <script src="luminance.js?v=20261212b"></script>
         <script>
             let size = 40;       // swatch side, map units
             let perH = 5;        // map units per degree of hue
@@ -59,7 +59,9 @@
             let height = topY + 82 * perL + 50;
 
             let black = luminance.find(c => c.n == '009').hex;
-            let list = luminance.map(c => {
+            let cut = location.search == '?all' ? 0 : 41;   // trial: pencils at L 41 and lower are left off; add ?all to the address to see every pencil
+            let shown = luminance.filter(c => c.l > cut);
+            let list = shown.map(c => {
                 let gray = c.s < 10;
                 let x = gray ? grayX : leftX + ((c.h - start + 360) % 360) * perH;
                 let y = topY + (100 - c.l) * perL;
@@ -126,7 +128,7 @@
                 });
             }
             document.getElementById('note').textContent =
-                "Caran d'Ache Luminance 6901, " + luminance.length + ' colors. Left to right is hue (H), top to bottom is lightness (L), light at the top. ' +
+                "Caran d'Ache Luminance 6901, " + shown.length + ' of ' + luminance.length + ' colors' + (cut ? ' (a trial: the ' + (luminance.length - shown.length) + ' pencils at L ' + cut + ' and lower are left off; nothing is decided)' : '') + '. Left to right is hue (H), top to bottom is lightness (L), light at the top. ' +
                 'Two swatches close together are close in hue and lightness. Saturation is not shown by position, so a dull and a vivid color can sit side by side. ' +
                 'The hue line starts in the violets so the reds stay together. ' +
                 'White, black, greys and the palest tints (S under 10) have no meaningful hue and sit in the column at the right, at their own L. ' +
