@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8">
+        <title>Luminance 6901, hue by lightness</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <!-- Every pencil in luminance.js placed on a map: left to right by hue (H), top to bottom by lightness (L, light at the top). Near colors sit near each other. Swatches that would cover each other are moved apart by the smallest amount. Outline = the 009 Black pencil's hex. Screen colors are approximations. -->
+        <style>
+            body {
+                margin: 0;
+                padding: 16px;
+                background: #fff;
+                color: #222;
+                font: 12px Helvetica, Arial, sans-serif;
+            }
+            p {
+                margin: 0 0 12px 0;
+                max-width: 640px;
+                line-height: 1.4;
+            }
+            #picked {
+                font-size: 14px;
+                min-height: 20px;
+            }
+            #wrap {
+                overflow-x: auto;
+            }
+            svg {
+                display: block;
+                width: 100%;
+                min-width: 900px;
+                height: auto;
+            }
+            text {
+                font: 11px Helvetica, Arial, sans-serif;
+                text-anchor: middle;
+                pointer-events: none;
+            }
+            text.axis {
+                font-size: 13px;
+                fill: #777;
+            }
+        </style>
+    </head>
+    <body>
+        <p id="note"></p>
+        <p id="picked">Tap a swatch for its name.</p>
+        <div id="wrap"><svg id="map" xmlns="http://www.w3.org/2000/svg"></svg></div>
+        <script src="luminance.js?v=20261212a"></script>
+        <script>
+            let size = 40;       // swatch side, map units
+            let perH = 5;        // map units per degree of hue
+            let perL = 12;       // map units per point of L
+            let start = 274;     // hue at the leftX edge, inside the empty stretch between 258 and 290
+            let leftX = 60;
+            let topY = 40;
+            let grayX = leftX + 360 * perH + 110;
+            let width = grayX + 60;
+            let height = topY + 82 * perL + 50;
+
+            let black = luminance.find(c => c.n == '009').hex;
+            let list = luminance.map(c => {
+                let gray = c.s < 10;
+                let x = gray ? grayX : leftX + ((c.h - start + 360) % 360) * perH;
+                let y = topY + (100 - c.l) * perL;
+                return { c: c, gray: gray, x: x, y: y, x0: x, y0: y };
+            });
+
+            // move apart any two swatches that would cover each other, by the smallest amount
+            let gap = size + 4;
+            for (let pass = 0; pass < 400; pass++) {
+                let moved = false;
+                for (let i = 0; i < list.length; i++) {
+                    for (let j = i + 1; j < list.length; j++) {
+                        let a = list[i];
+                        let b = list[j];
+                        let dx = b.x - a.x;
+                        let dy = b.y - a.y;
+                        let ox = gap - Math.abs(dx);
+                        let oy = gap - Math.abs(dy);
+                        if (ox > 0 && oy > 0) {
+                            moved = true;
+                            if (ox < oy && !a.gray && !b.gray) {
+                                let d = ox / 2 * (dx < 0 ? -1 : 1);
+                                a.x -= d;
+                                b.x += d;
+                            } else {
+                                let d = oy / 2 * (dy < 0 || (dy == 0 && i > j) ? -1 : 1);
+                                a.y -= d;
+                                b.y += d;
+                            }
+                        }
+                    }
+                }
+                if (!moved) break;
+            }
+
+            let ns = 'http://www.w3.org/2000/svg';
+            let svg = document.getElementById('map');
+            svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+            function add(name, attrs, text) {
+                let e = document.createElementNS(ns, name);
+                for (let k in attrs) e.setAttribute(k, attrs[k]);
+                if (text != undefined) e.textContent = text;
+                svg.appendChild(e);
+                return e;
+            }
+            for (let l = 20; l <= 100; l += 10) {
+                let y = topY + (100 - l) * perL;
+                add('line', { x1: leftX - 30, x2: width - 10, y1: y, y2: y, stroke: '#e4e4e4' });
+                add('text', { x: 16, y: y + 4, class: 'axis' }, 'L ' + l);
+            }
+            for (let d = 0; d < 360; d += 30) {
+                let h = (start + 360 - (start % 30) + 30 + d) % 360;
+                let x = leftX + ((h - start + 360) % 360) * perH;
+                add('line', { x1: x, x2: x, y1: topY - 10, y2: height - 40, stroke: '#e4e4e4' });
+                add('text', { x: x, y: height - 20, class: 'axis' }, 'H ' + h);
+            }
+            add('text', { x: grayX, y: height - 20, class: 'axis' }, 'no hue');
+            let picked = document.getElementById('picked');
+            for (let p of list) {
+                let r = add('rect', { x: p.x - size / 2, y: p.y - size / 2, width: size, height: size, fill: p.c.hex, stroke: black, 'stroke-width': 3 });
+                add('text', { x: p.x, y: p.y + 4, fill: p.c.l > 55 ? '#222' : '#fff' }, p.c.n);
+                r.addEventListener('click', function () {
+                    picked.textContent = p.c.n + ' ' + p.c.name + ', H ' + p.c.h + ' S ' + p.c.s + ' B ' + p.c.b + ', L ' + p.c.l;
+                });
+            }
+            document.getElementById('note').textContent =
+                "Caran d'Ache Luminance 6901, " + luminance.length + ' colors. Left to right is hue (H), top to bottom is lightness (L), light at the top. ' +
+                'Two swatches close together are close in hue and lightness. Saturation is not shown by position, so a dull and a vivid color can sit side by side. ' +
+                'The hue line starts in the violets so the reds stay together. ' +
+                'White, black, greys and the palest tints (S under 10) have no meaningful hue and sit in the column at the right, at their own L. ' +
+                'Where swatches would cover each other they are moved apart just enough to see both. On a phone, turn it sideways or scroll.';
+            window.report = list.map(p => [p.c.n, Math.round(Math.hypot(p.x - p.x0, p.y - p.y0))]);
+        </script>
+    </body>
+</html>
