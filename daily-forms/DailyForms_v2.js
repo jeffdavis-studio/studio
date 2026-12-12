@@ -249,6 +249,7 @@ function setup() {
     Opposite: ['Straight', 'Parallel', 'Mirrored'][opp],
     Division: lines == 0 ? 'None' : stepped ? 'Steps' : 'Equal',
     Shapes: lines + 1,
+    Date: new Date(Date.UTC(2027, 0, 1 + tokenData.tokenId % 1000000)).toLocaleDateString('en-US', {timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric'}),
   };
 }
 
