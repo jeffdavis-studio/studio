@@ -4,7 +4,7 @@
         <meta charset="utf-8">
         <title>Luminance 6901, hue by lightness</title>
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <!-- Every pencil in luminance.js placed on a map: left to right by hue (H), top to bottom by lightness (L, light at the top). Near colors sit near each other. Swatches that would cover each other are moved apart by the smallest amount. Outline = the 009 Black pencil's hex. Screen colors are approximations. -->
+        <!-- Every pencil in luminance.js placed on a map: left to right by Lab hue angle, top to bottom by lightness (L, light at the top). Near colors sit near each other. Swatches that would cover each other are moved apart by the smallest amount. Outline = the 009 Black pencil's hex. Screen colors are approximations. -->
         <style>
             body {
                 margin: 0;
@@ -51,7 +51,7 @@
             let size = 40;       // swatch side, map units
             let perH = 5;        // map units per degree of hue
             let perL = 12;       // map units per point of L
-            let start = 274;     // hue at the leftX edge, inside the empty stretch between 258 and 290
+            let start = 312;     // Lab hue at the left edge, inside an empty stretch between the violets and the purples
             let leftX = 60;
             let topY = 40;
             let grayX = leftX + 360 * perH + 110;
@@ -59,13 +59,25 @@
             let height = topY + 82 * perL + 50;
 
             let black = luminance.find(c => c.n == '009').hex;
+            // CIELAB hue angle of a hex color, 0 to 360 (the angle of a*, b* on the Lab color wheel)
+            function labHue(hex) {
+                let v = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16) / 255).map(u => u <= 0.04045 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4));
+                let x = (0.4124 * v[0] + 0.3576 * v[1] + 0.1805 * v[2]) / 0.95047;
+                let y = 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+                let z = (0.0193 * v[0] + 0.1192 * v[1] + 0.9505 * v[2]) / 1.08883;
+                let f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+                let a = 500 * (f(x) - f(y));
+                let b = 200 * (f(y) - f(z));
+                return (Math.atan2(b, a) * 180 / Math.PI + 360) % 360;
+            }
             let cut = location.search == '?all' ? 0 : 41;   // trial: pencils at L 41 and lower are left off; add ?all to the address to see every pencil
             let shown = luminance.filter(c => c.l > cut);
             let list = shown.map(c => {
                 let gray = c.s < 10;
-                let x = gray ? grayX : leftX + ((c.h - start + 360) % 360) * perH;
+                let lh = labHue(c.hex);
+                let x = gray ? grayX : leftX + ((lh - start + 360) % 360) * perH;
                 let y = topY + (100 - c.l) * perL;
-                return { c: c, gray: gray, x: x, y: y, x0: x, y0: y };
+                return { c: c, gray: gray, lh: Math.round(lh), x: x, y: y, x0: x, y0: y };
             });
 
             // move apart any two swatches that would cover each other, by the smallest amount
@@ -116,7 +128,7 @@
                 let h = (start + 360 - (start % 30) + 30 + d) % 360;
                 let x = leftX + ((h - start + 360) % 360) * perH;
                 add('line', { x1: x, x2: x, y1: topY - 10, y2: height - 40, stroke: '#e4e4e4' });
-                add('text', { x: x, y: height - 20, class: 'axis' }, 'H ' + h);
+                add('text', { x: x, y: height - 20, class: 'axis' }, 'hue ' + h);
             }
             add('text', { x: grayX, y: height - 20, class: 'axis' }, 'no hue');
             let picked = document.getElementById('picked');
@@ -124,13 +136,13 @@
                 let r = add('rect', { x: p.x - size / 2, y: p.y - size / 2, width: size, height: size, fill: p.c.hex, stroke: black, 'stroke-width': 3 });
                 add('text', { x: p.x, y: p.y + 4, fill: p.c.l > 55 ? '#222' : '#fff' }, p.c.n);
                 r.addEventListener('click', function () {
-                    picked.textContent = p.c.n + ' ' + p.c.name + ', H ' + p.c.h + ' S ' + p.c.s + ' B ' + p.c.b + ', L ' + p.c.l;
+                    picked.textContent = p.c.n + ' ' + p.c.name + ', Lab hue ' + p.lh + ', L ' + p.c.l + ' (HSB: H ' + p.c.h + ' S ' + p.c.s + ' B ' + p.c.b + ')';
                 });
             }
             document.getElementById('note').textContent =
-                "Caran d'Ache Luminance 6901, " + shown.length + ' of ' + luminance.length + ' colors' + (cut ? ' (a trial: the ' + (luminance.length - shown.length) + ' pencils at L ' + cut + ' and lower are left off; nothing is decided)' : '') + '. Left to right is hue (H), top to bottom is lightness (L), light at the top. ' +
+                "Caran d'Ache Luminance 6901, " + shown.length + ' of ' + luminance.length + ' colors' + (cut ? ' (a trial: the ' + (luminance.length - shown.length) + ' pencils at L ' + cut + ' and lower are left off; nothing is decided)' : '') + '. Left to right is hue on the Lab color wheel (the CIELAB hue angle, not the HSB H), top to bottom is lightness (L), light at the top. ' +
                 'Two swatches close together are close in hue and lightness. Saturation is not shown by position, so a dull and a vivid color can sit side by side. ' +
-                'The hue line starts in the violets so the reds stay together. ' +
+                'The hue line starts between the violets and the purples so the reds stay together. ' +
                 'White, black, greys and the palest tints (S under 10) have no meaningful hue and sit in the column at the right, at their own L. ' +
                 'Where swatches would cover each other they are moved apart just enough to see both. On a phone, turn it sideways or scroll.';
             window.report = list.map(p => [p.c.n, Math.round(Math.hypot(p.x - p.x0, p.y - p.y0))]);
