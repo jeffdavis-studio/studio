@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8">
+        <title>Luminance 6901, hue and intensity</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <!-- Every pencil in luminance.js placed on the Lab color wheel: the direction from the center is hue, the distance from the center is intensity (chroma). Each swatch sits at its own a*, b*. Lightness is not shown by position. Swatches that would cover each other are moved apart by the smallest amount. Outline = the 009 Black pencil's hex. Screen colors are approximations. -->
+        <style>
+            body {
+                margin: 0;
+                padding: 16px;
+                background: #fff;
+                color: #222;
+                font: 12px Helvetica, Arial, sans-serif;
+            }
+            p {
+                margin: 0 0 12px 0;
+                max-width: 640px;
+                line-height: 1.4;
+            }
+            #picked {
+                font-size: 14px;
+                min-height: 20px;
+            }
+            svg {
+                display: block;
+                width: 100%;
+                max-width: 1100px;
+                height: auto;
+            }
+            text {
+                font: 11px Helvetica, Arial, sans-serif;
+                text-anchor: middle;
+                pointer-events: none;
+            }
+            text.axis {
+                font-size: 13px;
+                fill: #777;
+            }
+        </style>
+    </head>
+    <body>
+        <p id="note"></p>
+        <p id="picked">Tap a swatch for its name.</p>
+        <svg id="map" xmlns="http://www.w3.org/2000/svg"></svg>
+        <script src="luminance.js?v=20261212b"></script>
+        <script>
+            let size = 40;       // swatch side, map units
+            let per = 5.4;       // map units per point of chroma
+            let rim = 90;        // chroma at the edge of the wheel
+            let mid = rim * per + 60;
+            let width = mid * 2;
+
+            // CIELAB a*, b* of a hex color
+            function lab(hex) {
+                let v = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16) / 255).map(u => u <= 0.04045 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4));
+                let x = (0.4124 * v[0] + 0.3576 * v[1] + 0.1805 * v[2]) / 0.95047;
+                let y = 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+                let z = (0.0193 * v[0] + 0.1192 * v[1] + 0.9505 * v[2]) / 1.08883;
+                let f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+                return { a: 500 * (f(x) - f(y)), b: 200 * (f(y) - f(z)) };
+            }
+
+            let black = luminance.find(c => c.n == '009').hex;
+            let cut = location.search == '?all' ? 0 : 41;   // trial: pencils at L 41 and lower are left off; add ?all to the address to see every pencil
+            let shown = luminance.filter(c => c.l > cut);
+            let list = shown.map(c => {
+                let q = lab(c.hex);
+                let x = mid + q.a * per;
+                let y = mid - q.b * per;   // yellow up, blue down
+                return { c: c, chroma: Math.round(Math.hypot(q.a, q.b)), hue: Math.round((Math.atan2(q.b, q.a) * 180 / Math.PI + 360) % 360), x: x, y: y };
+            });
+
+            // move apart any two swatches that would cover each other, by the smallest amount
+            let gap = size + 4;
+            for (let pass = 0; pass < 600; pass++) {
+                let moved = false;
+                for (let i = 0; i < list.length; i++) {
+                    for (let j = i + 1; j < list.length; j++) {
+                        let a = list[i];
+                        let b = list[j];
+                        let dx = b.x - a.x;
+                        let dy = b.y - a.y;
+                        let ox = gap - Math.abs(dx);
+                        let oy = gap - Math.abs(dy);
+                        if (ox > 0 && oy > 0) {
+                            moved = true;
+                            if (ox < oy) {
+                                let d = ox / 2 * (dx < 0 ? -1 : 1);
+                                a.x -= d;
+                                b.x += d;
+                            } else {
+                                let d = oy / 2 * (dy < 0 ? -1 : 1);
+                                a.y -= d;
+                                b.y += d;
+                            }
+                        }
+                    }
+                }
+                if (!moved) break;
+            }
+
+            let ns = 'http://www.w3.org/2000/svg';
+            let svg = document.getElementById('map');
+            svg.setAttribute('viewBox', '0 0 ' + width + ' ' + width);
+            function add(name, attrs, text) {
+                let e = document.createElementNS(ns, name);
+                for (let k in attrs) e.setAttribute(k, attrs[k]);
+                if (text != undefined) e.textContent = text;
+                svg.appendChild(e);
+                return e;
+            }
+            for (let c = 20; c <= rim; c += 20) {
+                add('circle', { cx: mid, cy: mid, r: c * per, fill: 'none', stroke: '#e4e4e4' });
+                add('text', { x: mid + c * per * 0.7071 + 12, y: mid + c * per * 0.7071 + 14, class: 'axis' }, c);
+            }
+            for (let h = 0; h < 360; h += 30) {
+                let ca = Math.cos(h * Math.PI / 180);
+                let sa = Math.sin(h * Math.PI / 180);
+                add('line', { x1: mid, y1: mid, x2: mid + ca * rim * per, y2: mid - sa * rim * per, stroke: '#e4e4e4' });
+                add('text', { x: mid + ca * (rim * per + 32), y: mid - sa * (rim * per + 32) + 4, class: 'axis' }, h);
+            }
+            let picked = document.getElementById('picked');
+            for (let p of list) {
+                let r = add('rect', { x: p.x - size / 2, y: p.y - size / 2, width: size, height: size, fill: p.c.hex, stroke: black, 'stroke-width': 3 });
+                add('text', { x: p.x, y: p.y + 4, fill: p.c.l > 55 ? '#222' : '#fff' }, p.c.n);
+                r.addEventListener('click', function () {
+                    picked.textContent = p.c.n + ' ' + p.c.name + ', intensity ' + p.chroma + ', Lab hue ' + p.hue + ', L ' + p.c.l;
+                });
+            }
+            document.getElementById('note').textContent =
+                "Caran d'Ache Luminance 6901, " + shown.length + ' of ' + luminance.length + ' colors' + (cut ? ' (a trial: the ' + (luminance.length - shown.length) + ' pencils at L ' + cut + ' and lower are left off; nothing is decided)' : '') + '. ' +
+                'This is the Lab color wheel. The direction from the center is hue, and the distance from the center is intensity (Lab chroma): greys and whites in the middle, the most vivid pencils at the rim. ' +
+                'The rings mark intensity 20, 40, 60, 80 and the numbers around the edge are the same Lab hue as the other map. ' +
+                'Lightness is not shown by position, so a light and a dark pencil of the same hue and intensity sit together. ' +
+                'Where swatches would cover each other they are moved apart just enough to see both, which mostly happens in the middle.';
+        </script>
+    </body>
+</html>
