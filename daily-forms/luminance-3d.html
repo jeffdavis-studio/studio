@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8">
+        <title>Luminance 6901, hue, intensity and lightness</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <!-- Every pencil in luminance.js at its own place in Lab color space: around = hue, out from the middle = intensity (chroma), up = lightness. Drag to turn it. Nothing is moved apart here; turning it separates swatches that cover each other. Outline = the 009 Black pencil's hex. Screen colors are approximations. -->
+        <style>
+            body {
+                margin: 0;
+                padding: 16px;
+                background: #fff;
+                color: #222;
+                font: 12px Helvetica, Arial, sans-serif;
+            }
+            p {
+                margin: 0 0 12px 0;
+                max-width: 640px;
+                line-height: 1.4;
+            }
+            #picked {
+                font-size: 14px;
+                min-height: 20px;
+            }
+            button {
+                font: 14px Helvetica, Arial, sans-serif;
+                padding: 8px 12px;
+                margin: 0 8px 12px 0;
+                background: #fff;
+                color: #222;
+                border: 1px solid #999;
+                border-radius: 4px;
+            }
+            canvas {
+                display: block;
+                touch-action: none;
+            }
+        </style>
+    </head>
+    <body>
+        <p id="note"></p>
+        <div>
+            <button id="above">From above</button>
+            <button id="side">From the side</button>
+            <button id="angle">At an angle</button>
+            <button id="spin">Turn slowly</button>
+        </div>
+        <p id="picked">Drag to turn it. Tap a swatch for its name.</p>
+        <canvas id="view"></canvas>
+        <script src="luminance.js?v=20261212b"></script>
+        <script>
+            // CIELAB a*, b* of a hex color
+            function lab(hex) {
+                let v = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16) / 255).map(u => u <= 0.04045 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4));
+                let x = (0.4124 * v[0] + 0.3576 * v[1] + 0.1805 * v[2]) / 0.95047;
+                let y = 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+                let z = (0.0193 * v[0] + 0.1192 * v[1] + 0.9505 * v[2]) / 1.08883;
+                let f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+                return { a: 500 * (f(x) - f(y)), b: 200 * (f(y) - f(z)) };
+            }
+
+            let black = luminance.find(c => c.n == '009').hex;
+            let cut = location.search == '?all' ? 0 : 41;   // trial: pencils at L 41 and lower are left off; add ?all to the address to see every pencil
+            let shown = luminance.filter(c => c.l > cut);
+            let floor = cut ? 40 : 20;      // the L of the ruled floor
+            let middle = cut ? 66 : 58;     // the L the view turns around
+            let list = shown.map(c => {
+                let q = lab(c.hex);
+                return { c: c, a: q.a, b: q.b, chroma: Math.round(Math.hypot(q.a, q.b)), hue: Math.round((Math.atan2(q.b, q.a) * 180 / Math.PI + 360) % 360) };
+            });
+
+            let canvas = document.getElementById('view');
+            let ctx = canvas.getContext('2d');
+            let side = Math.min(window.innerWidth - 32, 900);
+            let dpr = window.devicePixelRatio || 1;
+            canvas.width = side * dpr;
+            canvas.height = side * dpr;
+            canvas.style.width = side + 'px';
+            canvas.style.height = side + 'px';
+            let scale = side / 196;                  // pixels per Lab unit
+            let size = Math.max(16, side * 0.03);    // swatch side in pixels
+
+            let yaw = -25;       // degrees, the turn around the lightness axis
+            let pitch = 25;      // degrees, 0 = from the side, 90 = from above
+            let turning = true;
+
+            // a point in Lab (a, b, L) to the screen; depth grows away from the viewer
+            function place(a, b, l) {
+                let t = yaw * Math.PI / 180;
+                let p = pitch * Math.PI / 180;
+                let x = a * Math.cos(t) - b * Math.sin(t);
+                let y = a * Math.sin(t) + b * Math.cos(t);
+                let z = l - middle;
+                return {
+                    x: side / 2 + x * scale,
+                    y: side / 2 - (y * Math.sin(p) + z * Math.cos(p)) * scale,
+                    depth: y * Math.cos(p) - z * Math.sin(p)
+                };
+            }
+
+            function line(a1, b1, l1, a2, b2, l2, color) {
+                let p = place(a1, b1, l1);
+                let q = place(a2, b2, l2);
+                ctx.strokeStyle = color;
+                ctx.beginPath();
+                ctx.moveTo(p.x, p.y);
+                ctx.lineTo(q.x, q.y);
+                ctx.stroke();
+            }
+
+            function draw() {
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                ctx.clearRect(0, 0, side, side);
+                ctx.lineWidth = 1;
+                ctx.font = '12px Helvetica, Arial, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                // the floor: intensity rings and hue spokes at L = floor
+                for (let r = 20; r <= 80; r += 20) {
+                    ctx.strokeStyle = '#dddddd';
+                    ctx.beginPath();
+                    for (let d = 0; d <= 360; d += 5) {
+                        let p = place(r * Math.cos(d * Math.PI / 180), r * Math.sin(d * Math.PI / 180), floor);
+                        if (d == 0) ctx.moveTo(p.x, p.y);
+                        else ctx.lineTo(p.x, p.y);
+                    }
+                    ctx.stroke();
+                }
+                ctx.fillStyle = '#777777';
+                for (let h = 0; h < 360; h += 30) {
+                    let ca = Math.cos(h * Math.PI / 180);
+                    let sa = Math.sin(h * Math.PI / 180);
+                    line(0, 0, floor, 80 * ca, 80 * sa, floor, '#dddddd');
+                    let p = place(89 * ca, 89 * sa, floor);
+                    ctx.fillText(h, p.x, p.y);
+                }
+                // the lightness axis
+                line(0, 0, floor, 0, 0, 100, '#bbbbbb');
+                for (let l = floor; l <= 100; l += 20) {
+                    let p = place(0, 0, l);
+                    ctx.fillText('L ' + l, p.x - 20, p.y);
+                }
+
+                // swatches, farthest first, each with a stem down to the floor
+                for (let s of list) s.p = place(s.a, s.b, s.c.l);
+                list.sort((m, n) => n.p.depth - m.p.depth);
+                ctx.font = '10px Helvetica, Arial, sans-serif';
+                for (let s of list) {
+                    let f = place(s.a, s.b, floor);
+                    ctx.strokeStyle = '#cccccc';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(s.p.x, s.p.y);
+                    ctx.lineTo(f.x, f.y);
+                    ctx.stroke();
+                    ctx.fillStyle = s.c.hex;
+                    ctx.fillRect(s.p.x - size / 2, s.p.y - size / 2, size, size);
+                    ctx.strokeStyle = black;
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(s.p.x - size / 2, s.p.y - size / 2, size, size);
+                    if (size >= 22) {
+                        ctx.fillStyle = s.c.l > 55 ? '#222222' : '#ffffff';
+                        ctx.fillText(s.c.n, s.p.x, s.p.y + 1);
+                    }
+                }
+            }
+
+            function step() {
+                if (turning) {
+                    yaw += 0.25;
+                    draw();
+                }
+                requestAnimationFrame(step);
+            }
+
+            let picked = document.getElementById('picked');
+            let down = null;
+            canvas.addEventListener('pointerdown', function (e) {
+                canvas.setPointerCapture(e.pointerId);
+                down = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY };
+            });
+            canvas.addEventListener('pointermove', function (e) {
+                if (down == null) return;
+                if (Math.abs(e.clientX - down.x0) + Math.abs(e.clientY - down.y0) > 6) turning = false;
+                yaw += (e.clientX - down.x) * 0.5;
+                pitch += (e.clientY - down.y) * 0.5;
+                if (pitch < 0) pitch = 0;
+                if (pitch > 90) pitch = 90;
+                down.x = e.clientX;
+                down.y = e.clientY;
+                draw();
+            });
+            canvas.addEventListener('pointerup', function (e) {
+                if (down != null && Math.abs(e.clientX - down.x0) + Math.abs(e.clientY - down.y0) <= 6) {
+                    let box = canvas.getBoundingClientRect();
+                    let x = e.clientX - box.left;
+                    let y = e.clientY - box.top;
+                    // the list is farthest first, so the last match is the swatch in front
+                    for (let s of list) {
+                        if (Math.abs(x - s.p.x) <= size / 2 && Math.abs(y - s.p.y) <= size / 2) {
+                            picked.textContent = s.c.n + ' ' + s.c.name + ', Lab hue ' + s.hue + ', intensity ' + s.chroma + ', L ' + s.c.l;
+                        }
+                    }
+                }
+                down = null;
+            });
+            document.getElementById('above').addEventListener('click', function () { turning = false; yaw = 0; pitch = 90; draw(); });
+            document.getElementById('side').addEventListener('click', function () { turning = false; yaw = 0; pitch = 0; draw(); });
+            document.getElementById('angle').addEventListener('click', function () { turning = false; yaw = -25; pitch = 25; draw(); });
+            document.getElementById('spin').addEventListener('click', function () { turning = true; if (pitch > 60) pitch = 25; });
+
+            document.getElementById('note').textContent =
+                "Caran d'Ache Luminance 6901, " + shown.length + ' of ' + luminance.length + ' colors' + (cut ? ' (a trial: the ' + (luminance.length - shown.length) + ' pencils at L ' + cut + ' and lower are left off; nothing is decided)' : '') + '. ' +
+                'Each pencil at its own place in Lab color space. Around is hue, out from the middle is intensity, up is lightness. ' +
+                'The ruled floor is the color wheel at L ' + floor + ': rings at intensity 20, 40, 60, 80, hue numbers around the edge. Each swatch has a line down to its spot on the floor. ' +
+                'Nothing is moved apart here, so the distance between two swatches is their real difference; turn it to separate ones that cover each other. ' +
+                'From above is the wheel. From the side shows lightness against the red to green direction.';
+            draw();
+            requestAnimationFrame(step);
+        </script>
+    </body>
+</html>
