@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Daily Forms: set up the mint</title>
+<!--
+  Daily Forms, the one-time setup, signed from Jeff's laptop wallet.
+  One static file. No build step and no outside code: it talks to the wallet extension (window.ethereum) and reads one
+  small file beside it (mint-config.json). It holds no key and no secret; every action needs his wallet's confirmation.
+  Two sends (gas money for the two timer wallets), then eight confirmations, in order. What is done is read from the
+  chain every time, so the page can be closed and opened again at any point.
+-->
+<style>
+  body { margin: 0; background: #fafaf7; color: #1a1a1a; font: 17px/1.5 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  main { max-width: 620px; margin: 0 auto; padding: 48px 24px 80px; }
+  h1 { font-size: 16px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; margin: 0 0 28px; }
+  h2 { font-size: 15px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; margin: 44px 0 6px; }
+  #status { font-size: 28px; line-height: 1.25; margin: 0 0 10px; }
+  #detail, #wallet, #stop { margin: 0 0 8px; color: #555; font-size: 16px; }
+  #stop { color: #a32015; font-weight: 600; }
+  #connect { font: inherit; font-size: 16px; color: #1a1a1a; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+  .note { margin: 0 0 8px; color: #555; font-size: 15px; }
+  .row { border-top: 1px solid #deded8; padding: 18px 0 16px; }
+  .row p { margin: 0 0 6px; }
+  .row .what { font-size: 17px; }
+  .row .small { color: #777; font-size: 13px; word-break: break-all; }
+  .row .state { color: #555; font-size: 15px; min-height: 22px; }
+  .row.done .what { color: #777; }
+  .row button { display: block; width: 100%; height: 52px; margin: 10px 0 8px; font: inherit; font-size: 18px; color: #fff; background: #1a1a1a; border: 0; border-radius: 6px; cursor: pointer; }
+  .row button:disabled { background: #c9c9c4; cursor: default; }
+  .row.done button { background: #dfe8dc; color: #3d5a36; }
+  #result { margin: 20px 0 0; font-size: 16px; min-height: 24px; }
+  .foot { margin-top: 44px; color: #777; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Daily Forms: set up the mint</h1>
+  <p class="note">Two sends and eight confirmations set up the daily mint. About ten minutes. You can stop at any point and come back.</p>
+  <p id="status">Reading the chain.</p>
+  <p id="detail"></p>
+  <p id="wallet"></p>
+  <p id="stop"></p>
+  <button id="connect" hidden>Connect wallet</button>
+
+  <h2>Gas money for the two timers</h2>
+  <p class="note">Two small sends from your wallet. Each timer pays its own gas from its own wallet, and that is all these wallets ever hold.</p>
+  <div id="funds"></div>
+
+  <h2>The eight confirmations</h2>
+  <p class="note">In order, one at a time. Each button turns on when the one before it shows on the chain. You can stop after any of them and come back.</p>
+  <div id="steps"></div>
+
+  <p id="result"></p>
+  <p class="foot">This page holds no key. Every button opens your wallet, and nothing happens until you confirm there. It works only with Jeff's wallet, on Ethereum mainnet.</p>
+</main>
+<script>
+'use strict';
+const P = {
+  chainId: 1,                                               // Ethereum mainnet
+  jeff: '0x7d42611012FDbE366Bf4A0481FC0E1aBf15E245A',       // Jeff's wallet: the only wallet this page works with
+  core: '0x000009bb1740eea484f7db00000a9227e578bf96',       // his studio contract
+  filter: '0xa2ccfE293bc2CDD78D8166a82D1e18cD2148122b',     // Art Blocks' shared minter filter
+  minter: '0xa19Bf77719A9B6E7daa3c33b3AAC119AF865e1c4',     // the shared allowlist minter (MinterSetPriceMerkleV5)
+  feed: '0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419',       // Chainlink ETH/USD, read for the dollar amounts only
+  start: 1798786800,                                        // the first day begins 2027-01-01T07:00:00Z (just after midnight Arizona)
+  name: 'Daily Forms',
+  size: 365,
+  pollMs: window.DF_TEST_POLL || 4000,                      // DF_TEST_POLL exists only when the browser test injects it before load
+};
+const FUNDS = [ // amounts in wei
+  { key: 'hosted', label: 'the hosted timer’s wallet', eth: '0.005', wei: 5000000000000000n },
+  { key: 'mac', label: 'the Mac timer’s wallet', eth: '0.003', wei: 3000000000000000n },
+];
+// The eight calls. `what` is the plain sentence; `call` is the name on the contract, for the record.
+const STEPS = [
+  { what: 'Creates the Daily Forms project on your studio contract.', call: 'studio contract: addProject("Daily Forms", your address)', gas: 470000 },
+  { what: 'Marks the project active. It stays paused, so nothing can mint yet.', call: 'studio contract: toggleProjectIsActive', gas: 70000 },
+  { what: 'Sets the size of the series to 365 forms.', call: 'studio contract: updateProjectMaxInvocations(365)', gas: 60000 },
+  { what: 'Chooses the minter the project uses: Art Blocks’ shared allowlist minter.', call: 'minter filter: setMinterForProject', gas: 210000 },
+  { what: 'Sets the price of a form to zero.', call: 'minter: updatePricePerTokenInWei(0)', gas: 140000 },
+  { what: 'Puts the forwarding contract on the allowlist as the only address that may mint. It mints one form a day, only to you.', call: 'minter: updateMerkleRoot(the forwarding contract)', gas: 90000 },
+  { what: 'Lifts the one-mint-per-address limit, so the same address can mint every day.', call: 'minter: setProjectInvocationsPerAddress(no limit)', gas: 90000 },
+  { what: 'Unpauses the project. This is the last switch. The timers still do nothing before January 1.', call: 'studio contract: toggleProjectIsPaused', gas: 60000 },
+];
+const SEL = {
+  nextProjectId: '0xe935b7b1', state: '0x0ea5613f', artist: '0xa47d29cb', details: '0x8dd91a56', minterFor: '0x5845de1f', price: '0xd9eb16db',
+  maxPerAddress: '0x8b4eb61d', hashAddress: '0x3aa5fe59', round: '0xfeaf968c',
+  addProject: '0xcc90e725', toggleActive: '0xd03c390c', setMax: '0x0132c697', setMinter: '0x41946f0f', setPrice: '0x7e947f24', setRoot: '0xb466dded', setPerAddress: '0xef2c8cc7', togglePaused: '0xa11ec70a',
+  gRecipient: '0x66d003ac', gCore: '0xf2f4eb26', gMinter: '0x07546172', gProject: '0x3fafa127', gStart: '0xbe9a6555', gCallers: '0xaa03fa3d',
+};
+
+const $ = (id) => document.getElementById(id);
+const lc = (a) => String(a).toLowerCase();
+const word = (v) => BigInt(v).toString(16).padStart(64, '0');
+const short = (a) => a.slice(0, 6) + '…' + a.slice(-4);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const ask = (method, params = []) => window.ethereum.request({ method, params });
+const call = (to, data) => ask('eth_call', [{ to, data }, 'latest']);
+const tryCall = async (to, data) => { try { return await call(to, data); } catch (e) { return null; } };
+const num = (hex) => (hex && hex !== '0x') ? BigInt(hex) : 0n;
+const at = (hex, i) => BigInt('0x' + hex.slice(2 + 64 * i, 66 + 64 * i));
+const addrAt = (hex, i) => '0x' + hex.slice(2 + 64 * i + 24, 66 + 64 * i);
+const same = (a, b) => !!a && !!b && lc(a) === lc(b);
+const isJeff = (a) => same(a, P.jeff);
+const isAddr = (a) => typeof a === 'string' && /^0x[0-9a-fA-F]{40}$/.test(a);
+
+// keccak-256, written out so the page needs no outside code. Checked at load against a known value, and the
+// allowlist entry it produces is checked against the minter's own hash of the same address before call 6 turns on.
+const RC = [0x1n, 0x8082n, 0x800000000000808an, 0x8000000080008000n, 0x808bn, 0x80000001n, 0x8000000080008081n, 0x8000000000008009n, 0x8an, 0x88n, 0x80008009n, 0x8000000an,
+  0x8000808bn, 0x800000000000008bn, 0x8000000000008089n, 0x8000000000008003n, 0x8000000000008002n, 0x8000000000000080n, 0x800an, 0x800000008000000an, 0x8000000080008081n, 0x8000000000008080n, 0x80000001n, 0x8000000080008008n];
+const ROT = [0, 1, 62, 28, 27, 36, 44, 6, 55, 20, 3, 10, 43, 25, 39, 41, 45, 15, 21, 8, 18, 2, 61, 56, 14];
+const M64 = (1n << 64n) - 1n;
+const rol = (v, n) => n ? ((v << BigInt(n)) | (v >> BigInt(64 - n))) & M64 : v;
+function keccak(hex) { // hex without 0x in, 0x-hex out
+  const bytes = (hex.match(/../g) || []).map((h) => parseInt(h, 16));
+  bytes.push(1); while (bytes.length % 136) bytes.push(0); bytes[bytes.length - 1] |= 0x80;
+  const s = Array(25).fill(0n);
+  for (let o = 0; o < bytes.length; o += 136) {
+    for (let i = 0; i < 17; i++) { let w = 0n; for (let j = 7; j >= 0; j--) w = (w << 8n) | BigInt(bytes[o + i * 8 + j]); s[i] ^= w; }
+    for (let r = 0; r < 24; r++) {
+      const c = [0, 1, 2, 3, 4].map((x) => s[x] ^ s[x + 5] ^ s[x + 10] ^ s[x + 15] ^ s[x + 20]);
+      for (let x = 0; x < 5; x++) { const d = c[(x + 4) % 5] ^ rol(c[(x + 1) % 5], 1); for (let y = 0; y < 25; y += 5) s[x + y] ^= d; }
+      const b = Array(25);
+      for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++) b[y + 5 * ((2 * x + 3 * y) % 5)] = rol(s[x + 5 * y], ROT[x + 5 * y]);
+      for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++) s[x + 5 * y] = b[x + 5 * y] ^ ((~b[(x + 1) % 5 + 5 * y]) & M64 & b[(x + 2) % 5 + 5 * y]);
+      s[0] ^= RC[r];
+    }
+  }
+  let out = ''; for (let i = 0; i < 4; i++) { let w = s[i]; for (let j = 0; j < 8; j++) { out += (w & 0xffn).toString(16).padStart(2, '0'); w >>= 8n; } }
+  return '0x' + out;
+}
+const KECCAK_OK = keccak('') === '0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470';
+const leafOf = (address) => keccak(lc(address).slice(2));               // an allowlist of one address: the root is the hash of its 20 bytes
+// where the minter keeps a project's allowlist root (it has no read function for it): checked on a fork, see NOTES.md
+function rootSlot(project) {
+  const inner = keccak(word(P.core) + keccak(Array.from(new TextEncoder().encode('merklelib.storage')).map((b) => b.toString(16).padStart(2, '0')).join('')).slice(2));
+  return '0x' + (BigInt(keccak(word(project) + inner.slice(2))) + 1n).toString(16);
+}
+
+// The config file sits beside this page. A test config can be named only when the page is served from this machine.
+function configUrl() {
+  const local = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
+  const q = new URLSearchParams(location.search).get('config');
+  return (local && q ? q : 'mint-config.json') + '?t=' + Date.now();
+}
+async function readConfig() {
+  const c = await (await fetch(configUrl(), { cache: 'no-store' })).json();
+  if (!isAddr(c.hosted) || !isAddr(c.mac) || same(c.hosted, c.mac)) throw new Error('the config file has no timer wallets');
+  if (c.gate != null && !isAddr(c.gate)) throw new Error('the config file’s contract address is not an address');
+  if (!Number.isInteger(c.project) || c.project < 0) throw new Error('the config file has no project number');
+  const t = Date.parse(c.unpauseNotBefore); if (!Number.isFinite(t)) throw new Error('the config file has no date for the last switch');
+  return { hosted: c.hosted, mac: c.mac, gate: c.gate || null, project: c.project, start: c.start, unpauseFrom: Math.floor(t / 1000) };
+}
+
+let busy = false, last = null;
+
+// Everything the page knows comes from here: the config file, the wallet, its network, and the chain read through it.
+async function read() {
+  const s = { hasWallet: !!window.ethereum, wallet: null, chainOk: false, done: Array(8).fill(false), funded: {}, stop: '' };
+  if (!s.hasWallet) return s;
+  s.cfg = await readConfig();
+  s.wallet = (await ask('eth_accounts'))[0] || null;
+  s.chainOk = Number(await ask('eth_chainId')) === P.chainId;
+  if (!s.chainOk) return s;
+  const cfg = s.cfg, pid = word(cfg.project);
+  if (cfg.start !== P.start) s.stop = 'The config file and this page disagree about the start date. Press nothing and text Morgan.';
+  const [block, next, round] = await Promise.all([ask('eth_getBlockByNumber', ['latest', false]), call(P.core, SEL.nextProjectId), tryCall(P.feed, SEL.round)]);
+  s.time = Number(BigInt(block.timestamp));
+  s.usd = round && round.length >= 130 ? Number(at(round, 1)) / 1e8 : null;
+  for (const f of FUNDS) {
+    const [bal, n] = await Promise.all([ask('eth_getBalance', [cfg[f.key], 'latest']), ask('eth_getTransactionCount', [cfg[f.key], 'latest'])]);
+    s.funded[f.key] = num(bal) > 0n || num(n) > 0n;
+  }
+  s.next = Number(BigInt(next));
+  // 1: the project exists at the expected number, in his name, called Daily Forms
+  if (s.next > cfg.project) {
+    const [artist, details] = await Promise.all([call(P.core, SEL.artist + pid), call(P.core, SEL.details + pid)]);
+    const off = Number(at(details, 0)) / 32, len = Number(at(details, off)), nameHex = details.slice(2 + 64 * (off + 1), 2 + 64 * (off + 1) + len * 2);
+    const name = new TextDecoder().decode(new Uint8Array((nameHex.match(/../g) || []).map((h) => parseInt(h, 16))));
+    if (isJeff(addrAt(artist, 0)) && name === P.name) s.done[0] = true;
+    else s.stop = 'Project ' + cfg.project + ' on the studio contract is not Daily Forms. Press nothing and text Morgan.';
+  } else if (s.next < cfg.project) s.stop = 'The studio contract’s next project number is ' + s.next + ' and this setup expects ' + cfg.project + '. Press nothing and text Morgan.';
+  if (s.done[0]) {
+    const [st, mf, pr, per, root] = await Promise.all([call(P.core, SEL.state + pid), tryCall(P.filter, SEL.minterFor + pid + word(P.core)),
+      call(P.minter, SEL.price + pid + word(P.core)), call(P.minter, SEL.maxPerAddress + pid + word(P.core)), ask('eth_getStorageAt', [P.minter, rootSlot(cfg.project), 'latest'])]);
+    s.count = Number(at(st, 0));
+    s.done[1] = at(st, 2) !== 0n;                                        // active
+    s.done[2] = Number(at(st, 1)) === P.size;                            // the series is 365
+    s.done[3] = !!mf && mf.length >= 66 && same(addrAt(mf, 0), P.minter); // the allowlist minter is the project's minter (no minter: the read fails)
+    s.done[4] = at(pr, 0) !== 0n && at(pr, 1) === 0n;                    // price set, and it is zero
+    s.root = '0x' + BigInt(root).toString(16).padStart(64, '0');
+    s.done[5] = !!cfg.gate && s.root === leafOf(cfg.gate);               // the allowlist is the forwarding contract alone
+    s.done[6] = at(per, 0) === 0n;                                       // 0 = no per-address limit (it reads 1 until set)
+    s.done[7] = at(st, 3) === 0n;                                        // not paused
+  }
+  // the forwarding contract, before call 6 may turn on: it must be the one this setup is for
+  s.gate = { set: !!cfg.gate, ok: false, why: '' };
+  if (cfg.gate) {
+    try {
+      const g = cfg.gate, [code, rec, core, minter, proj, start, c0, c1, c2, leaf] = await Promise.all([ask('eth_getCode', [g, 'latest']), call(g, SEL.gRecipient), call(g, SEL.gCore), call(g, SEL.gMinter),
+        call(g, SEL.gProject), call(g, SEL.gStart), call(g, SEL.gCallers + word(0)), call(g, SEL.gCallers + word(1)), call(g, SEL.gCallers + word(2)), call(P.minter, SEL.hashAddress + word(g))]);
+      const bad = [];
+      if (!code || code === '0x') bad.push('there is no contract at that address');
+      else {
+        if (!isJeff(addrAt(rec, 0))) bad.push('it does not mint to Jeff’s wallet');
+        if (!same(addrAt(core, 0), P.core)) bad.push('it is for another contract');
+        if (!same(addrAt(minter, 0), P.minter)) bad.push('it uses another minter');
+        if (Number(at(proj, 0)) !== cfg.project) bad.push('it is for another project number');
+        if (Number(at(start, 0)) !== P.start) bad.push('its start date is not January 1, 2027');
+        if (!same(addrAt(c0, 0), cfg.hosted) || !same(addrAt(c1, 0), cfg.mac) || !isJeff(addrAt(c2, 0))) bad.push('its three allowed callers are not the two timers and Jeff’s wallet');
+        if (!KECCAK_OK || lc(leaf) !== leafOf(g)) bad.push('this page’s hash of its address does not match the minter’s');
+      }
+      s.gate.ok = bad.length === 0; s.gate.why = bad.join('; ');
+    } catch (e) { s.gate.why = 'it could not be read'; }
+  }
+  s.unlocked = s.time >= cfg.unpauseFrom;
+  if (isJeff(s.wallet)) { // a transaction from this wallet that is sent but not confirmed (after a reload, for instance)
+    const [latest, pending] = await Promise.all([ask('eth_getTransactionCount', [s.wallet, 'latest']), ask('eth_getTransactionCount', [s.wallet, 'pending'])]);
+    s.nonce = Number(BigInt(latest)); s.waiting = Number(BigInt(pending)) > s.nonce;
+  }
+  s.doneCount = s.done.indexOf(false) === -1 ? 8 : s.done.indexOf(false); // how many are done, counted in order
+  return s;
+}
+
+const ready = (s) => s.hasWallet && s.chainOk && isJeff(s.wallet) && !s.stop && !s.waiting;
+function whyOff(s) {
+  if (!s.hasWallet) return 'This browser has no wallet.';
+  if (!s.chainOk) return 'The wallet is not on Ethereum mainnet. Switch it to Ethereum mainnet.';
+  if (!s.wallet) return 'No wallet is connected.';
+  if (!isJeff(s.wallet)) return 'Only Jeff’s wallet can use this page.';
+  if (s.stop) return s.stop;
+  if (s.waiting) return 'A transaction from this wallet is waiting to be confirmed.';
+  return '';
+}
+// Why step i (0 to 7) is not live, or '' if it is.
+function stepBlock(s, i) {
+  if (s.done[i]) return 'Done.';
+  if (s.doneCount !== i) return 'Waits for number ' + (s.doneCount + 1) + '.';
+  if (i === 5 && !s.gate.set) return 'Waiting on Morgan, a few minutes. The forwarding contract goes up once both timer wallets are funded; this turns on by itself.';
+  if (i === 5 && !s.gate.ok) return 'Stopped: the forwarding contract in the config file is not the right one (' + s.gate.why + '). Press nothing and text Morgan.';
+  if (i === 7 && !s.unlocked) return 'Locked until the script is locked on ' + lockDay(s.cfg.unpauseFrom) + '. It opens by itself that day.';
+  return '';
+}
+// the day the last switch opens, from the config file, as a day in Arizona: "Wednesday, December 23"
+const lockDay = (unix) => new Date(unix * 1000).toLocaleDateString('en-US', { timeZone: 'America/Phoenix', weekday: 'long', month: 'long', day: 'numeric' });
+const canStep = (s, i) => ready(s) && stepBlock(s, i) === '';
+const canFund = (s, f) => ready(s) && !s.funded[f.key];
+const stepLive = (s, i) => !busy && canStep(s, i);
+const fundLive = (s, f) => !busy && canFund(s, f);
+
+function stepData(s, i) {
+  const pid = word(s.cfg.project), c = word(P.core);
+  const nameHex = Array.from(new TextEncoder().encode(P.name)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  return [
+    { to: P.core, data: SEL.addProject + word(64) + word(P.jeff) + word(nameHex.length / 2) + nameHex.padEnd(64, '0') },
+    { to: P.core, data: SEL.toggleActive + pid },
+    { to: P.core, data: SEL.setMax + pid + word(P.size) },
+    { to: P.filter, data: SEL.setMinter + pid + c + word(P.minter) },
+    { to: P.minter, data: SEL.setPrice + pid + c + word(0) },
+    { to: P.minter, data: SEL.setRoot + pid + c + (s.cfg.gate ? leafOf(s.cfg.gate).slice(2) : '') },
+    { to: P.minter, data: SEL.setPerAddress + pid + c + word(0) },
+    { to: P.core, data: SEL.togglePaused + pid },
+  ][i];
+}
+
+function build() { // the rows, once
+  $('funds').innerHTML = FUNDS.map((f) => `<div class="row" id="fund-${f.key}"><p class="what"></p><p class="small"></p><button disabled></button><p class="state"></p></div>`).join('');
+  $('steps').innerHTML = STEPS.map((st, i) => `<div class="row" id="step-${i + 1}"><p class="what">${i + 1}. ${st.what}</p><p class="small">${st.call}</p><button disabled>Confirm number ${i + 1}</button><p class="state"></p></div>`).join('');
+  FUNDS.forEach((f) => $('fund-' + f.key).querySelector('button').addEventListener('click', () => press({ fund: f })));
+  STEPS.forEach((st, i) => $('step-' + (i + 1)).querySelector('button').addEventListener('click', () => press({ step: i })));
+}
+
+function render(s) {
+  last = s;
+  let status = '', detail = '';
+  if (!s.hasWallet) status = 'No wallet found in this browser.';
+  else if (!s.chainOk) status = 'The wallet is not on Ethereum mainnet.';
+  else {
+    const fundsDone = FUNDS.filter((f) => s.funded[f.key]).length;
+    status = s.doneCount === 8 ? 'All 8 done. The mint is set up.' : s.doneCount + ' of 8 done.';
+    detail = (fundsDone === 2 ? 'Both timer wallets are funded.' : fundsDone === 1 ? 'One of the two timer wallets is funded.' : 'The two timer wallets are not funded yet.')
+      + (s.doneCount === 8 ? ' Nothing is left to press.' : s.stop ? '' : ' Next: number ' + (s.doneCount + 1) + '.');
+  }
+  $('status').textContent = status; $('detail').textContent = detail;
+  $('wallet').textContent = !s.hasWallet ? 'Open this page in the browser your wallet is in.' : !s.wallet ? 'No wallet connected.'
+    : 'Connected wallet: ' + short(s.wallet) + (isJeff(s.wallet) ? ', Jeff’s wallet.' : '. This is not Jeff’s wallet, so every button stays off.');
+  $('stop').textContent = s.chainOk ? (s.stop || (s.waiting ? 'A transaction from this wallet is waiting to be confirmed. The buttons come back when it is.' : '')) : '';
+  $('connect').hidden = !(s.hasWallet && !s.wallet);
+  for (const f of FUNDS) {
+    const row = $('fund-' + f.key), addr = s.cfg ? s.cfg[f.key] : '', usd = s.usd ? ' (about $' + (Number(f.eth) * s.usd).toFixed(2) + ' today)' : '';
+    row.className = 'row' + (s.funded[f.key] ? ' done' : '');
+    row.querySelector('.what').textContent = 'Send ' + f.eth + ' ETH' + usd + ' to ' + f.label + '.';
+    row.querySelector('.small').textContent = addr;
+    const b = row.querySelector('button'); b.textContent = s.funded[f.key] ? 'Sent' : 'Send ' + f.eth + ' ETH'; b.disabled = !(s.chainOk && fundLive(s, f));
+    row.querySelector('.state').textContent = !s.chainOk ? '' : s.funded[f.key] ? 'Done. This wallet has been funded.' : '';
+  }
+  STEPS.forEach((st, i) => {
+    const row = $('step-' + (i + 1)), on = !!s.chainOk && stepLive(s, i);
+    row.className = 'row' + (s.done[i] ? ' done' : '');
+    const b = row.querySelector('button'); b.textContent = s.done[i] ? 'Done' : 'Confirm number ' + (i + 1); b.disabled = !on;
+    row.querySelector('.state').textContent = !s.chainOk ? '' : stepBlock(s, i);
+  });
+}
+
+async function refresh() {
+  try { render(await read()); }
+  catch (e) {
+    $('status').textContent = 'Could not read the chain.'; $('detail').textContent = String(e && e.message || e).slice(0, 160);
+    document.querySelectorAll('.row button').forEach((b) => { b.disabled = true; });
+  }
+}
+
+async function press(what) {
+  if (busy) return;                      // a second press while one is in flight sends nothing
+  busy = true; document.querySelectorAll('.row button').forEach((b) => { b.disabled = true; }); $('result').textContent = '';
+  const label = what.fund ? 'The send to ' + what.fund.label : 'Number ' + (what.step + 1);
+  try {
+    const s = await read(); const live = what.fund ? canFund(s, what.fund) : canStep(s, what.step); render(s);  // read the chain again right before sending
+    if (!live) { $('result').textContent = 'Nothing was sent. ' + (whyOff(s) || (what.fund ? 'That wallet is already funded.' : stepBlock(s, what.step))); return; }
+    const tx = what.fund ? { from: s.wallet, to: s.cfg[what.fund.key], value: '0x' + what.fund.wei.toString(16), gas: '0x5208' }
+      : { from: s.wallet, value: '0x0', gas: '0x' + STEPS[what.step].gas.toString(16), ...stepData(s, what.step) };
+    let hash;
+    try { hash = await ask('eth_sendTransaction', [tx]); }
+    catch (e) { $('result').textContent = 'The wallet did not send it. Nothing changed.'; return; }
+    $('result').textContent = label + ': sent. Waiting for it to be confirmed.';
+    let receipt = null, moved = 0;
+    while (!receipt) {
+      await sleep(P.pollMs);
+      try {
+        receipt = await ask('eth_getTransactionReceipt', [hash]);
+        // the wallet sped it up or cancelled it: its number was used by another transaction and this one will never confirm
+        if (!receipt && Number(BigInt(await ask('eth_getTransactionCount', [s.wallet, 'latest']))) > s.nonce && ++moved >= 3) break;
+      } catch (e) { /* a failed read; try again */ }
+    }
+    $('result').textContent = !receipt ? 'The wallet replaced that transaction. The list above shows what the chain says now.'
+      : Number(BigInt(receipt.status)) === 1 ? label + ': confirmed.'
+      : label + ': the transaction was confirmed but failed. Nothing changed. Text Morgan before pressing again.';
+  } catch (e) {
+    $('result').textContent = 'Could not read the chain. Nothing was sent.';
+  } finally {
+    busy = false; await refresh();       // say where things stand again
+  }
+}
+
+build();
+$('connect').addEventListener('click', async () => { try { await ask('eth_requestAccounts'); } catch (e) {} refresh(); });
+if (window.ethereum && window.ethereum.on) {
+  const changed = () => { if (!busy) { $('result').textContent = ''; refresh(); } }; // the wallet or its network changed: read again
+  window.ethereum.on('accountsChanged', changed);
+  window.ethereum.on('chainChanged', changed);
+}
+setInterval(() => { if (!busy) refresh(); }, 20000); // the forwarding contract's address appears in the config file while the page is open
+refresh();
+</script>
+</body>
+</html>
