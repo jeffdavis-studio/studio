@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Daily Forms: mint by hand</title>
+<!--
+  Daily Forms, the third layer: mint one form by hand from the laptop wallet when both timers missed.
+  One static file. No build step and no outside code: it talks to the wallet extension (window.ethereum) and nothing else.
+  It reads the chain through the wallet, says where things stand, and has one button that mints ONE form
+  (the oldest missing day) to Jeff's wallet. The project number and the forwarding contract's address come from the
+  small file beside it (mint-config.json), the same file the setup page reads.
+-->
+<style>
+  body { margin: 0; background: #fafaf7; color: #1a1a1a; font: 18px/1.5 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 56px 24px; }
+  h1 { font-size: 16px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; margin: 0 0 32px; }
+  #status { font-size: 30px; line-height: 1.25; margin: 0 0 12px; }
+  #detail, #wallet, #why { margin: 0 0 8px; color: #555; font-size: 16px; }
+  #mint { display: block; width: 100%; margin: 28px 0 12px; padding: 18px; font: inherit; font-size: 20px; color: #fff; background: #1a1a1a; border: 0; border-radius: 6px; cursor: pointer; }
+  #mint:disabled { background: #c9c9c4; cursor: default; }
+  #result { margin: 12px 0 0; font-size: 16px; min-height: 24px; }
+  #connect { font: inherit; font-size: 16px; color: #1a1a1a; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+  .foot { margin-top: 48px; color: #777; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Daily Forms</h1>
+  <p id="status">Reading the chain.</p>
+  <p id="detail"></p>
+  <p id="wallet"></p>
+  <button id="connect" hidden>Connect wallet</button>
+  <button id="mint" disabled>Mint one form</button>
+  <p id="why"></p>
+  <p id="result"></p>
+  <p class="foot">One press mints one form, the oldest missing day, to Jeff's wallet. The timers make up missed days on their own once they run again, so leaving it is also fine.</p>
+</main>
+<script>
+'use strict';
+const CONFIG = Object.assign({
+  chainId: 1,                                               // Ethereum mainnet
+  core: '0x000009bb1740eea484f7db00000a9227e578bf96',       // Jeff's studio contract
+  minter: '0xa19Bf77719A9B6E7daa3c33b3AAC119AF865e1c4',     // the shared allowlist minter (MinterSetPriceMerkleV5)
+  projectId: null,                                          // from mint-config.json: the Daily Forms project number on the studio contract
+  recipient: '0x7d42611012FDbE366Bf4A0481FC0E1aBf15E245A',  // Jeff's wallet: the only wallet this page mints from, and the only one it mints to
+  start: 1798786800,                                        // the first day begins 2027-01-01T07:00:00Z (just after midnight Arizona)
+  daySeconds: 86400,
+  lastDay: 364,                                             // 365 forms, days 0 to 364
+  proof: [],                                                // only for the plain-wallet setup (tests): Jeff's proof in a three-wallet allowlist
+  gate: null,                                               // from mint-config.json: the forwarding contract, the one address on the allowlist
+  gasLimit: 260000,                                         // fixed: wallet estimates ran short in the timer tests
+  pollMs: 4000,
+}, window.DF_TEST_CONFIG || {}); // DF_TEST_CONFIG exists only when the browser test injects it before load; a normal page load never has it
+
+const SEL_STATE = '0x0ea5613f'; // core.projectStateData(uint256 projectId): word 0 = forms minted, word 3 = paused
+const SEL_BUY   = '0x1467b1f7'; // minter.purchaseTo(address to, uint256 projectId, address coreContract, bytes32[] proof)
+const SEL_GATE  = '0x1249c58b'; // gate.mint()
+
+const $ = (id) => document.getElementById(id);
+const lc = (a) => String(a).toLowerCase();
+const word = (v) => BigInt(v).toString(16).padStart(64, '0');
+const short = (a) => a.slice(0, 6) + '…' + a.slice(-4);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const ask = (method, params = []) => window.ethereum.request({ method, params });
+const dateOf = (day) => new Date((CONFIG.start + day * CONFIG.daySeconds) * 1000).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' });
+const isJeff = (a) => !!a && lc(a) === lc(CONFIG.recipient);
+
+// purchaseTo's arguments, written out as 32-byte words: to, projectId, core, where the proof starts (4 words in), its length, its entries
+function buyData() {
+  return SEL_BUY + word(CONFIG.recipient) + word(CONFIG.projectId) + word(CONFIG.core) + word(128) + word(CONFIG.proof.length)
+    + CONFIG.proof.map((p) => p.slice(2).padStart(64, '0')).join('');
+}
+
+let busy = false;
+
+// The config file sits beside this page. A test config can be named only when the page is served from this machine.
+// (The browser test injects DF_TEST_CONFIG instead and no file is read.)
+let configProblem = window.DF_TEST_CONFIG ? '' : 'loading';
+async function loadConfig() {
+  if (window.DF_TEST_CONFIG) return;
+  try {
+    const local = location.hostname === '127.0.0.1' || location.hostname === 'localhost', q = new URLSearchParams(location.search).get('config');
+    const c = await (await fetch((local && q ? q : 'mint-config.json') + '?t=' + Date.now(), { cache: 'no-store' })).json();
+    if (!Number.isInteger(c.project) || c.start !== CONFIG.start) { configProblem = 'The setup file beside this page does not match it. Text Morgan.'; return; }
+    CONFIG.projectId = c.project;
+    if (!c.gate) { configProblem = 'The mint is not set up yet.'; return; }
+    if (!/^0x[0-9a-fA-F]{40}$/.test(c.gate)) { configProblem = 'The setup file beside this page does not match it. Text Morgan.'; return; }
+    CONFIG.gate = c.gate; configProblem = '';
+  } catch (e) { configProblem = 'Could not read the setup file beside this page.'; }
+}
+
+// Everything the page knows comes from here: the wallet, its network, and the chain read through it.
+async function read() {
+  const s = { hasWallet: !!window.ethereum, wallet: null, chainOk: false };
+  if (!s.hasWallet) return s;
+  s.wallet = (await ask('eth_accounts'))[0] || null;
+  s.chainOk = Number(await ask('eth_chainId')) === CONFIG.chainId;
+  if (!s.chainOk) return s;
+  if (configProblem) await loadConfig();
+  if (configProblem) { s.config = configProblem; return s; }
+  if (CONFIG.gate && !window.DF_TEST_CONFIG) { // the forwarding contract must be the one for this project, minting to Jeff
+    const [rec, proj] = await Promise.all([ask('eth_call', [{ to: CONFIG.gate, data: '0x66d003ac' }, 'latest']), ask('eth_call', [{ to: CONFIG.gate, data: '0x3fafa127' }, 'latest'])]);
+    if (rec.length < 66 || lc('0x' + rec.slice(26, 66)) !== lc(CONFIG.recipient) || Number(BigInt(proj)) !== CONFIG.projectId) { s.config = 'The forwarding contract in the setup file is not the right one. Text Morgan.'; return s; }
+  }
+  const [block, state] = await Promise.all([
+    ask('eth_getBlockByNumber', ['latest', false]),
+    ask('eth_call', [{ to: CONFIG.core, data: SEL_STATE + word(CONFIG.projectId) }, 'latest']),
+  ]);
+  s.count = Number(BigInt('0x' + state.slice(2, 66)));
+  s.paused = BigInt('0x' + state.slice(194, 258)) !== 0n;
+  s.day = Math.floor((Number(BigInt(block.timestamp)) - CONFIG.start) / CONFIG.daySeconds);
+  s.due = s.day < 0 ? 0 : Math.min(s.day, CONFIG.lastDay) + 1 - s.count; // behind the calendar by this many forms
+  if (isJeff(s.wallet)) { // a transaction from this wallet that is sent but not confirmed (after a reload, for instance)
+    const [latest, pending] = await Promise.all([ask('eth_getTransactionCount', [s.wallet, 'latest']), ask('eth_getTransactionCount', [s.wallet, 'pending'])]);
+    s.nonce = Number(BigInt(latest)); s.waiting = Number(BigInt(pending)) > s.nonce;
+  }
+  return s;
+}
+
+const canMint = (s) => s.hasWallet && isJeff(s.wallet) && s.chainOk && !s.config && !s.paused && s.due > 0 && !s.waiting;
+
+function whyNot(s) {
+  if (!s.hasWallet) return 'This browser has no wallet.';
+  if (!s.chainOk) return 'The wallet is not on Ethereum mainnet. Switch it to Ethereum mainnet.';
+  if (s.config) return s.config;
+  if (!s.wallet) return 'No wallet is connected.';
+  if (!isJeff(s.wallet)) return 'Only Jeff’s wallet can mint from this page.';
+  if (s.paused) return 'The project is paused.';
+  if (s.due <= 0) return 'Nothing is due.';
+  if (s.waiting) return 'A transaction from this wallet is waiting to be confirmed.';
+  return '';
+}
+
+function render(s) {
+  let status = '', detail = '';
+  if (!s.hasWallet) status = 'No wallet found in this browser.';
+  else if (!s.chainOk) status = 'The wallet is not on Ethereum mainnet.';
+  else if (s.config) status = s.config;
+  else if (s.day < 0) status = 'The series has not started. The first form is due ' + dateOf(0) + '.';
+  else {
+    if (s.due <= 0) status = s.count > CONFIG.lastDay ? 'All ' + (CONFIG.lastDay + 1) + ' forms are minted.' : 'Today’s form is minted.';
+    else status = 'Today’s form is not minted.' + (s.due > 1 ? ' ' + s.due + ' behind.' : '');
+    const day = Math.min(s.day, CONFIG.lastDay);
+    detail = 'Today is ' + dateOf(day) + ', day ' + (day + 1) + ' of ' + (CONFIG.lastDay + 1) + '. ' + s.count + (s.count === 1 ? ' form' : ' forms') + ' minted so far.';
+    if (s.due < 0) detail += ' That is ' + (-s.due) + ' ahead of the calendar, so nothing is due until the calendar catches up.';
+  }
+  $('status').textContent = status;
+  $('detail').textContent = detail;
+  $('wallet').textContent = !s.hasWallet ? '' : !s.wallet ? 'No wallet connected.'
+    : 'Connected wallet: ' + short(s.wallet) + (isJeff(s.wallet) ? ', Jeff’s wallet.' : '. This is not Jeff’s wallet.');
+  $('connect').hidden = !(s.hasWallet && !s.wallet);
+  $('mint').disabled = busy || !canMint(s);
+  $('why').textContent = canMint(s) ? '' : 'The button is off. ' + whyNot(s);
+}
+
+async function refresh() {
+  try { render(await read()); }
+  catch (e) { $('status').textContent = 'Could not read the chain.'; $('detail').textContent = String(e && e.message || e).slice(0, 160); $('mint').disabled = true; }
+}
+
+async function press() {
+  if (busy) { $('mint').disabled = true; return; } // a second press while one is in flight sends nothing
+  busy = true; $('mint').disabled = true; $('result').textContent = '';
+  try {
+    const s = await read(); render(s);   // read the chain again right before sending
+    if (!canMint(s)) { $('result').textContent = 'Nothing was sent. ' + whyNot(s); return; }
+    const tx = { from: s.wallet, to: CONFIG.gate || CONFIG.minter, data: CONFIG.gate ? SEL_GATE : buyData(), value: '0x0', gas: '0x' + CONFIG.gasLimit.toString(16) };
+    let hash;
+    try { hash = await ask('eth_sendTransaction', [tx]); }
+    catch (e) { $('result').textContent = 'The wallet did not send it. Nothing was minted.'; return; }
+    $('result').textContent = 'Sent. Waiting for it to be confirmed.';
+    let receipt = null, moved = 0;
+    while (!receipt) {
+      await sleep(CONFIG.pollMs);
+      try {
+        receipt = await ask('eth_getTransactionReceipt', [hash]);
+        // the wallet sped it up or cancelled it: its number was used by another transaction and this one will never confirm
+        if (!receipt && Number(BigInt(await ask('eth_getTransactionCount', [s.wallet, 'latest']))) > s.nonce && ++moved >= 3) break;
+      } catch (e) { /* a failed read; try again */ }
+    }
+    $('result').textContent = !receipt ? 'The wallet replaced that transaction. The line above shows what the chain says now.'
+      : Number(BigInt(receipt.status)) === 1 ? 'Minted one form to Jeff’s wallet.'
+      : 'The transaction was confirmed but failed. It minted nothing.';
+  } catch (e) {
+    $('result').textContent = 'Could not read the chain. Nothing was sent.';
+  } finally {
+    busy = false; await refresh();       // say where things stand again
+  }
+}
+
+$('mint').addEventListener('click', press);
+$('connect').addEventListener('click', async () => { try { await ask('eth_requestAccounts'); } catch (e) {} refresh(); });
+if (window.ethereum && window.ethereum.on) {
+  const changed = () => { if (!busy) { $('result').textContent = ''; refresh(); } }; // the wallet or its network changed: read again
+  window.ethereum.on('accountsChanged', changed);
+  window.ethereum.on('chainChanged', changed);
+}
+setInterval(() => { if (!busy) refresh(); }, 30000); // a timer may mint, or the day may turn over, while the page is open
+refresh();
+</script>
+</body>
+</html>
