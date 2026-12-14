@@ -57,6 +57,7 @@ const CONFIG = Object.assign({
 const SEL_STATE = '0x0ea5613f'; // core.projectStateData(uint256 projectId): word 0 = forms minted, word 3 = paused
 const SEL_BUY   = '0x1467b1f7'; // minter.purchaseTo(address to, uint256 projectId, address coreContract, bytes32[] proof)
 const SEL_GATE  = '0x1249c58b'; // gate.mint()
+const SEL_SCRIPT = '0xeb9cd5d4'; // core.projectScriptDetails(uint256 projectId): word 2 = how many script parts the project carries
 
 const $ = (id) => document.getElementById(id);
 const lc = (a) => String(a).toLowerCase();
@@ -104,10 +105,12 @@ async function read() {
     const [rec, proj] = await Promise.all([ask('eth_call', [{ to: CONFIG.gate, data: '0x66d003ac' }, 'latest']), ask('eth_call', [{ to: CONFIG.gate, data: '0x3fafa127' }, 'latest'])]);
     if (rec.length < 66 || lc('0x' + rec.slice(26, 66)) !== lc(CONFIG.recipient) || Number(BigInt(proj)) !== CONFIG.projectId) { s.config = 'The forwarding contract in the setup file is not the right one. Text Morgan.'; return s; }
   }
-  const [block, state] = await Promise.all([
+  const [block, state, script] = await Promise.all([
     ask('eth_getBlockByNumber', ['latest', false]),
     ask('eth_call', [{ to: CONFIG.core, data: SEL_STATE + word(CONFIG.projectId) }, 'latest']),
+    ask('eth_call', [{ to: CONFIG.core, data: SEL_SCRIPT + word(CONFIG.projectId) }, 'latest']),
   ]);
+  s.scripts = Number(BigInt('0x' + script.slice(130, 194)));  // 0 until the script is on the project: no mint without it
   s.count = Number(BigInt('0x' + state.slice(2, 66)));
   s.paused = BigInt('0x' + state.slice(194, 258)) !== 0n;
   s.day = Math.floor((Number(BigInt(block.timestamp)) - CONFIG.start) / CONFIG.daySeconds);
@@ -119,7 +122,7 @@ async function read() {
   return s;
 }
 
-const canMint = (s) => s.hasWallet && isJeff(s.wallet) && s.chainOk && !s.config && !s.paused && s.due > 0 && !s.waiting;
+const canMint = (s) => s.hasWallet && isJeff(s.wallet) && s.chainOk && !s.config && !s.paused && s.scripts > 0 && s.due > 0 && !s.waiting;
 
 function whyNot(s) {
   if (!s.hasWallet) return 'This browser has no wallet.';
@@ -128,6 +131,7 @@ function whyNot(s) {
   if (!s.wallet) return 'No wallet is connected.';
   if (!isJeff(s.wallet)) return 'Only Jeff’s wallet can mint from this page.';
   if (s.paused) return 'The project is paused.';
+  if (!(s.scripts > 0)) return 'The project has no script yet.';
   if (s.due <= 0) return 'Nothing is due.';
   if (s.waiting) return 'A transaction from this wallet is waiting to be confirmed.';
   return '';
