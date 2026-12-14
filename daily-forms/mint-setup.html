@@ -87,7 +87,7 @@ const STEPS = [
 ];
 const SEL = {
   nextProjectId: '0xe935b7b1', state: '0x0ea5613f', artist: '0xa47d29cb', details: '0x8dd91a56', minterFor: '0x5845de1f', price: '0xd9eb16db',
-  maxPerAddress: '0x8b4eb61d', hashAddress: '0x3aa5fe59', round: '0xfeaf968c',
+  maxPerAddress: '0x8b4eb61d', hashAddress: '0x3aa5fe59', round: '0xfeaf968c', scriptDetails: '0xeb9cd5d4', scriptByIndex: '0x8c3c9cdd',
   addProject: '0xcc90e725', toggleActive: '0xd03c390c', setMax: '0x0132c697', setMinter: '0x41946f0f', setPrice: '0x7e947f24', setRoot: '0xb466dded', setPerAddress: '0xef2c8cc7', togglePaused: '0xa11ec70a',
   gRecipient: '0x66d003ac', gCore: '0xf2f4eb26', gMinter: '0x07546172', gProject: '0x3fafa127', gStart: '0xbe9a6555', gCallers: '0xaa03fa3d',
 };
@@ -155,11 +155,27 @@ async function readConfig() {
   return { hosted: c.hosted, mac: c.mac, gate: c.gate || null, project: c.project, start: c.start, unpauseFrom: Math.floor(t / 1000) };
 }
 
+// One string returned by a call, as hex bytes (no 0x): the offset word, the length word, then the bytes.
+function abiBytes(hex) { const off = Number(at(hex, 0)) / 32, len = Number(at(hex, off)); return hex.slice(2 + 64 * (off + 1), 2 + 64 * (off + 1) + len * 2); }
+// The script on project 7 (all its parts, joined) against DailyForms_v2.js beside this page in the studio repo, byte for byte.
+// A line of text only: it never holds a button, since the file may still change up to the lock.
+async function compareScript(pid, n) {
+  try {
+    const parts = await Promise.all(Array.from({ length: n }, (_, i) => call(P.core, SEL.scriptByIndex + pid + word(i))));
+    const r = await fetch('DailyForms_v2.js?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return 'unread';
+    const file = Array.from(new Uint8Array(await r.arrayBuffer()), (b) => b.toString(16).padStart(2, '0')).join(''), chain = parts.map(abiBytes).join('');
+    if (chain === file) return 'same';
+    const text = (h) => new TextDecoder().decode(new Uint8Array((h.match(/../g) || []).map((x) => parseInt(x, 16)))).replace(/\s+$/, '');
+    return text(chain) === text(file) ? 'end' : 'differs';    // 'end': the same except blank space at the very end (an upload tool may trim it)
+  } catch (e) { return 'unread'; }
+}
+
 let busy = false, last = null;
 
 // Everything the page knows comes from here: the config file, the wallet, its network, and the chain read through it.
 async function read() {
-  const s = { hasWallet: !!window.ethereum, wallet: null, chainOk: false, done: Array(8).fill(false), funded: {}, stop: '' };
+  const s = { hasWallet: !!window.ethereum, wallet: null, chainOk: false, done: Array(8).fill(false), funded: {}, stop: '', scripts: 0, scriptMatch: '' };
   if (!s.hasWallet) return s;
   s.cfg = await readConfig();
   s.wallet = (await ask('eth_accounts'))[0] || null;
@@ -184,8 +200,9 @@ async function read() {
     else s.stop = 'Project ' + cfg.project + ' on the studio contract is not Daily Forms. Press nothing and text Morgan.';
   } else if (s.next < cfg.project) s.stop = 'The studio contract’s next project number is ' + s.next + ' and this setup expects ' + cfg.project + '. Press nothing and text Morgan.';
   if (s.done[0]) {
-    const [st, mf, pr, per, root] = await Promise.all([call(P.core, SEL.state + pid), tryCall(P.filter, SEL.minterFor + pid + word(P.core)),
-      call(P.minter, SEL.price + pid + word(P.core)), call(P.minter, SEL.maxPerAddress + pid + word(P.core)), ask('eth_getStorageAt', [P.minter, rootSlot(cfg.project), 'latest'])]);
+    const [st, mf, pr, per, root, sd] = await Promise.all([call(P.core, SEL.state + pid), tryCall(P.filter, SEL.minterFor + pid + word(P.core)),
+      call(P.minter, SEL.price + pid + word(P.core)), call(P.minter, SEL.maxPerAddress + pid + word(P.core)), ask('eth_getStorageAt', [P.minter, rootSlot(cfg.project), 'latest']),
+      call(P.core, SEL.scriptDetails + pid)]);
     s.count = Number(at(st, 0));
     s.done[1] = at(st, 2) !== 0n;                                        // active
     s.done[2] = Number(at(st, 1)) === P.size;                            // the series is 365
@@ -195,6 +212,8 @@ async function read() {
     s.done[5] = !!cfg.gate && s.root === leafOf(cfg.gate);               // the allowlist is the forwarding contract alone
     s.done[6] = at(per, 0) === 0n;                                       // 0 = no per-address limit (it reads 1 until set)
     s.done[7] = at(st, 3) === 0n;                                        // not paused
+    s.scripts = Number(at(sd, 2));                                       // how many script parts project 7 carries (0 until he uploads it)
+    if (s.scripts > 0) s.scriptMatch = await compareScript(pid, s.scripts);
   }
   // the forwarding contract, before call 6 may turn on: it must be the one this setup is for
   s.gate = { set: !!cfg.gate, ok: false, why: '' };
@@ -241,6 +260,7 @@ function stepBlock(s, i) {
   if (s.doneCount !== i) return 'Waits for number ' + (s.doneCount + 1) + '.';
   if (i === 5 && !s.gate.set) return 'Waiting on Morgan, a few minutes. The forwarding contract goes up once both timer wallets are funded; this turns on by itself.';
   if (i === 5 && !s.gate.ok) return 'Stopped: the forwarding contract in the config file is not the right one (' + s.gate.why + '). Press nothing and text Morgan.';
+  if (i === 7 && !s.scripts) return 'Waiting for the script on project ' + s.cfg.project + '.' + (s.unlocked ? '' : ' Then it opens on ' + lockDay(s.cfg.unpauseFrom) + '.');
   if (i === 7 && !s.unlocked) return 'Locked until the script is locked on ' + lockDay(s.cfg.unpauseFrom) + '. It opens by itself that day.';
   return '';
 }
@@ -269,6 +289,7 @@ function stepData(s, i) {
 function build() { // the rows, once
   $('funds').innerHTML = FUNDS.map((f) => `<div class="row" id="fund-${f.key}"><p class="what"></p><p class="small"></p><button disabled></button><p class="state"></p></div>`).join('');
   $('steps').innerHTML = STEPS.map((st, i) => `<div class="row" id="step-${i + 1}"><p class="what">${i + 1}. ${st.what}</p><p class="small">${st.call}</p><button disabled>Confirm number ${i + 1}</button><p class="state"></p></div>`).join('');
+  $('step-8').insertAdjacentHTML('beforeend', '<p class="state" id="script-line"></p>');
   FUNDS.forEach((f) => $('fund-' + f.key).querySelector('button').addEventListener('click', () => press({ fund: f })));
   STEPS.forEach((st, i) => $('step-' + (i + 1)).querySelector('button').addEventListener('click', () => press({ step: i })));
 }
@@ -303,6 +324,10 @@ function render(s) {
     const b = row.querySelector('button'); b.textContent = s.done[i] ? 'Done' : 'Confirm number ' + (i + 1); b.disabled = !on;
     row.querySelector('.state').textContent = !s.chainOk ? '' : stepBlock(s, i);
   });
+  const sn = s.cfg ? s.cfg.project : '';
+  $('script-line').textContent = !s.chainOk || !s.scripts ? '' : s.scriptMatch === 'same' ? 'The script on project ' + sn + ' is the same, byte for byte, as DailyForms_v2.js in the studio repo.'
+    : s.scriptMatch === 'end' ? 'The script on project ' + sn + ' is the same as DailyForms_v2.js in the studio repo, apart from blank space at the very end.'
+    : s.scriptMatch === 'differs' ? 'The script on project ' + sn + ' differs from DailyForms_v2.js in the studio repo. That does not hold this button.' : 'Could not compare the script on project ' + sn + ' with DailyForms_v2.js.';
 }
 
 async function refresh() {
