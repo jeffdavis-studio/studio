@@ -4,7 +4,7 @@ for (let i = 0; i < 64; i++) {
   tokenData.hash = tokenData.hash + (Math.floor(Math.random() * 16)).toString(16);
 }
 
-let R, w, h, sd, t, st, topic, sub, s, shape, comp, ci, cReversed, c1, c2, config;
+let R, w, h, sd, t, st, topic, sub, shape, comp, ci, cReversed, c1, c2, config;
 // Set by setup(), consumed by draw(): what a given method is required to achieve, the methods
 // allowed to attempt it, and how to build a config for any one of them.
 let reqsFor, candidates, configFor;
@@ -394,8 +394,8 @@ let methods = {
   //       all-inset.
   //   rangeMode: how the per-axis edge states are picked. "uniform" → one shared state is
   //     rolled once and applied to both tbEdge and lrEdge (symmetric framing); "independent"
-  //     → each axis resolves from its own knob (asymmetric per-axis framing). Mirrors
-  //     shapeGrid/largeShape. Multi-group constraints (below) still apply after resolution
+  //     → each axis resolves from its own knob (asymmetric per-axis framing).
+  //     Multi-group constraints (below) still apply after resolution
   //     and may force one axis to inset under either mode.
   //   Edge framing is tied per-axis: top+bottom share state (tbEdge), left+right share (lrEdge):
   //     inset:    positive margin on that axis (lines stop short of canvas edges).
@@ -1675,8 +1675,8 @@ let methods = {
       let vAxis = solveAxis(sd, propH, topEdge, bottomEdge, hmInset, hmInset, spV);
       let totalW = hAxis.total, totalH = vAxis.total;
       let cellW = hAxis.cells, cellH = vAxis.cells;
-      let marginLeft = hAxis.marginStart, marginRight = hAxis.marginEnd;
-      let marginTop = vAxis.marginStart, marginBottom = vAxis.marginEnd;
+      let marginLeft = hAxis.marginStart;
+      let marginTop = vAxis.marginStart;
 
       let shapeW = totalW / cols;
       let shapeH = totalH / rows;
@@ -2059,7 +2059,6 @@ let methods = {
       emphasis: "random",
       stripeChoices: [3, 4, 5, 6, 8, 10, 12]
     },
-    // Knob overrides intentionally blank for now — see largeShape's subtopics comment for why.
     // Hierarchy is the gradient here for the same reason it is in shapeGrid: it ranks every band
     // by its position in the run, which is an order rather than a set of equals.
     subtopics: {
@@ -4101,9 +4100,6 @@ function distribute(n) {
   return arr.map(u => u / units);
 }
 
-// Draw a shape primitive inside a bounding box. For circles, the diameter is min(w, h).
-// Used by engines that lay shapes out in cells; engines with bespoke geometry (corner-anchored
-// circles, downward triangles, etc.) handle their own drawing.
 // Draw one primitive inside the box [x, y, w, h]. Square and Triangle span the box; Circle
 // inscribes a min(w,h) circle and centers it, staying circular in a box that isn't square.
 //
@@ -4335,7 +4331,8 @@ function shapeBox(shape, x, y, w, h) {
 // and stripe share pickStrokeWeights' identical thick/heavy/medium(+thin/fine) list;
 // shapeProgression picks from medium/thin/fine/hairline directly, filtered by its own
 // gap constraint; largeShape doesn't pick at all and always uses fine — a canvas-scale
-// form reads cleanly at that one weight only (see largeShape's own stroke comment).
+// form reads cleanly at that one weight only (see largeShape's own stroke comment); duo
+// picks from medium/thin/fine through pickStrokeWidth against its smaller form.
 // The catalog is the union of all current per-engine values; named entries can be
 // added later without touching engine code.
 const STROKE_WEIGHTS = {
@@ -4418,12 +4415,6 @@ function solveAxis(span, props, stateStart, stateEnd, marginStart, marginEnd, sp
 // once per draw and index into the returned palette by their iteration unit (element,
 // cell, line index, etc).
 //   single   — every entry is c1 (monochrome).
-//   binary   — each entry is an independent random pick of c1 or c2. Strict alternation
-//              (c1, c2, c1, c2…) is a special case that occasionally falls out by chance.
-//              Background = c2, so all-c2 palettes would draw nothing visible — we force
-//              at least one c1 entry to guarantee the palette has visible potential.
-//              (Per-engine logic further ensures the visible drawn entities — cells
-//              actually rendered, lines actually drawn — contain at least one c1.)
 //   gradient — smooth lerp from c1 to c2 across n entries (with a random 50% reversal
 //              so the gradient direction varies across draws). Pass reserveC1 to shift the
 //              whole run clear of c1, leaving that color free for a focus outlier.
@@ -4432,11 +4423,6 @@ function buildColorPalette(scheme, n, reserveC1) {
   if (n <= 0) return palette;
   if (scheme === "single") {
     for (let i = 0; i < n; i++) palette.push(c1);
-  } else if (scheme === "binary") {
-    for (let i = 0; i < n; i++) palette.push(R.random_bool(0.5) ? c1 : c2);
-    if (!palette.some(col => col === c1)) {
-      palette[R.random_int(0, n - 1)] = c1;
-    }
   } else {
     // gradient: spans from c1 to one gradient-step short of c2, never reaching c2 itself.
     // c2 is the canvas background, so a palette entry of exactly c2 renders as a "missing"
@@ -4575,142 +4561,8 @@ let testSubtopic = null;  // subtopic name, or null for every wired subtopic
 // reports why it could not and draws nothing. So a case is a review of one family, not a sample
 // that happens to include it — no refresh is spent on a composition that quietly left the feature
 // out. See deriveRequirements.
-// let testCases = null;
-
-// Saved scopes — swap one of these back in when the current work is done.
-//
-// shapeProgression's gradient on its own, the treatment just wired to Hierarchy. Only useful for
-// reading it apart from the subtopic that now carries it — through testSubtopic above it shares the
-// roll with grid's hierarchy emphasis and shapeGrid's and stripe's gradients. Pinning the gradient
-// also settles the outline: an outlined progression is c1 only, so every draw here is filled.
-// let testCases = [
-//   { methods: ["shapeProgression"], config: { colorScheme: "gradient" } }
-// ];
-//
-// Grid's hierarchy on its own. Only useful for reading the emphasis apart from the subtopic that
-// carries it: grid is the one method with an emphasis by this name, and the Hierarchy subtopic also
-// answers through shapeGrid's and stripe's gradients, which this never shows. For the subject as
-// the pipeline composes it, use testSubtopic above.
-// let testCases = [
-//   { methods: ["grid"], config: { emphasis: "hierarchy" } }
-// ];
-//
-// largeShape at full random, now that the inset margin runs the lattice's whole 1-to-7 span.
-// let testCases = [
-//   { methods: ["largeShape"], config: {} }
-// ];
-//
-// largeShape's inset fit at the wide end of the margin range, where the form is a small object in
-// a large field rather than a canvas-scale one: 6 leaves it a quarter of the canvas, 7 an eighth.
-// Matches what Isolation asks of the method, and reads it without the near-full-bleed draws the
-// edge fits and narrow margins otherwise mix in.
-// let testCases = [
-//   { methods: ["largeShape"], config: { fit: "inset", insetMinU: 6, insetMaxU: 7 } }
-// ];
-//
-// shapeProgression held to an inset range, so the outer ring always terminates inside the canvas
-// rather than at or past its edges. Alignment stays open, which is what decides how many edges the
-// inset actually governs — all four under center, two under corner, three under edge.
-// let testCases = [
-//   { methods: ["shapeProgression"], config: { range: "inset" } }
-// ];
-//
-// Stripe's isolation. Slot count and division both left to roll, so refreshing shows it from a
-// coarse field of four to the finest the run allows; fires in every channel the method has,
-// filled and outlined alike.
-// let testCases = [
-//   { methods: ["stripe"], config: { emphasis: "isolation" } }
-// ];
-//
-// stripe at full random.
-// let testCases = [
-//   { methods: ["stripe"], config: {} }
-// ];
-//
-// shapeGrid's isolation. Everything it does not force is left to roll, which for this one is
-// everything else.
-// let testCases = [
-//   { methods: ["shapeGrid"], config: { emphasis: "isolation" } }
-// ];
-//
-// shapeGrid at full random.
-// let testCases = [
-//   { methods: ["shapeGrid"], config: {} }
-// ];
-//
-// grid at full random.
-// let testCases = [
-//   { methods: ["grid"], config: {} }
-// ];
-//
-// shapeGrid's concentration. Span and sparseness both left to roll, so refreshing shows the whole
-// range of density contrast; pin concSparse to read one of them.
-// let testCases = [
-//   { methods: ["shapeGrid"], config: { emphasis: "concentration" } }
-// ];
-//
-// shapeGrid read as a concentration through coverage instead: the cluster coverage on its own,
-// with no emphasis, so every refresh shows the blob's own shape rather than the blob with
-// something singled out of it. One flat color, so the only thing varying across the field is
-// which cells are in it — a gradient tints by position in the grid, which describes the lattice
-// the cells were placed on rather than the shape they ended up making. And 3 cells on both axes
-// at the least, so the blob always has a field to be compact inside of.
-// These four are a candidate definition for the Concentration subtopic rather than anything the
-// method should hardwire, so they live here until that subtopic is wired up.
-// let testCases = [
-//   {
-//     methods: ["shapeGrid"],
-//     config: { coverage: "cluster", emphasis: "none", colorScheme: "single", minAxis: 3 }
-//   }
-// ];
-//
-// Stripe's concentration. Fires in every channel the method has, filled and outlined both, since
-// unlike scale it only changes where the divisions fall.
-// let testCases = [
-//   { methods: ["stripe"], config: { emphasis: "concentration" } }
-// ];
-//
-// stripe at full random, for reading the newer emphases against the field they share.
-// let testCases = [
-//   { methods: ["stripe"], config: {} }
-// ];
-//
-// Stripe's scale. Filled and inset always, so this is also the scope for reading how much of the
-// method's range it takes off the table when it fires.
-// let testCases = [
-//   { methods: ["stripe"], config: { emphasis: "scale" } }
-// ];
-//
-// shapeGrid's scale outlier, the treatment just finished. Span left random, so refreshing shows
-// both block sizes; pin scaleSpan to review one of them on its own.
-// let testCases = [
-//   { methods: ["shapeGrid"], config: { emphasis: "scale" } }
-// ];
-//
-// largeShape at full random, the method just finished. Worth re-running after any change to
-// LARGE_SHAPE_MIN_WIDTH or the cross-axis floors, since those decide the whole family of forms.
-// let testCases = [
-//   { methods: ["largeShape"], config: {} }
-// ];
-//
-// Stripe's anomaly. Worth re-running after any change to the count pool or the palette, since both
-// feed the run the anomaly is cut from.
-// let testCases = [
-//   { methods: ["stripe"], config: { emphasis: "anomaly" } }
-// ];
-//
-// The broad review: emphasis across the three methods that implement it, plus gradient in the two
-// that have it. Both of those methods force colorScheme to single when outlined, so outlined rolls
-// simply fail the gradient demand and get re-rolled — no need to pin outline off by hand.
-// let testCases = [
-//   { methods: ["grid", "shapeGrid", "stripe"], config: { emphasis: "any" } },
-//   { methods: ["shapeGrid", "stripe"], config: { colorScheme: "gradient" } }
-// ];
-
-// duo at full random, the method just added.
-let testCases = [
-  { methods: ["duo"], config: {} }
-];
+// Example, duo alone: let testCases = [{ methods: ["duo"], config: {} }];
+let testCases = null;
 
 function setup() {
   w = window.innerWidth;
@@ -4781,13 +4633,10 @@ function setup() {
       ? R.random_choice(wired)
       : [R.random_int(0, topics.length - 1), 1, shapes];
     t = pick[0];
-    // t = 0; // topic override
     topic = topics[t][0];
     st = pick[1];
-    // st = 1; // subtopic override
     sub = topics[t][st];
     shape = R.random_choice(pick[2]);
-    s = shapes.indexOf(shape);
 
     // A subtopic's overrides are what it demands of the composition; a method's own defaults are
     // just how it behaves when nothing was asked, so they never constrain anything.
@@ -4821,30 +4670,6 @@ function setup() {
   cReversed = R.random_bool(0.5);
   c1 = color(colors[ci][cReversed ? 1 : 0]);
   c2 = color(colors[ci][cReversed ? 0 : 1]);
-
-  // --- Color selection (procedural, disabled): random HSB with perceptual lightness rejection ---
-  // Kept for reference / easy revert — uncomment this block and comment out the preset
-  // selection above to switch back. Depends on cmykGamut() below (also disabled).
-  // let lMin = 10;
-  // colorMode(HSB, 360, 100, 100);
-  // let ldif, colors_hsb;
-  // do {
-  //   colors_hsb = [];
-  //   for (let i = 0; i < 2; i++) {
-  //     let hu = R.random_bool(0.5) ? R.random_num(180, 420) % 360 : R.random_num(0, 360);
-  //     let gamut = cmykGamut(hu);
-  //     let maxSat = gamut[0], maxBr = gamut[1];
-  //     let sa = R.random_bool(0.75) ? R.random_num(50, maxSat) : R.random_num(10, maxSat);
-  //     let br = R.random_bool(0.75) ? R.random_num(65, maxBr) : R.random_num(25, maxBr);
-  //     colors_hsb.push({ h: hu, s: sa, b: br });
-  //   }
-  //   c1 = color(colors_hsb[0].h, colors_hsb[0].s, colors_hsb[0].b);
-  //   c2 = color(colors_hsb[1].h, colors_hsb[1].s, colors_hsb[1].b);
-  //   colorMode(RGB);
-  //   ldif = Math.abs(rgbToLab(c1)[0] - rgbToLab(c2)[0]);
-  //   colorMode(HSB, 360, 100, 100);
-  // } while (ldif < lMin);
-  // colorMode(RGB);
 
   background(255);
   noStroke();
@@ -5019,26 +4844,6 @@ function labToRgb(a) {
   b = b * 255;
   return color(Math.round(r), Math.round(g), Math.round(b));
 }
-
-// Disabled along with the procedural color block in setup() — its only caller. Kept for
-// easy revert: keeps saturation/brightness in-gamut for CMYK-ish printable colors across hue.
-// function cmykGamut(hue) {
-//   let stops = [
-//     [0, 95, 90], [30, 95, 95], [60, 90, 98], [90, 75, 92],
-//     [120, 65, 82], [160, 70, 82], [200, 88, 78], [250, 80, 72],
-//     [280, 90, 82], [330, 95, 88], [360, 95, 90]
-//   ];
-//   for (let i = 0; i < stops.length - 1; i++) {
-//     if (hue <= stops[i + 1][0]) {
-//       let t = (hue - stops[i][0]) / (stops[i + 1][0] - stops[i][0]);
-//       return [
-//         stops[i][1] + t * (stops[i + 1][1] - stops[i][1]),
-//         stops[i][2] + t * (stops[i + 1][2] - stops[i][2])
-//       ];
-//     }
-//   }
-//   return [stops[0][1], stops[0][2]];
-// }
 
 function betterLerp(col1, col2, t) {
   let arr1 = rgbToLab(col1);
