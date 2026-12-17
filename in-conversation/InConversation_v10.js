@@ -180,15 +180,14 @@ let methods = {
       }
       // one weight for the whole progression, capped so two outlines one unit apart never nearly merge
       let swnames = ["medium", "thin", "fine", "hairline"];
+      let maxgap = sd * shrink / units;
       let sw = 0;
       let swname = null;
       if (outline) {
-        sw = pickStrokeWidth(sd, swnames, sd * shrink / units);
-        swname = "custom";
-        for (let i = swnames.length - 1; i >= 0; i--) {
-          if (strokeWidth(sd, swnames[i]) === sw) {
-            swname = swnames[i];
-          }
+        swname = pickStrokeName(sd, swnames, maxgap);
+        sw = maxgap / interclear;
+        if (swname !== "custom") {
+          sw = strokeWidth(sd, swname);
         }
       }
       return {
@@ -287,7 +286,7 @@ let methods = {
   // GRID: a lattice of lines in outer groups and inner cells. Every stroke is c1.
   //   layout: single (one group), linear (groups along one axis), stacked (groups on both axes, always inset)
   //   rangeMode: uniform (both axes share one edge state) or independent
-  //   tbEdge, lrEdge: inset or touching, per axis; touching skips the outermost lines (hatched)
+  //   rangeTB, rangeLR: inset or touching, per axis; touching skips the outermost lines (hatched)
   //   spacing: even or variable cell sizes
   //   coverage: all, or scattered (each inner line has a 50% chance of removal)
   //   emphasis: none, anomaly (one line segment removed), focus (one filled cell), hierarchy (3-8 filled cells, each its own tone)
@@ -296,8 +295,8 @@ let methods = {
     defaults: {
       layout: "random",
       rangeMode: "random",
-      tbEdge: "random",
-      lrEdge: "random",
+      rangeTB: "random",
+      rangeLR: "random",
       spacing: "random",
       coverage: "random",
       emphasis: "random"
@@ -317,13 +316,13 @@ let methods = {
         emphasis = "none";
       }
       let rmode = resolveChoice(config.rangeMode, ["uniform", "independent"]);
-      let tbedge, lredge;
+      let rangetb, rangelr;
       if (rmode === "uniform") {
-        tbedge = R.random_choice(["inset", "touching"]);
-        lredge = tbedge;
+        rangetb = R.random_choice(["inset", "touching"]);
+        rangelr = rangetb;
       } else {
-        tbedge = resolveChoice(config.tbEdge, ["inset", "touching"]);
-        lredge = resolveChoice(config.lrEdge, ["inset", "touching"]);
+        rangetb = resolveChoice(config.rangeTB, ["inset", "touching"]);
+        rangelr = resolveChoice(config.rangeLR, ["inset", "touching"]);
       }
 
       // gc, gr = groups across and down; ic, ir = cells across and down inside a group
@@ -364,19 +363,19 @@ let methods = {
 
       // touching needs a single group on that axis and at least 3 cells
       if (gc > 1) {
-        lredge = "inset";
+        rangelr = "inset";
       }
       if (gr > 1) {
-        tbedge = "inset";
+        rangetb = "inset";
       }
-      if (tbedge === "touching" && ir < 3) {
-        tbedge = "inset";
+      if (rangetb === "touching" && ir < 3) {
+        rangetb = "inset";
       }
-      if (lredge === "touching" && ic < 3) {
-        lredge = "inset";
+      if (rangelr === "touching" && ic < 3) {
+        rangelr = "inset";
       }
-      let tbhatched = tbedge === "touching";
-      let lrhatched = lredge === "touching";
+      let tbhatched = rangetb === "touching";
+      let lrhatched = rangelr === "touching";
 
       // vm = left and right margin, hm = top and bottom margin
       let margins = [sd / 16, sd / 8];
@@ -586,11 +585,11 @@ let methods = {
 
       return {
         manifest: {
-          layout: layout, rangeMode: rmode, tbEdge: tbedge, lrEdge: lredge,
+          layout: layout, rangeMode: rmode, rangeTB: rangetb, rangeLR: rangelr,
           spacing: spacing, coverage: coverage, emphasis: emphasis
         },
         state: {
-          layout: layout, rmode: rmode, tbedge: tbedge, lredge: lredge, spacing: spacing,
+          layout: layout, rmode: rmode, rangetb: rangetb, rangelr: rangelr, spacing: spacing,
           coverage: coverage, emphasis: emphasis, swname: swname, sw: sw,
           gc: gc, gr: gr, ic: ic, ir: ir, vm: vm, hm: hm, gw: gw, gh: gh, cm: cm, rm: rm,
           offx: offx, offy: offy, lrhatched: lrhatched, tbhatched: tbhatched,
@@ -631,7 +630,7 @@ let methods = {
       print("Layout:", p.layout);
       print("Grid Size:", gc + "×" + gr, "(outer), " + ic + "×" + ir, "(inner)");
       print("Range Mode:", p.rmode);
-      print("Edges: TB=" + p.tbedge + tbnote, "LR=" + p.lredge + lrnote);
+      print("Edges: TB=" + p.rangetb + tbnote, "LR=" + p.rangelr + lrnote);
       print("Stroke:", p.swname);
       print("Spacing:", p.spacing);
       print("Coverage:", p.coverage);
@@ -1236,8 +1235,13 @@ let methods = {
         maxgap = min(cgaph, cgapv);
       }
       let sw = 0;
+      let swname = null;
       if (outline) {
-        sw = pickStrokeWidth(unit, swnames, maxgap);
+        swname = pickStrokeName(unit, swnames, maxgap);
+        sw = maxgap / interclear;
+        if (swname !== "custom") {
+          sw = strokeWidth(unit, swname);
+        }
       }
 
       // the gradient is fitted to the columns or rows that render; under focus it stays clear of c1
@@ -1307,8 +1311,7 @@ let methods = {
           cgaph: cgaph,
           cgapv: cgapv,
           sw: sw,
-          swnames: swnames,
-          unit: unit,
+          swname: swname,
           bycol: bycol,
           palette: palette,
           slot: slot,
@@ -1344,13 +1347,7 @@ let methods = {
       print("Grid Size:", cols + "×" + rows);
       let strokenote = "";
       if (outline && sw > 0) {
-        let swname = sw.toFixed(1);
-        for (let k = p.swnames.length - 1; k >= 0; k--) {
-          if (abs(strokeWidth(p.unit, p.swnames[k]) - sw) < 0.01) {
-            swname = p.swnames[k];
-          }
-        }
-        strokenote = "| Stroke: " + swname;
+        strokenote = "| Stroke: " + p.swname;
       }
       print("Outline:", outline ? "Yes" : "No", strokenote);
       print("Aspect:", p.aspect);
@@ -1938,27 +1935,27 @@ let methods = {
     }
   },
 
-  // LARGE SHAPE: one canvas-scale form built on a lattice of lsunits per side, then fit to the canvas
+  // LARGE SHAPE: one canvas-scale form built on a lattice of lsunits per side, then placed on the canvas
   //   A tilted form is built from tilted lattice points, never rotated, so every vertex stays on the lattice.
   //   The ink, not the path, lands on the lattice line, so nothing is cropped at the canvas edge.
   //   outline: filled or stroked; Line is always stroked
   //   regularity: regular (straight line, circle, true square, equilateral) or irregular (oblique line, ellipse, quad, any triangle)
-  //   fit: inscribed (every vertex on a canvas edge), partial (spans the canvas, a vertex falls short), inset (equal margin, centered)
+  //   range: inscribed (every vertex on a canvas edge), partial (spans the canvas, a vertex falls short), inset (equal margin, centered)
   //   insetMinU, insetMaxU: the inset margin per side, in lattice units
   largeShape: {
     shapes: ["Line", "Circle", "Square", "Triangle"],
     defaults: {
       outline: 0.5,
       regularity: "random",
-      fit: "random",
+      range: "random",
       insetMinU: 1,
       insetMaxU: 7
     },
     // No emphasis setting: Scale is the narrow margin, Isolation the wide one.
     // Line sits out Isolation, where it would be a short thick dash.
     subtopics: {
-      "Scale": { fit: "inset", insetMinU: 1, insetMaxU: 2 },
-      "Isolation": { fit: "inset", insetMinU: 6, insetMaxU: 7,
+      "Scale": { range: "inset", insetMinU: 1, insetMaxU: 2 },
+      "Isolation": { range: "inset", insetMinU: 6, insetMaxU: 7,
                      allowedShapes: ["Circle", "Square", "Triangle"] }
     },
     plan: function(shape, config) {
@@ -1969,38 +1966,38 @@ let methods = {
       let regularity = resolveChoice(config.regularity, ["regular", "irregular"]);
       let regular = regularity === "regular";
 
-      // A form only gets the fits it can reach. A line edge to edge would divide the canvas, so it is inset only.
+      // A form only gets the ranges it can reach. A line edge to edge would divide the canvas, so it is inset only.
       // An outlined equilateral cannot be partial: its base would run along the canvas edge.
-      let fits = ["inset"];
+      let ranges = ["inset"];
       if (shape === "Circle") {
         if (regular) {
-          fits.push("inscribed");
+          ranges.push("inscribed");
         } else {
-          fits.push("partial");
+          ranges.push("partial");
         }
       } else if (shape === "Square") {
-        fits.push("inscribed");
+        ranges.push("inscribed");
         if (!regular) {
-          fits.push("partial");
+          ranges.push("partial");
         }
       } else if (shape === "Triangle") {
-        fits.push("inscribed");
+        ranges.push("inscribed");
         if (!regular || !outline) {
-          fits.push("partial");
+          ranges.push("partial");
         }
       }
-      let fit = resolveChoice(config.fit, fits);
-      let edgefit = fit !== "inset";
+      let range = resolveChoice(config.range, ranges);
+      let edgefit = range !== "inset";
 
       // Footprint in lattice units. Spans stay even so a centered form sits on lattice lines.
       let u = sd / lsunits;
       let margin = 0;
-      if (fit === "inset") {
+      if (range === "inset") {
         margin = R.random_int(config.insetMinU, config.insetMaxU);
       }
       let span = lsunits - 2 * margin;
       let top = span;
-      if (fit === "partial") {
+      if (range === "partial") {
         top = span - 2;
       }
       let cross = 0;
@@ -2016,7 +2013,7 @@ let methods = {
         }
       } else if (shape === "Square") {
         // A quad is inscribed only on a square footprint.
-        if (regular || fit === "inscribed") {
+        if (regular || range === "inscribed") {
           cross = span;
         } else {
           cross = lsRollEven(max(4, span * 0.7), top);
@@ -2040,7 +2037,7 @@ let methods = {
       } else if (shape === "Square") {
         if (regular) {
           // One vertex p units along each footprint edge: a true square at every tilt.
-          // p = 0 on an edge fit would be the whole canvas, so it starts at 1 there.
+          // p = 0 when the form reaches the edge would be the whole canvas, so it starts at 1 there.
           let p = R.random_int(edgefit ? 1 : 0, hx);
           geom = { kind: "poly", verts: [[p - hx, -hx], [hx, p - hx], [hx - p, hx], [-hx, hx - p]] };
         } else {
@@ -2066,9 +2063,9 @@ let methods = {
         geom = { kind: "poly", verts: [[0, -hh], [hx, hh], [-hx, hh]] };
       } else {
         // Every triangle whose bounding box is the footprint: one vertex on a corner, one on each far edge.
-        // Outlined on an edge fit, a side that would lie along a flushed canvas edge reads as a border, so those are dropped.
+        // Outlined and reaching the edge, a side that would lie along a flushed canvas edge reads as a border, so those are dropped.
         // For partial, a = +-hx leaves no vertex to fall short, so those are dropped too.
-        let bandriving = (outline && edgefit) || fit === "partial";
+        let bandriving = (outline && edgefit) || range === "partial";
         let bancross = outline && edgefit;
         let tris = [];
         let best;
@@ -2076,7 +2073,7 @@ let methods = {
         for (let fx = -1; fx <= 1; fx += 2) {
           for (let fy = -1; fy <= 1; fy += 2) {
             let flushy = fy * hy;
-            if (fit === "inscribed") {
+            if (range === "inscribed") {
               flushy = -fy * hy;
             }
             for (let b = -hy; b <= hy; b++) {
@@ -2188,7 +2185,7 @@ let methods = {
       }
       let flush = "none";
       if (edgefit && cstart !== cend) {
-        if ((fit === "inscribed") === cstart) {
+        if ((range === "inscribed") === cstart) {
           flush = "start";
         } else {
           flush = "end";
@@ -2246,10 +2243,10 @@ let methods = {
 
       return {
         manifest: {
-          outline: outline, regularity: regularity, fit: fit
+          outline: outline, regularity: regularity, range: range
         },
         state: {
-          outline: outline, regularity: regularity, fit: fit,
+          outline: outline, regularity: regularity, range: range,
           edgefit: edgefit, fitted: fitted, geom: geom,
           u: u, inkw: inkw, inkh: inkh, inkx: inkx, inky: inky,
           margin: margin, contacts: contacts, onedge: onedge,
@@ -2274,8 +2271,8 @@ let methods = {
           contact = contact + " | Vertices on edge: " + p.onedge + " of " + fitted.verts.length;
         }
       }
-      print("Fit:", p.fit, contact);
-      if (p.fit === "inset") {
+      print("Range:", p.range, contact);
+      if (p.range === "inset") {
         print("Margin:", p.margin + "u/side",
           "| Ink L/R/T/B:", lsUnits(p.inkx, u), lsUnits(sd - p.inkx - p.inkw, u), lsUnits(p.inky, u), lsUnits(sd - p.inky - p.inkh, u));
       }
@@ -3543,22 +3540,19 @@ function pickStrokeWeights(baseNames, ratio) {
   return names;
 }
 
-// One width from the named weights. With maxGap, only widths that leave a stroke of clear space; else the widest that does.
-function pickStrokeWidth(unit, names, maxGap) {
-  let widths = [];
+// One named weight that leaves a stroke of clear space in maxgap, or "custom" when none does (the width is then maxgap / interclear).
+function pickStrokeName(unit, names, maxgap) {
+  let fits = [];
   for (let i = 0; i < names.length; i++) {
-    let sw = strokeWidth(unit, names[i]);
-    if (maxGap === undefined || sw <= maxGap / interclear) {
-      widths.push(sw);
+    if (strokeWidth(unit, names[i]) <= maxgap / interclear) {
+      fits.push(names[i]);
     }
   }
-  let picked;
-  if (widths.length === 0) {
-    picked = maxGap / interclear;
-  } else {
-    picked = R.random_choice(widths);
+  let name = "custom";
+  if (fits.length > 0) {
+    name = R.random_choice(fits);
   }
-  return picked;
+  return name;
 }
 
 // Cell sizes and margins along one axis. Edge states: "inset", "touching", "extended" (half a cell off the canvas).
