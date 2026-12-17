@@ -1841,6 +1841,7 @@ let methods = {
 
           let focused = isTarget && emphasis === "focus";
           let cc = cellColor(i, j);
+          let solidFill = null; // the color fill() was set to when solid, reused below to patch anomaly seams
           if (outline) {
             // Outlined focus reads through fill, not color: every cell is stroked in c1
             // (outline forces single) and the focus cell is the only solid one.
@@ -1855,15 +1856,33 @@ let methods = {
             // means muting every other cell to the c1↔c2 midpoint. Gradient needs no muting at
             // all; its fade was already shifted clear of c1 when built.
             let muted = emphasis === "focus" && colorScheme !== "gradient" && cc === c1;
-            fill(focused ? c1 : (muted ? betterLerp(c1, c2, 0.5) : cc));
+            solidFill = focused ? c1 : (muted ? betterLerp(c1, c2, 0.5) : cc);
+            fill(solidFill);
+            if (shape === "Triangle" && anomalyShape === "Square" && solidFill !== c2) {
+              // The one combination where a shared edge runs full-length: a Triangle's base
+              // spans the whole width of its cell, so wherever a solid Square substitute sits
+              // adjacent to a regular triangle, the square's top edge and the triangle's base
+              // sit exactly on the same line. Two independently-rendered fills sharing a full
+              // edge is where the anti-aliasing seam shows as a hairline gap of background, and
+              // it takes a matching stroke on BOTH sides of that line to close, not just the
+              // substitute's — this runs for every solid cell in the loop (regular triangle or
+              // substitute square alike) so whichever one lands on either side of the shared
+              // line already carries it. Every other pairing only meets its neighbors at a
+              // slanted edge or a single point, so it doesn't need the patch. A cell that has
+              // come out at the background color has no visible fill to seam against — it
+              // already reads as a gap, so it's excluded rather than stroked for nothing.
+              stroke(solidFill);
+              strokeWeight(1);
+            }
           }
 
           if (isTarget && anomalyShape) {
             // Substitute into the footprint the regular shape would have filled, not the raw
             // cell — otherwise a square standing in for a circle in a non-square cell arrives
             // larger than its neighbors, and the outlier reads as a size change on top of the
-            // form change. Outlined, sw goes along too: drawShape pulls the path in so the
-            // outer edge of the stroke lands on that same footprint (see drawShape).
+            // form change. Outlined, sw goes along too: a mitered corner reaches much further
+            // than sw/2, so a stroked triangle needs its geometry pulled in to keep its ink in
+            // the same footprint its stroked neighbors have (see drawShape).
             let box = shapeBox(shape, x, y, cw, ch);
             drawShape(anomalyShape, box[0], box[1], box[2], box[3], outline ? sw : 0);
           } else if (isTarget && emphasis === "concentration") {
@@ -3850,7 +3869,11 @@ let methods = {
             }
             triangle(v[0][0], v[0][1], v[1][0], v[1][1], v[2][0], v[2][1]);
           } else {
-            drawShape(f.shape, f.x, f.y, f.size, f.size, f.outline ? f.sw : 0);
+            // duo pulls an outlined circle or square in by half the weight, so the outer edge
+            // of the ink lands on the filled footprint.
+            let d = f.outline && f.sw > 0 ? Math.min(f.sw / 2, f.size / 2) : 0;
+            if (f.shape === "Circle") ellipse(f.x + f.size / 2, f.y + f.size / 2, f.size - 2 * d, f.size - 2 * d);
+            else if (f.shape === "Square") rect(f.x + d, f.y + d, f.size - 2 * d, f.size - 2 * d);
           }
         }
       }
@@ -4092,31 +4115,38 @@ function distribute(n) {
   return arr.map(u => u / units);
 }
 
-// Draw one primitive inside the box [x, y, w, h]. Square spans the box. Circle is the
-// inscribed circle of diameter min(w,h). Triangle is the equilateral of that same height —
-// so a triangle, a square, and a circle of one `size` are the same tall — with its centroid
-// (which is also its circumcenter) on the box center, apex up. Height = circumradius × 3/2,
-// so the circumradius is 2/3 of the box, not half: the apex sits above the box and the base
-// is wider than the box (side = 2/√3 of the height). That overflow is real; callers that
-// need the ink's box ask shapeBox. duo stands its triangles in their box instead — see
-// boxTriangleVerts.
+// Draw a shape primitive inside a bounding box. For circles, the diameter is min(w, h).
+// Used by engines that lay shapes out in cells; engines with bespoke geometry (corner-anchored
+// circles, downward triangles, etc.) handle their own drawing.
+// Draw one primitive inside the box [x, y, w, h]. Square and Triangle span the box; Circle
+// inscribes a min(w,h) circle and centers it, staying circular in a box that isn't square.
 //
 // `sw` is optional and only matters when the caller is going to stroke the result. p5 centers a
-// stroke on its path, so a path drawn on the filled outline would put its outer ink sw/2 past
-// that outline — a larger form than the filled one of the same box. Passing sw pulls the path
-// in by sw/2 (and, for a triangle, through insetConvex so the miters come with it) and lands
-// the OUTER edge of the stroke on the filled footprint. A square's right-angle miters reach
-// exactly sw/2 on each axis and a circle has none, so both stop at the box on their own;
-// a triangle's 60° corners would spike well past it without the inset. Omit sw for fills.
-function equilateralVerts(cx, cy, height) {
-  let cr = 2 * height / 3;
-  let v = [];
-  for (let i = 0; i < 3; i++) {
-    let a = -Math.PI / 2 + i * (2 * Math.PI / 3);
-    v.push([cx + cr * Math.cos(a), cy + cr * Math.sin(a)]);
+// stroke on its path, so ink reaches sw/2 past a straight edge — but a MITERED CORNER reaches
+// much further than that, by sw/(2·sin(θ/2)) for an interior angle θ. A square's corners are
+// right angles, where that still works out to exactly sw/2 in each axis, and a circle has no
+// corners at all; both therefore stop at sw/2 on their own. A triangle's corners are acute, so a
+// stroked triangle drawn straight onto a box spikes well outside it — over 2·sw past the apex on
+// a square box. Passing sw builds the triangle on the box grown by sw/2 and insets it by the
+// same amount, which lands its mitered ink boundary exactly on that grown box: the ink footprint
+// a stroked square or circle on the same box already has. Omit it for filled shapes.
+function drawShape(shape, x, y, w, h, sw) {
+  let u = Math.min(w, h);
+  if (shape === "Circle") ellipse(x + w / 2, y + h / 2, u, u);
+  else if (shape === "Square") rect(x, y, w, h);
+  else if (shape === "Triangle") {
+    let d = sw > 0 ? sw / 2 : 0;
+    let v = [[x + w / 2, y - d], [x - d, y + h + d], [x + w + d, y + h + d]];
+    if (d > 0) {
+      // An apex this sharp needs the limit raised or the join collapses to a bevel: cells run
+      // up to 5:1, which puts the miter ratio right at the canvas default of 10.
+      drawingContext.miterLimit = 1000;
+      v = insetConvex(v, d);
+    }
+    triangle(v[0][0], v[0][1], v[1][0], v[1][1], v[2][0], v[2][1]);
   }
-  return v;
 }
+
 
 // duo's triangle: the equilateral of height `height` standing in its own bounding box, whose
 // top-left is (x, y) — apex on the top edge, base on the bottom, so it is exactly as tall as a
@@ -4236,27 +4266,6 @@ function shiftToTouch(sh1, x1, y1, s1, sw1, sh2, x2, y2, s2, sw2) {
   return hi - x2;
 }
 
-function drawShape(shape, x, y, w, h, sw) {
-  let u = Math.min(w, h);
-  let cx = x + w / 2, cy = y + h / 2;
-  let d = sw > 0 ? Math.min(sw / 2, u / 2) : 0;
-  if (shape === "Circle") ellipse(cx, cy, u - 2 * d, u - 2 * d);
-  else if (shape === "Square") rect(x + d, y + d, w - 2 * d, h - 2 * d);
-  else if (shape === "Triangle") {
-    let v = equilateralVerts(cx, cy, u);
-    if (d > 0) {
-      drawingContext.miterLimit = 1000;
-      v = insetConvex(v, Math.min(d, u / 6));
-    }
-    triangle(v[0][0], v[0][1], v[1][0], v[1][1], v[2][0], v[2][1]);
-  }
-}
-
-// Minimum width ÷ diameter for a built largeShape form: how far it is from being a sliver, on
-// the scale LARGE_SHAPE_MIN_WIDTH is set against. An ellipse reduces to its minor axis over its
-// major. For a polygon the narrowest slab always lies flush to an edge, so the minimum width is
-// the smallest of the per-edge extents, and the diameter is the greatest distance between two
-// vertices — both exact for the convex forms built here, and a lower bound if one ever isn't,
 // which errs toward calling a shape thin rather than passing a thin one.
 function widthRatio(g) {
   if (g.kind === "ellipse") return Math.min(g.rx, g.ry) / Math.max(g.rx, g.ry);
@@ -4317,13 +4326,13 @@ function insetConvex(pts, d) {
   return out;
 }
 
-// The measuring box a shape occupies inside the box it was given, as [x, y, w, h]. Square
-// spans its box; Circle and Triangle share the inscribed min(w,h) square — the circle fills
-// that square, the triangle is the same height and overflows it. Callers that swap primitives
-// in place draw the replacement into this square, which keeps the swap a change of form
-// rather than of size.
+// The box a shape actually occupies inside the box it was given, as [x, y, w, h]. Square and
+// Triangle span their box; Circle inscribes a min(w,h) square and centers it, so in a
+// non-square box its footprint is smaller than what it was handed. Callers that need to swap
+// one primitive for another in place draw the replacement into this box, which keeps the swap
+// a change of form rather than of size.
 function shapeBox(shape, x, y, w, h) {
-  if (shape !== "Circle" && shape !== "Triangle") return [x, y, w, h];
+  if (shape !== "Circle") return [x, y, w, h];
   let u = Math.min(w, h);
   return [x + (w - u) / 2, y + (h - u) / 2, u, u];
 }
