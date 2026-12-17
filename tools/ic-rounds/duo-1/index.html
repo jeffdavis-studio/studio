@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="format-detection" content="telephone=no">
+<title>In Conversation: duo, round 1</title>
+<style>
+*{box-sizing:border-box}
+body{font:17px/1.45 -apple-system,Helvetica,Arial,sans-serif;margin:0 auto;padding:16px 12px 80px;max-width:1180px;background:#fafafa;color:#222;-webkit-text-size-adjust:100%}
+h1{font-size:22px;margin:6px 0 6px}
+p{margin:6px 0}
+.note{color:#666;font-size:15px}
+a{color:#222}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 24px}
+@media (min-width:700px){.grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}}
+@media (min-width:1050px){.grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.cell{position:relative;display:block;margin:0;padding:0;border:0;background:none;width:100%;text-align:center;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cell img{display:block;width:100%;height:auto;aspect-ratio:1/1;border:1px solid #ddd;background:#eee}
+.cap{display:block;font-size:13px;color:#777;margin-top:3px;line-height:18px;min-height:18px}
+.badge{position:absolute;top:5px;right:5px;width:26px;height:26px;border-radius:13px;display:none}
+.badge svg{display:block;width:26px;height:26px}
+.cell[data-m="w"] .bw{display:block}
+.cell[data-m="x"] .bx{display:block}
+.bw{background:#111}
+.bx{background:#fff;box-shadow:0 0 0 1.5px #111 inset}
+h2{font-size:19px;margin:24px 0 8px}
+.counts{font-size:17px;margin:4px 0 12px}
+label{display:block;font-size:15px;color:#666;margin:10px 0 4px}
+textarea{display:block;width:100%;font:16px/1.4 -apple-system,Helvetica,Arial,sans-serif;padding:8px 10px;border:1px solid #bbb;border-radius:8px;background:#fff;color:#222;resize:vertical}
+#free{min-height:76px}
+#line{min-height:64px;font:15px/1.4 Menlo,monospace;background:#f0f0f0;-webkit-user-select:text;user-select:text}
+.btns{display:flex;gap:10px;margin:12px 0 6px}
+.btn{flex:1 1 0;min-height:50px;font:600 17px -apple-system,Helvetica,Arial,sans-serif;border-radius:10px;border:1.5px solid #111;background:#111;color:#fff;padding:0 12px;-webkit-appearance:none;appearance:none;cursor:pointer}
+.btn.alt{background:#fff;color:#111}
+#status{min-height:24px;font-size:16px;margin:4px 0}
+#clear{background:none;border:0;padding:12px 0;font:15px -apple-system,Helvetica,Arial,sans-serif;color:#666;text-decoration:underline;cursor:pointer}
+/* large view */
+#v{position:fixed;top:0;left:0;right:0;bottom:0;background:#fafafa;display:none;flex-direction:column;z-index:10}
+#v.on{display:flex}
+body.lock{overflow:hidden}
+.vtop{flex:0 0 52px;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 14px;padding-top:env(safe-area-inset-top)}
+#pos{flex:1 1 auto;font-size:17px}
+#close{flex:0 0 auto;min-width:76px;min-height:44px;font:600 17px -apple-system,Helvetica,Arial,sans-serif;background:none;border:0;color:#111;cursor:pointer}
+.stage{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 8px;overflow:hidden}
+#big{display:block;max-width:100%;max-height:100%;width:auto;height:auto;flex:0 1 auto;min-width:0;min-height:0;object-fit:contain;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.vbar{flex:0 0 auto;padding:6px 10px calc(10px + env(safe-area-inset-bottom));max-width:620px;width:100%;margin:0 auto}
+.row{display:flex;gap:8px;align-items:stretch}
+.arrow{flex:0 0 56px;min-height:52px;font:400 28px -apple-system,Helvetica,Arial,sans-serif;border:1.5px solid #bbb;border-radius:10px;background:#fff;color:#111;padding:0;cursor:pointer}
+.arrow:disabled{opacity:.3}
+.mk{flex:1 1 0;min-height:52px;font:600 17px -apple-system,Helvetica,Arial,sans-serif;border:1.5px solid #111;border-radius:10px;background:#fff;color:#111;cursor:pointer;-webkit-appearance:none;appearance:none}
+.mk[aria-pressed="true"]{background:#111;color:#fff}
+#pnote{display:block;width:100%;margin-top:8px;min-height:46px;font:16px -apple-system,Helvetica,Arial,sans-serif;padding:8px 10px;border:1px solid #bbb;border-radius:8px;background:#fff;color:#222}
+</style></head><body>
+<h1>In Conversation: duo, round 1</h1>
+<p>60 random outputs, not selected.</p>
+<p class="note">Tap one to see it large, mark what works and what misses, then press Copy for Morgan at the <a href="#send">bottom</a> and paste it in a text.</p>
+<div class="grid" id="grid"></div>
+<h2 id="send">Send your marks</h2>
+<p class="counts" id="counts"></p>
+<label for="free">Anything else</label>
+<textarea id="free" rows="3"></textarea>
+<label for="line">This is what gets sent. You can also press and hold it to copy.</label>
+<textarea id="line" rows="2" readonly></textarea>
+<div class="btns"><button class="btn" id="copy" type="button">Copy for Morgan</button><button class="btn alt" id="share" type="button" style="display:none">Send</button></div>
+<p id="status" aria-live="polite"></p>
+<button id="clear" type="button">Clear marks</button>
+
+<div id="v" role="dialog" aria-modal="true" aria-label="Large view">
+ <div class="vtop"><span id="pos"></span><button id="close" type="button">Close</button></div>
+ <div class="stage" id="stage"><img id="big" alt=""></div>
+ <div class="vbar">
+  <div class="row"><button class="arrow" id="prev" type="button" aria-label="Previous">‹</button><button class="mk" id="bw" type="button" aria-pressed="false">Works</button><button class="mk" id="bx" type="button" aria-pressed="false">Misses</button><button class="arrow" id="next" type="button" aria-label="Next">›</button></div>
+  <input id="pnote" type="text" placeholder="Note on this one (optional)" enterkeyhint="done" autocomplete="off" autocorrect="on">
+ </div>
+</div>
+
+<script>
+var ROUND = "duo-1";
+var N = 60;
+var V = "20261217201535";
+var KEY = "ic-round:" + ROUND;
+var S = { m: {}, notes: {}, free: "" };
+function pad(n) { return n < 10 ? "0" + n : "" + n; }
+function thumbSrc(n) { return "img/t" + pad(n) + ".png?v=" + V; }
+function largeSrc(n) { return "img/l" + pad(n) + ".png?v=" + V; }
+function load() {
+  try { var j = JSON.parse(localStorage.getItem(KEY) || "null"); if (j && j.m) { S.m = j.m; S.notes = j.notes || {}; S.free = j.free || ""; } } catch (e) {}
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} render(); }
+function clean(t) { return String(t || "").replace(/[\r\n|]+/g, " / ").replace(/\s+/g, " ").trim(); }
+function nums(k) { var a = []; for (var n = 1; n <= N; n++) { if (S.m[n] === k) { a.push(n); } } return a; }
+function line() {
+  var w = nums("w"), x = nums("x");
+  var parts = ["IC " + ROUND, "works" + (w.length ? " " + w.join(" ") : ""), "misses" + (x.length ? " " + x.join(" ") : "")];
+  for (var n = 1; n <= N; n++) { var t = clean(S.notes[n]); if (t) { parts.push(n + ": " + t); } }
+  var f = clean(S.free); if (f) { parts.push("note: " + f); }
+  return parts.join(" | ");
+}
+var grid = document.getElementById("grid");
+var check = '<svg viewBox="0 0 26 26"><path d="M7 13.5l4 4 8-9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+var cross = '<svg viewBox="0 0 26 26"><path d="M8.5 8.5l9 9M17.5 8.5l-9 9" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round"/></svg>';
+var cells = [];
+for (var n = 1; n <= N; n++) {
+  var b = document.createElement("button");
+  b.className = "cell"; b.type = "button"; b.setAttribute("data-n", n);
+  b.innerHTML = '<img loading="lazy" width="480" height="480" alt="' + n + '" src="' + thumbSrc(n) + '"><span class="badge bw">' + check + '</span><span class="badge bx">' + cross + '</span><span class="cap">' + n + '</span>';
+  b.addEventListener("click", (function (k) { return function () { openV(k, true); }; })(n));
+  grid.appendChild(b); cells.push(b);
+}
+function render() {
+  for (var i = 0; i < cells.length; i++) {
+    var k = i + 1; cells[i].setAttribute("data-m", S.m[k] || "");
+    cells[i].querySelector(".cap").textContent = k + (clean(S.notes[k]) ? " · note" : "");
+  }
+  var w = nums("w").length, x = nums("x").length;
+  document.getElementById("counts").textContent = "Works " + w + " · Misses " + x + " · Not marked " + (N - w - x);
+  document.getElementById("line").value = line();
+  if (cur) { showMarks(); }
+}
+// large view
+var v = document.getElementById("v"), big = document.getElementById("big"), cur = 0, pushed = false;
+var pnote = document.getElementById("pnote");
+function showMarks() {
+  document.getElementById("bw").setAttribute("aria-pressed", S.m[cur] === "w" ? "true" : "false");
+  document.getElementById("bx").setAttribute("aria-pressed", S.m[cur] === "x" ? "true" : "false");
+}
+function show(n) {
+  cur = n;
+  document.getElementById("pos").textContent = n + " of " + N;
+  big.src = thumbSrc(n);
+  var im = new Image(); im.onload = function () { if (cur === n) { big.src = im.src; } }; im.src = largeSrc(n);
+  if (n < N) { (new Image()).src = largeSrc(n + 1); }
+  if (n > 1) { (new Image()).src = largeSrc(n - 1); }
+  document.getElementById("prev").disabled = n <= 1;
+  document.getElementById("next").disabled = n >= N;
+  pnote.value = S.notes[n] || "";
+  showMarks();
+}
+function openV(n, push) {
+  if (!v.classList.contains("on")) {
+    v.classList.add("on"); document.body.classList.add("lock");
+    if (push) { try { history.pushState({ n: n }, "", "#" + n); pushed = true; } catch (e) {} }
+  } else { try { history.replaceState({ n: n }, "", "#" + n); } catch (e) {} }
+  show(n);
+}
+function shut() {
+  if (!v.classList.contains("on")) { return; }
+  pnote.blur();
+  v.classList.remove("on"); document.body.classList.remove("lock");
+  var c = cells[cur - 1]; cur = 0;
+  if (c && c.scrollIntoView) { c.scrollIntoView({ block: "center" }); }
+}
+function closeV() {
+  if (pushed) { pushed = false; history.back(); }
+  else { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
+  shut();
+}
+window.addEventListener("popstate", function () {
+  var m = /^#(\d+)$/.exec(location.hash);
+  if (m && +m[1] >= 1 && +m[1] <= N) { openV(+m[1], false); } else { pushed = false; shut(); }
+});
+function go(d) { var n = cur + d; if (n >= 1 && n <= N) { openV(n, false); } }
+document.getElementById("close").addEventListener("click", closeV);
+document.getElementById("prev").addEventListener("click", function () { go(-1); });
+document.getElementById("next").addEventListener("click", function () { go(1); });
+function mark(k) { if (S.m[cur] === k) { delete S.m[cur]; } else { S.m[cur] = k; } save(); }
+document.getElementById("bw").addEventListener("click", function () { mark("w"); });
+document.getElementById("bx").addEventListener("click", function () { mark("x"); });
+pnote.addEventListener("input", function () { if (cur) { if (pnote.value) { S.notes[cur] = pnote.value; } else { delete S.notes[cur]; } save(); } });
+pnote.addEventListener("keydown", function (e) { if (e.key === "Enter") { pnote.blur(); } });
+document.addEventListener("keydown", function (e) {
+  if (!cur || document.activeElement === pnote) { return; }
+  if (e.key === "ArrowRight") { go(1); } else if (e.key === "ArrowLeft") { go(-1); } else if (e.key === "Escape") { closeV(); }
+});
+var sx = null, sy = 0;
+var stage = document.getElementById("stage");
+stage.addEventListener("touchstart", function (e) {
+  if (e.touches.length !== 1 || (window.visualViewport && window.visualViewport.scale > 1.05)) { sx = null; return; }
+  sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+}, { passive: true });
+stage.addEventListener("touchend", function (e) {
+  if (sx === null) { return; }
+  var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null;
+  if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) { go(dx < 0 ? 1 : -1); }
+}, { passive: true });
+// sending
+var msg = document.getElementById("status");
+document.getElementById("free").addEventListener("input", function (e) { S.free = e.target.value; save(); });
+function fallbackCopy() {
+  var ta = document.getElementById("line");
+  ta.removeAttribute("readonly"); ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
+  var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+  ta.setAttribute("readonly", ""); ta.blur();
+  return ok;
+}
+function copied(ok) {
+  msg.textContent = ok ? "Copied. Paste it in a text to Morgan." : "Copy did not work here. Press and hold the line above, choose Select All, then Copy.";
+}
+document.getElementById("copy").addEventListener("click", function () {
+  var t = line();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(t).then(function () { copied(true); }, function () { copied(fallbackCopy()); });
+  } else { copied(fallbackCopy()); }
+});
+if (navigator.share) {
+  var sh = document.getElementById("share"); sh.style.display = "";
+  sh.addEventListener("click", function () {
+    navigator.share({ text: line() }).then(function () { msg.textContent = "Sent."; }, function (e) {
+      if (!e || e.name !== "AbortError") { msg.textContent = "Sharing did not work. Use Copy for Morgan instead."; }
+    });
+  });
+}
+document.getElementById("clear").addEventListener("click", function () {
+  if (confirm("Clear every mark and note on this page?")) { S = { m: {}, notes: {}, free: "" }; document.getElementById("free").value = ""; msg.textContent = ""; save(); }
+});
+load();
+document.getElementById("free").value = S.free;
+render();
+var h0 = /^#(\d+)$/.exec(location.hash);
+if (h0 && +h0[1] >= 1 && +h0[1] <= N) { openV(+h0[1], false); }
+</script>
+</body></html>
