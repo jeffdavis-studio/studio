@@ -3958,29 +3958,15 @@ class UnsupportedChoice extends Error {
 // because the roll is not the only place an outcome comes from: a method can substitute one
 // variant for another downstream when the composition it rolled cannot host what it picked, and
 // a substitution that lands on the banned value would otherwise go out unchallenged.
-//
-// The parameters below are the exception, and they are listed rather than detected because there
-// is nothing in a value's shape that gives them away. They narrow the rolls a method may take —
-// how wide a margin, how many stripes, how small a grid — and the composition that comes back is
-// described by the knobs those rolls fed, not by the bounds themselves. No manifest reports them,
-// so a demand written against one could never be satisfied by anything. Without the exemption a
-// margin pinned to a single unit would read as the boolean 1, become a demand for a knob that does
-// not exist, and take the method out of the running with a loud failure and a blank canvas.
-const SUBTOPIC_PARAMS = [
-  "allowedShapes", "elementChoices", "stripeChoices", "concSparse", "minAxis",
-  "insetMinU", "insetMaxU", "ratioChoices", "overlapChoices"
-];
 function deriveRequirements(overrides) {
   let reqs = {};
   for (let key in (overrides || {})) {
-    if (SUBTOPIC_PARAMS.includes(key)) continue;
     let val = overrides[key];
     if (val === "any") reqs[key] = { on: true };
     else if (typeof val === "string" && val.charAt(0) === "!") reqs[key] = { not: val.slice(1) };
     else if (val === "random" || Array.isArray(val)) continue;
     else if (typeof val === "string") reqs[key] = { value: val };
     else if (typeof val === "boolean") reqs[key] = { value: val };
-    else if (val === 0 || val === 1) reqs[key] = { value: val === 1 };
   }
   return reqs;
 }
