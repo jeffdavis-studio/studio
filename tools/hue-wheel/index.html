@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hue wheel tuner</title>
+<style>
+  html, body { margin: 0; background: #fff; color: #111; }
+  body { font: 13px/1.35 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif; padding: 12px 24px 28px; overflow-x: hidden; }
+  h1 { font-size: 15px; font-weight: 600; margin: 0 0 2px; }
+  p { margin: 0; }
+  .why { color: #333; max-width: 980px; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 10px 0 6px; }
+  .bar .sep { flex: 0 0 14px; width: 14px; height: 1px; }
+  .bar .lab { color: #555; }
+  button { font: inherit; color: #111; background: #fff; border: 1px solid #999; padding: 4px 10px; margin: 0; cursor: pointer; -webkit-appearance: none; appearance: none; border-radius: 0; }
+  button[aria-pressed="true"] { background: #111; color: #fff; border-color: #111; }
+  button:disabled { color: #aaa; border-color: #ccc; cursor: default; }
+  .main { display: grid; grid-template-columns: minmax(0, 63fr) minmax(0, 37fr); column-gap: 28px; align-items: start; }
+  .wheels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 8px; min-width: 0; }
+  .wheelbox { min-width: 0; width: 100%; }
+  .wheelbox h2, .panel h2, .pairs h2, .out h2 { font-size: 12px; font-weight: 600; margin: 0 0 3px; }
+  .wheelbox h2 { text-align: center; }
+  .wheelbox svg { display: block; width: 100%; height: auto; }
+  .wheelbox svg text { font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif; fill: #111; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .wheelbox svg path.w { cursor: pointer; }
+  .note { font-size: 11px; color: #444; margin-top: 2px; text-align: center; min-height: 30px; }
+  .panels { min-width: 0; width: 100%; }
+  .panel { margin: 0 0 12px; }
+  .panel h2 span { font-weight: 400; color: #333; }
+  .row { display: flex; flex-wrap: nowrap; margin: 0 0 5px; line-height: 0; }
+  .row i { display: block; flex: 0 0 auto; }
+  .pairs { margin-top: 10px; }
+  .pairgrid { display: flex; flex-wrap: nowrap; }
+  .pair { flex: 0 0 auto; }
+  .pair .ang { font-size: 11px; text-align: center; color: #111; margin-top: 2px; white-space: nowrap; }
+  .pair.on .ang { font-weight: 700; }
+  .out { margin-top: 14px; }
+  .out .lines { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-word; margin: 2px 0 6px; -webkit-user-select: all; user-select: all; }
+  .small { font-size: 11px; color: #555; }
+  @media (max-width: 900px) {
+    body { padding: 10px 12px 24px; }
+    .main { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
+  }
+</style>
+</head>
+<body>
+<h1>Hue wheel tuner</h1>
+<p class="why">Set the 24 hues by eye. Nudge until the steps around the wheel look even and each pair across the wheel looks like complements, then copy the lines at the bottom.</p>
+
+<div class="bar">
+  <span class="lab">Start from</span>
+  <button id="startCam" type="button">CAM16</button>
+  <button id="startOk" type="button">Oklab</button>
+  <button id="reset" type="button">Reset</button>
+  <span class="sep"></span>
+  <button id="left" type="button" title="Left arrow key. Shift moves 5.">&#9664; hue &minus;1</button>
+  <button id="right" type="button" title="Right arrow key. Shift moves 5.">hue +1 &#9654;</button>
+  <button id="undo" type="button">Undo</button>
+  <span class="sep"></span>
+  <span class="lab">On paper shows</span>
+  <button id="viewA" type="button">Strongest printable</button>
+  <button id="viewB" type="button">Printer's translation</button>
+  <span class="sep"></span>
+  <span class="small">Click a wedge. Left and right arrows move its hue 1 (Shift: 5). Up and down arrows change the wedge. Yellow stays at 60.</span>
+</div>
+
+<div class="main">
+  <div class="wheels">
+    <div class="wheelbox">
+      <h2>Full strength (S 100, B 100)</h2>
+      <svg id="wheelFull" viewBox="0 0 500 500" role="img" aria-label="Full strength wheel"></svg>
+      <p class="note">Numbers are HSB hue angles.</p>
+    </div>
+    <div class="wheelbox">
+      <h2 id="paperTitle">On paper</h2>
+      <svg id="wheelPaper" viewBox="0 0 500 500" role="img" aria-label="On paper wheel"></svg>
+      <p class="note" id="paperNote"></p>
+    </div>
+  </div>
+  <div class="panels" id="panels">
+    <div class="panel">
+      <h2>Neighbors <span id="capN"></span></h2>
+      <div class="row" id="nFull"></div>
+      <div class="row" id="nPaper"></div>
+    </div>
+    <div class="panel">
+      <h2>Complement <span id="capC"></span></h2>
+      <div class="row" id="cFull"></div>
+      <div class="row" id="cPaper"></div>
+    </div>
+    <div class="panel">
+      <h2>Blend through gray <span id="capB"></span></h2>
+      <div class="row" id="bFull"></div>
+      <div class="row" id="bPaper"></div>
+    </div>
+    <p class="small">In each panel the top row is full strength and the bottom row is on paper.</p>
+  </div>
+</div>
+
+<div class="pairs">
+  <h2>The 12 pairs across the wheel <span class="small" style="font-weight:400">(full strength above, on paper below)</span></h2>
+  <div class="pairgrid" id="pairgrid"></div>
+</div>
+
+<div class="out">
+  <h2>Your wheel</h2>
+  <div class="lines" id="lines"></div>
+  <button id="copy" type="button">Copy</button>
+  <span class="small" id="copied"></span>
+  <p class="small" style="margin-top:6px">First line: the 24 hue angles in wheel order from 60. Second line: the same 24 as the strongest printable colors, H S B. This page's address holds the same values, so a reload or a shared link brings them back.</p>
+</div>
+
+<script>
+"use strict";
+/* Tables for every whole HSB hue 0..359 of the full-strength color, computed offline from Moab's ICC profile
+   (MOAB Entrada Rag Bright P900 UPPPM.icc, sha256 3a708f680b567b0616ecd00f01e34ef43f8d64c64035cb1cfb74d22ad23a4bfa). PRINTABLE: [H,S,B] of the strongest color of the same Oklab hue inside both the
+   printer's range and sRGB, pulled in 3 percent. TRANSLATION: [r,g,b] of sRGB -> paper profile -> sRGB, relative colorimetric. */
+var PRINTABLE = [[3,89,92],[3,88,92],[4,90,93],[4,90,93],[4,89,93],[5,90,93],[5,90,93],[6,90,93],[6,90,94],[7,91,94],[8,91,94],[9,92,95],[11,94,95],[11,93,96],[12,93,96],[13,93,97],[14,93,98],[15,93,99],[16,93,99],[17,93,99],[18,93,99],[19,93,99],[20,93,99],[21,92,99],[22,92,99],[23,92,99],[24,92,99],[25,92,99],[26,92,99],[27,92,99],[28,92,99],[29,91,99],[30,91,99],[31,91,99],[32,90,99],[33,90,99],[34,90,99],[35,90,99],[36,89,99],[37,88,99],[38,88,99],[39,88,99],[40,87,99],[41,87,99],[42,87,99],[43,86,99],[45,89,99],[46,89,99],[47,88,99],[48,86,99],[49,86,99],[50,85,99],[51,84,99],[52,87,100],[53,87,100],[54,87,100],[55,87,100],[57,85,99],[58,85,99],[59,85,97],[60,86,95],[62,83,95],[62,86,94],[63,87,93],[65,85,93],[66,85,92],[67,86,91],[69,84,91],[69,85,90],[70,87,89],[72,84,89],[72,87,88],[73,88,87],[75,85,87],[76,86,86],[76,89,85],[79,84,85],[79,88,84],[81,86,84],[82,86,83],[82,88,82],[84,86,82],[84,89,81],[87,85,81],[86,89,80],[89,86,80],[89,88,79],[91,87,79],[92,87,78],[91,90,77],[93,89,77],[94,89,76],[97,86,76],[96,89,75],[98,88,75],[99,88,74],[101,87,74],[101,88,73],[103,87,73],[105,85,73],[104,87,72],[106,86,72],[107,85,72],[109,84,72],[110,83,72],[112,82,72],[109,85,71],[110,84,71],[111,84,71],[113,83,71],[113,83,71],[115,82,71],[115,82,71],[116,81,71],[117,81,71],[117,81,71],[119,80,71],[119,80,71],[119,80,71],[119,80,71],[120,80,71],[120,80,71],[120,80,71],[121,81,71],[121,81,71],[123,83,71],[123,83,71],[124,84,71],[120,81,70],[121,82,70],[123,84,70],[124,85,70],[129,90,71],[128,88,71],[127,85,71],[128,85,71],[133,90,72],[133,89,72],[133,87,72],[133,86,72],[136,89,73],[136,87,73],[137,87,73],[137,85,73],[141,89,74],[142,89,74],[142,88,74],[142,86,74],[143,86,74],[145,87,75],[146,87,75],[146,85,75],[147,84,75],[149,85,76],[150,85,76],[151,85,76],[152,85,76],[154,87,77],[155,87,77],[155,84,77],[157,85,77],[158,85,77],[160,86,78],[161,86,78],[162,86,78],[163,85,78],[164,86,78],[165,86,78],[166,85,78],[167,84,78],[168,83,78],[170,87,79],[171,86,79],[172,86,79],[173,85,79],[174,84,79],[175,83,79],[176,83,79],[178,83,78],[179,84,80],[180,85,80],[181,86,81],[182,83,82],[183,87,83],[185,86,86],[186,86,88],[187,84,89],[188,85,91],[189,87,93],[190,88,95],[191,88,97],[192,87,98],[193,88,98],[194,90,97],[196,87,97],[196,90,96],[198,87,95],[199,87,94],[200,89,94],[201,89,93],[202,89,92],[203,90,91],[204,90,90],[205,91,89],[205,95,88],[206,94,86],[208,92,85],[208,95,84],[210,92,82],[210,95,81],[211,96,80],[212,96,79],[214,94,77],[214,96,76],[215,97,74],[216,97,73],[218,95,71],[218,97,70],[219,94,70],[220,92,70],[221,90,70],[222,88,70],[222,88,70],[222,88,70],[222,87,69],[223,85,69],[223,85,69],[223,85,69],[224,84,70],[224,84,70],[224,84,70],[224,84,70],[224,84,70],[224,84,70],[224,84,70],[224,84,70],[224,84,70],[224,84,70],[224,84,70],[224,84,70],[223,85,69],[224,84,70],[224,84,70],[224,84,70],[225,82,70],[226,80,69],[226,80,69],[226,79,68],[227,76,66],[228,75,66],[230,73,67],[231,73,68],[232,72,68],[233,71,68],[235,68,68],[236,67,68],[237,66,68],[240,63,68],[241,63,68],[242,63,68],[244,63,68],[246,63,68],[246,62,68],[248,62,68],[250,62,69],[251,62,69],[253,63,67],[255,63,67],[256,63,68],[257,63,68],[259,63,68],[261,63,68],[263,64,66],[264,64,67],[265,64,67],[267,64,67],[268,63,67],[269,65,66],[272,65,65],[272,65,66],[273,64,66],[275,64,66],[277,64,66],[278,65,64],[280,65,64],[280,65,65],[282,65,65],[284,64,65],[284,64,66],[286,65,65],[287,66,64],[288,66,64],[290,65,64],[292,65,64],[293,64,65],[294,64,65],[295,63,66],[297,64,65],[299,65,63],[299,64,64],[300,64,64],[303,65,66],[303,66,65],[305,67,66],[306,67,67],[307,67,68],[309,67,70],[310,67,71],[311,67,72],[313,67,74],[313,67,75],[315,70,74],[316,69,76],[317,69,78],[319,72,77],[320,72,79],[321,71,81],[321,74,80],[323,73,82],[323,75,82],[325,75,84],[326,75,87],[328,68,98],[329,70,99],[330,73,99],[331,75,99],[331,77,98],[332,79,97],[333,81,96],[334,83,96],[335,83,95],[335,85,94],[336,86,94],[338,85,94],[339,86,94],[340,85,93],[341,85,93],[342,85,93],[343,86,93],[344,86,93],[345,86,93],[346,87,93],[347,87,92],[347,89,92],[349,88,92],[349,89,91],[350,90,91],[352,88,91],[353,89,91],[354,88,91],[355,88,91],[357,86,91],[357,88,91],[358,88,90],[359,88,90],[0,87,91],[1,88,91],[2,89,92],[2,89,92],[2,88,92]];
+var TRANSLATION = [[245,48,16],[246,49,16],[246,49,16],[246,50,15],[246,51,15],[247,52,15],[247,53,14],[247,54,14],[248,55,13],[248,57,12],[249,58,11],[249,59,9],[250,61,8],[251,62,6],[251,64,3],[252,66,1],[253,69,1],[254,73,0],[255,76,0],[254,80,0],[254,84,0],[254,88,0],[254,93,0],[255,98,0],[255,102,1],[255,107,2],[255,111,1],[255,115,1],[255,119,0],[255,123,0],[255,127,0],[255,132,0],[255,136,0],[255,140,1],[255,145,1],[255,149,1],[255,153,2],[255,157,1],[255,161,1],[255,166,1],[255,170,1],[255,174,1],[255,179,1],[255,183,0],[255,187,0],[255,191,0],[255,196,0],[255,200,0],[255,204,0],[255,208,0],[254,212,0],[254,216,0],[255,221,0],[255,225,0],[254,229,0],[254,233,0],[254,237,0],[254,241,0],[254,246,0],[253,246,0],[251,245,0],[247,244,0],[243,243,0],[238,241,0],[234,240,0],[231,239,0],[228,238,0],[224,237,0],[221,237,0],[218,236,3],[215,235,8],[211,234,13],[208,233,16],[205,232,18],[201,231,20],[198,230,22],[195,229,24],[191,228,26],[188,227,28],[185,226,29],[181,225,31],[178,224,32],[175,224,33],[172,223,34],[169,222,35],[167,221,36],[164,220,37],[161,220,37],[159,219,38],[156,218,39],[154,218,40],[151,217,41],[149,216,41],[147,216,42],[145,215,43],[144,215,43],[142,214,44],[140,214,45],[139,214,45],[137,213,46],[136,213,46],[135,212,46],[133,212,47],[132,212,47],[131,211,47],[130,211,47],[129,211,48],[128,211,48],[127,210,48],[127,210,48],[126,210,49],[125,210,49],[125,210,49],[124,210,49],[124,210,49],[124,209,49],[123,209,49],[123,209,49],[123,209,49],[123,209,50],[123,209,50],[122,209,50],[122,209,51],[122,209,51],[122,209,52],[122,209,52],[122,209,53],[122,209,54],[122,209,56],[121,209,57],[120,209,58],[120,209,60],[119,209,62],[119,209,64],[119,209,65],[118,210,68],[118,210,70],[117,210,73],[117,210,76],[117,210,78],[116,210,81],[116,210,84],[116,211,88],[116,211,91],[116,211,94],[116,211,97],[116,212,101],[115,212,104],[115,212,107],[115,213,111],[115,213,114],[115,214,118],[115,214,121],[115,214,124],[116,215,127],[116,215,130],[117,216,133],[118,216,136],[119,216,139],[119,217,142],[120,217,145],[121,217,148],[122,218,151],[123,218,154],[123,218,158],[123,219,162],[123,219,166],[124,219,170],[124,220,173],[124,220,177],[124,220,181],[123,220,185],[123,221,190],[123,221,195],[123,221,199],[123,221,203],[123,221,208],[123,222,213],[123,222,217],[123,222,222],[124,222,226],[119,221,229],[113,220,231],[107,219,234],[100,218,236],[91,216,238],[80,214,241],[69,213,243],[57,211,247],[44,210,251],[33,209,252],[23,208,253],[4,202,252],[0,197,250],[0,193,249],[0,188,248],[1,184,246],[9,178,245],[22,173,243],[34,169,241],[38,164,239],[37,160,237],[35,155,235],[32,151,233],[30,147,232],[28,144,230],[24,140,228],[25,136,226],[24,132,224],[11,129,223],[19,125,220],[26,120,218],[24,115,215],[20,111,212],[22,107,210],[26,103,207],[28,99,204],[30,96,202],[33,92,199],[33,89,197],[33,85,195],[33,83,193],[33,80,191],[32,78,190],[31,76,188],[29,75,187],[27,73,185],[27,72,184],[26,71,183],[25,70,182],[24,69,181],[23,68,181],[22,68,180],[22,67,179],[22,67,179],[21,66,178],[21,66,178],[21,66,178],[21,66,178],[20,66,177],[20,65,177],[21,65,177],[21,65,177],[22,65,177],[23,65,177],[24,65,177],[25,65,177],[27,65,177],[28,65,177],[30,65,177],[32,65,177],[34,65,177],[36,65,177],[38,65,177],[41,65,178],[43,65,178],[46,65,178],[49,65,178],[53,65,178],[56,65,178],[60,65,177],[63,65,177],[67,64,177],[71,65,177],[74,65,177],[77,65,177],[81,65,177],[85,65,177],[89,65,177],[93,65,178],[97,65,178],[100,66,178],[104,66,178],[107,66,178],[111,67,179],[115,67,179],[119,67,179],[122,68,179],[126,68,179],[129,68,179],[133,69,180],[137,69,180],[140,70,180],[144,70,180],[147,71,181],[151,71,181],[155,72,181],[159,72,181],[163,73,181],[167,73,181],[171,74,181],[175,75,181],[179,75,181],[182,76,181],[186,77,181],[190,78,180],[193,79,180],[197,80,180],[201,81,180],[205,82,180],[209,83,180],[211,82,179],[213,82,179],[215,81,178],[217,81,177],[219,80,177],[221,79,176],[223,78,175],[225,77,174],[227,76,173],[228,75,172],[230,74,170],[231,73,169],[232,71,168],[233,70,166],[235,68,165],[236,66,163],[237,64,161],[238,62,159],[239,60,157],[241,57,155],[242,55,154],[244,52,152],[245,50,150],[247,48,148],[247,45,145],[248,43,142],[249,41,139],[249,39,135],[248,37,131],[247,35,127],[246,34,123],[245,34,119],[245,34,115],[245,35,110],[245,35,106],[244,36,102],[244,36,97],[244,36,93],[244,35,89],[244,36,84],[244,36,80],[244,37,76],[244,39,71],[245,40,67],[245,42,63],[244,41,59],[244,40,54],[244,39,49],[244,40,46],[244,41,42],[244,41,38],[244,41,34],[244,41,30],[243,41,25],[243,41,21],[244,43,20],[244,44,19],[245,46,18],[245,47,17]];
+var PAPER_NAME = "Entrada Rag Bright";
+
+var STARTS = {
+  cam: [60,74,106,154,166,175,182,188,194,200,208,221,256,271,284,301,318,333,348,18,29,36,43,50],
+  ok:  [60,74,100,155,167,175,182,188,194,202,214,256,267,278,291,307,320,332,344,15,28,36,43,50]
+};
+var N = 24, KEY = "hue-wheel-tuner-v1";
+var state = { start: "cam", hues: STARTS.cam.slice(), sel: 1, view: "a" };
+var undo = [];
+
+/* ---------- color ---------- */
+function hsb2rgb(h, s, b) {            // h 0..360, s and b 0..100 -> 8-bit rgb
+  h = ((h % 360) + 360) % 360; s /= 100; b /= 100;
+  var c = b * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = b - c, r, g, bl;
+  if (h < 60) { r = c; g = x; bl = 0; } else if (h < 120) { r = x; g = c; bl = 0; }
+  else if (h < 180) { r = 0; g = c; bl = x; } else if (h < 240) { r = 0; g = x; bl = c; }
+  else if (h < 300) { r = x; g = 0; bl = c; } else { r = c; g = 0; bl = x; }
+  return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((bl + m) * 255)];
+}
+function rgb2hsb(rgb) {
+  var r = rgb[0] / 255, g = rgb[1] / 255, b = rgb[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, h = 0;
+  if (d > 0) { if (mx === r) h = ((g - b) / d) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
+  return [Math.round(h) % 360, Math.round(mx ? d / mx * 100 : 0), Math.round(mx * 100)];
+}
+function css(rgb) { return "rgb(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ")"; }
+function lin(c) { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+function gam(c) { c = c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; return Math.round(Math.min(1, Math.max(0, c)) * 255); }
+function rgb2ok(rgb) {
+  var r = lin(rgb[0]), g = lin(rgb[1]), b = lin(rgb[2]);
+  var l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  var m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  var s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
+}
+function ok2rgb(L, a, b) {
+  var l = L + 0.3963377774 * a + 0.2158037573 * b, m = L - 0.1055613458 * a - 0.0638541728 * b, s = L - 0.0894841775 * a - 1.2914855480 * b;
+  l = l * l * l; m = m * m * m; s = s * s * s;
+  return [gam(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s), gam(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s), gam(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)];
+}
+/* Blend between a pair that sits opposite on the wheel, in the re-spaced space. Each end keeps its own hue.
+   In the plane where the two hues are exactly opposite, the ends are (L1, +C1) and (L2, -C2) and the blend is the
+   straight line between them. It crosses gray at t0 = C1 / (C1 + C2). The 11 swatches are 5 even steps from the
+   first color to that gray, the gray itself, and 5 even steps on to the second color. */
+function blend(A, B) {
+  var a = rgb2ok(A), b = rgb2ok(B), C1 = Math.hypot(a[1], a[2]), C2 = Math.hypot(b[1], b[2]);
+  var t0 = C1 + C2 > 0 ? C1 / (C1 + C2) : 0.5, Lg = a[0] + (b[0] - a[0]) * t0, out = [], i, s;
+  for (i = 0; i <= 10; i++) {
+    if (i === 0) out.push(A.slice());
+    else if (i === 10) out.push(B.slice());
+    else if (i <= 5) { s = i / 5; out.push(ok2rgb(a[0] + (Lg - a[0]) * s, a[1] * (1 - s), a[2] * (1 - s))); }
+    else { s = (i - 5) / 5; out.push(ok2rgb(Lg + (b[0] - Lg) * s, b[1] * s, b[2] * s)); }
+  }
+  return out;
+}
+function fullRgb(h) { return hsb2rgb(h, 100, 100); }
+function paperRgb(h) { return state.view === "a" ? hsb2rgb(PRINTABLE[h][0], PRINTABLE[h][1], PRINTABLE[h][2]) : TRANSLATION[h].slice(); }
+function paperHsb(h) { return state.view === "a" ? PRINTABLE[h] : rgb2hsb(TRANSLATION[h]); }
+
+/* ---------- state ---------- */
+function valid(h) {
+  if (!Array.isArray(h) || h.length !== N || h[0] !== 60) return false;
+  var prev = 0, i, u;
+  for (i = 1; i < N; i++) {
+    if (!(h[i] >= 0 && h[i] < 360 && Math.floor(h[i]) === h[i])) return false;
+    u = (h[i] - 60 + 360) % 360; if (u <= prev) return false; prev = u;
+  }
+  return true;
+}
+function encode() { return "s=" + state.start + "&h=" + state.hues.join(",") + "&i=" + state.sel + "&v=" + state.view; }
+function decode(str) {
+  if (!str) return null;
+  var o = {}; str.replace(/^#/, "").split("&").forEach(function (kv) { var p = kv.split("="); o[p[0]] = decodeURIComponent(p[1] || ""); });
+  if (!o.h) return null;
+  var h = o.h.split(",").map(Number); if (!valid(h)) return null;
+  var i = parseInt(o.i, 10);
+  return { start: o.s === "ok" ? "ok" : "cam", hues: h, sel: i >= 0 && i < N ? i : 1, view: o.v === "b" ? "b" : "a" };
+}
+function save() {
+  var e = encode();
+  try { history.replaceState(null, "", "#" + e); } catch (x) { location.hash = e; }
+  try { localStorage.setItem(KEY, e); } catch (x) {}
+}
+function load() {
+  var s = decode(location.hash), stored = null;
+  if (!s) { try { stored = localStorage.getItem(KEY); } catch (x) {} s = decode(stored); }
+  if (s) state = s;
+}
+function snapshot() { undo.push({ start: state.start, hues: state.hues.slice() }); if (undo.length > 20) undo.shift(); }
+function same(a, b) { for (var i = 0; i < N; i++) if (a[i] !== b[i]) return false; return true; }
+
+function nudge(d) {
+  var i = state.sel; if (i === 0) return false;                       // yellow is fixed
+  var u = state.hues.map(function (h) { return (h - 60 + 360) % 360; });
+  var lo = u[i - 1] + 1, hi = (i === N - 1 ? 360 : u[i + 1]) - 1;     // never reaches or crosses a neighbor
+  var v = Math.min(hi, Math.max(lo, u[i] + d));
+  if (v === u[i]) return false;
+  snapshot(); state.hues[i] = (v + 60) % 360; render(); return true;
+}
+function setStart(name) {
+  if (state.start === name && same(state.hues, STARTS[name])) return;
+  snapshot(); state.start = name; state.hues = STARTS[name].slice(); render();
+}
+function doUndo() { var s = undo.pop(); if (!s) return; state.start = s.start; state.hues = s.hues; render(); }
+function select(i) { state.sel = ((i % N) + N) % N; render(); }
+
+/* ---------- drawing ---------- */
+var SVGNS = "http://www.w3.org/2000/svg", CX = 250, CY = 250, R_OUT = 186, R_IN = 92;
+function pt(r, deg) { var a = deg * Math.PI / 180; return (CX + r * Math.cos(a)).toFixed(2) + " " + (CY - r * Math.sin(a)).toFixed(2); }
+function wedgePath(i, r0, r1, over) {
+  // wedge i is centered at 90 + 15 i degrees: yellow at the top, steps run counterclockwise like the printed test wheels
+  var a0 = 90 + 15 * i - 7.5 - over, a1 = 90 + 15 * i + 7.5;
+  return "M " + pt(r1, a0) + " A " + r1 + " " + r1 + " 0 0 0 " + pt(r1, a1) + " L " + pt(r0, a1) + " A " + r0 + " " + r0 + " 0 0 1 " + pt(r0, a0) + " Z";
+}
+function el(name, attrs, parent) { var e = document.createElementNS(SVGNS, name); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+var wheels = {};
+function buildWheel(id, paper) {
+  var svg = document.getElementById(id), w = { paths: [], labels: [], sub: [] }, i;
+  for (i = 0; i < N; i++) {
+    // each wedge reaches 0.4 degrees under the one before it, so no white seam shows between touching wedges
+    w.paths.push(el("path", { "class": "w", d: wedgePath(i, R_IN, R_OUT, 0.4), "data-i": i }, svg));
+  }
+  for (i = 0; i < N; i++) {
+    var a = (90 + 15 * i) * Math.PI / 180, r = paper ? 219 : 208;
+    var t = el("text", { x: (CX + r * Math.cos(a)).toFixed(1), y: (CY - r * Math.sin(a)).toFixed(1), "font-size": paper ? 10.5 : 14 }, svg);
+    w.labels.push(t);
+  }
+  w.mark = el("path", { fill: "none", stroke: "#111", "stroke-width": 3 }, svg);
+  w.inner = el("path", { fill: "none", stroke: "#111", "stroke-width": 3 }, svg);
+  svg.addEventListener("click", function (ev) { var p = ev.target.closest ? ev.target.closest("path.w") : null; if (p) select(+p.getAttribute("data-i")); });
+  wheels[id] = w;
+}
+function arc(i, r) { return "M " + pt(r, 90 + 15 * i - 6.5) + " A " + r + " " + r + " 0 0 0 " + pt(r, 90 + 15 * i + 6.5); }
+
+function swatches(id, colors, w, h) {
+  var box = document.getElementById(id), i, e;
+  while (box.children.length > colors.length) box.removeChild(box.lastChild);
+  while (box.children.length < colors.length) box.appendChild(document.createElement("i"));
+  for (i = 0; i < colors.length; i++) {
+    e = box.children[i]; e.style.width = w + "px"; e.style.height = h + "px"; e.style.flexBasis = w + "px"; e.style.background = css(colors[i]);
+    e.setAttribute("data-rgb", colors[i].join(","));
+  }
+}
+var pairEls = [];
+function buildPairs() {
+  var g = document.getElementById("pairgrid"), k;
+  for (k = 0; k < 12; k++) {
+    var p = document.createElement("div"); p.className = "pair"; p.setAttribute("data-k", k);
+    p.innerHTML = '<div class="row pf"><i></i><i></i></div><div class="row pp"><i></i><i></i></div><div class="ang"></div>';
+    p.style.cursor = "pointer";
+    p.addEventListener("click", (function (kk) { return function () { select(state.sel === kk ? kk + 12 : kk); }; })(k));
+    g.appendChild(p); pairEls.push(p);
+  }
+}
+function size() {
+  var panelW = Math.floor(document.getElementById("panels").clientWidth), gridW = Math.floor(document.getElementById("pairgrid").clientWidth);
+  var narrow = window.innerWidth <= 900;
+  var gap = narrow ? 6 : 14, per = narrow ? 6 : 12;
+  return { n: Math.floor(panelW / 3), c: Math.floor(panelW / 2), b: Math.floor(panelW / 11), hBig: narrow ? 56 : 66, hBlend: narrow ? 36 : 44,
+           pw: Math.max(8, Math.floor((gridW - (per - 1) * gap) / (per * 2))), gap: gap, per: per, ph: narrow ? 30 : 38 };
+}
+function render() {
+  var H = state.hues, i = state.sel, S = size(), k;
+  ["wheelFull", "wheelPaper"].forEach(function (id) {
+    var w = wheels[id], paper = id === "wheelPaper", j;
+    for (j = 0; j < N; j++) {
+      var rgb = paper ? paperRgb(H[j]) : fullRgb(H[j]);
+      w.paths[j].setAttribute("fill", css(rgb)); w.paths[j].setAttribute("data-rgb", rgb.join(",")); w.paths[j].setAttribute("data-h", H[j]);
+      w.labels[j].textContent = paper ? paperHsb(H[j]).join(" ") : String(H[j]);
+      w.labels[j].setAttribute("font-weight", j === i ? 700 : 400);
+    }
+    w.mark.setAttribute("d", arc(i, R_OUT + 5)); w.inner.setAttribute("d", arc(i, R_IN - 5));
+  });
+  var prev = (i + N - 1) % N, next = (i + 1) % N, opp = (i + 12) % N;
+  swatches("nFull", [fullRgb(H[prev]), fullRgb(H[i]), fullRgb(H[next])], S.n, S.hBig);
+  swatches("nPaper", [paperRgb(H[prev]), paperRgb(H[i]), paperRgb(H[next])], S.n, S.hBig);
+  swatches("cFull", [fullRgb(H[i]), fullRgb(H[opp])], S.c, S.hBig);
+  swatches("cPaper", [paperRgb(H[i]), paperRgb(H[opp])], S.c, S.hBig);
+  swatches("bFull", blend(fullRgb(H[i]), fullRgb(H[opp])), S.b, S.hBlend);
+  swatches("bPaper", blend(paperRgb(H[i]), paperRgb(H[opp])), S.b, S.hBlend);
+  document.getElementById("capN").textContent = H[prev] + " · " + H[i] + " · " + H[next];
+  document.getElementById("capC").textContent = H[i] + " and " + H[opp];
+  document.getElementById("capB").textContent = H[i] + " to " + H[opp];
+  var grid = document.getElementById("pairgrid");
+  grid.style.flexWrap = S.per === 12 ? "nowrap" : "wrap"; grid.style.columnGap = S.gap + "px"; grid.style.rowGap = "8px";
+  for (k = 0; k < 12; k++) {
+    var p = pairEls[k], a = H[k], b = H[k + 12], rows = [[fullRgb(a), fullRgb(b)], [paperRgb(a), paperRgb(b)]];
+    p.style.width = S.pw * 2 + "px"; p.style.flexBasis = S.pw * 2 + "px";
+    p.className = "pair" + (k === i % 12 ? " on" : "");
+    for (var r = 0; r < 2; r++) for (var c = 0; c < 2; c++) {
+      var e = p.children[r].children[c]; e.style.width = S.pw + "px"; e.style.flexBasis = S.pw + "px"; e.style.height = S.ph + "px";
+      e.style.background = css(rows[r][c]); e.setAttribute("data-rgb", rows[r][c].join(","));
+    }
+    p.children[0].style.marginBottom = "3px"; p.children[1].style.marginBottom = "0";
+    p.children[2].textContent = a + "  " + b;
+  }
+  document.getElementById("lines").textContent = outputText();
+  document.getElementById("startCam").setAttribute("aria-pressed", state.start === "cam");
+  document.getElementById("startOk").setAttribute("aria-pressed", state.start === "ok");
+  document.getElementById("viewA").setAttribute("aria-pressed", state.view === "a");
+  document.getElementById("viewB").setAttribute("aria-pressed", state.view === "b");
+  document.getElementById("undo").disabled = undo.length === 0;
+  document.getElementById("left").disabled = i === 0; document.getElementById("right").disabled = i === 0;
+  document.getElementById("paperTitle").textContent = state.view === "a" ? "On paper: strongest printable" : "On paper: printer's translation";
+  document.getElementById("paperNote").textContent = (state.view === "a"
+    ? "The same hues at the strongest color the printer can reach. Numbers are H S B. "
+    : "What the profile predicts the printer does to the full-strength color. Numbers are H S B. ")
+    + "A prediction from Moab's profile for " + PAPER_NAME + " through the Epson driver. You print through AirPrint without a profile, so paper will differ somewhat, and a screen cannot show paper exactly.";
+  document.getElementById("copied").textContent = "";
+  save();
+}
+function outputText() {
+  return state.hues.join(" ") + "\n" + state.hues.map(function (h) { return PRINTABLE[h].join(" "); }).join(", ");
+}
+function copy() {
+  var text = outputText(), note = document.getElementById("copied");
+  function ok() { note.textContent = "Copied."; }
+  function fallback() {
+    var ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.left = "-999px";
+    document.body.appendChild(ta); ta.select(); var done = false; try { done = document.execCommand("copy"); } catch (x) {}
+    document.body.removeChild(ta); note.textContent = done ? "Copied." : "Copy did not work here. Select the two lines and copy them.";
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback); else fallback();
+}
+
+/* ---------- wiring ---------- */
+load();
+buildWheel("wheelFull", false); buildWheel("wheelPaper", true); buildPairs();
+document.getElementById("startCam").addEventListener("click", function () { setStart("cam"); });
+document.getElementById("startOk").addEventListener("click", function () { setStart("ok"); });
+document.getElementById("reset").addEventListener("click", function () { if (!same(state.hues, STARTS[state.start])) { snapshot(); state.hues = STARTS[state.start].slice(); render(); } });
+document.getElementById("left").addEventListener("click", function (e) { nudge(e.shiftKey ? -5 : -1); });
+document.getElementById("right").addEventListener("click", function (e) { nudge(e.shiftKey ? 5 : 1); });
+document.getElementById("undo").addEventListener("click", doUndo);
+document.getElementById("viewA").addEventListener("click", function () { state.view = "a"; render(); });
+document.getElementById("viewB").addEventListener("click", function () { state.view = "b"; render(); });
+document.getElementById("copy").addEventListener("click", copy);
+document.addEventListener("keydown", function (e) {
+  if (e.metaKey || e.ctrlKey || e.altKey) { if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === "z") { e.preventDefault(); doUndo(); } return; }
+  if (e.key === "ArrowLeft") { e.preventDefault(); nudge(e.shiftKey ? -5 : -1); }
+  else if (e.key === "ArrowRight") { e.preventDefault(); nudge(e.shiftKey ? 5 : 1); }
+  else if (e.key === "ArrowDown") { e.preventDefault(); select(state.sel + 1); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); select(state.sel - 1); }
+});
+window.addEventListener("resize", render);
+window.addEventListener("hashchange", function () { var s = decode(location.hash); if (s && encode() !== location.hash.replace(/^#/, "")) { state = s; undo = []; render(); } });
+render();
+</script>
+</body>
+</html>
