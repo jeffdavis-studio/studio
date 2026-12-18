@@ -274,10 +274,10 @@
 <div id="masterCard"></div>
 <div id="layers"></div>
 <div id="add" class="row"><div class="lbl">Add a layer<button id="palRnd" title="add a random instrument (one you don't have yet, while any are left)">Random</button></div><div id="pal"></div></div>
-<footer title="engine @6ead77c · built 2026-12-18">Unison jam, one keyboard &middot; every sound is synthesized in this page by the engine at 6ead77c</footer>
+<footer title="engine @d237667 · built 2026-12-18">Unison jam, one keyboard &middot; every sound is synthesized in this page by the engine at d237667</footer>
 
 <script>
-/* ===== src/core/prng.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/core/prng.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // prng.js — Unison determinism core: ONE PRNG stream per song, seeded from the
 // token hash, consumed in canonical draw order (Technical Architecture v1.2).
 //
@@ -358,7 +358,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/core/mix.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/core/mix.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // mix.js — the fan-in ≤2 summing rule, as a primitive.
 //
 // Bake-off finding (2026-07-21, decision brief in Drive): Chrome's offline
@@ -527,7 +527,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/desk/desk.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/desk/desk.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // desk.js — the 24-track desk as a running audio graph.
 //
 // The desk is the data structure, not a metaphor (Composition Brief 2 / Tech
@@ -1667,7 +1667,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/production/production.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/production/production.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // production.js — the per-strip effects (effects slice 2, 2026-11-18, Asana
 // 1220328751228343; spec: files/unison/effects-menu-2026-11-08/PROPOSAL.md §2
 // and Jeff's 11/17 rule, "All effects should apply everywhere. All
@@ -2208,7 +2208,7 @@
 
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/production/vocoder.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/production/vocoder.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // vocoder.js — the production room's vocoder insert, slice 1 (2026-11-05,
 // Asana 1220085081650427; design in files/unison/vocoder-2026-11-05/RESULT.md).
 //
@@ -2541,7 +2541,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/analogpoly.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/analogpoly.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // analogpoly.js — the analog poly core: one module that builds every Juno and
 // OB-Xa voice, behind a family lock. Asana 1220084594874974, slice 1
 // (2026-11-02); the rack doc's build 3 (files/unison/rack-parts-proposal-
@@ -3166,7 +3166,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/juno.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/juno.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // juno.js — Juno-60-flavor poly voice, raw Web Audio, zero dependencies.
 // Ported from the 2026-07-21 bake-off winner (voice-raw.js), restructured to
 // live behind a desk strip: U.createJuno(ctx, strip, patchName) builds its own
@@ -3802,7 +3802,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/minimoog.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/minimoog.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // minimoog.js — Minimoog Model D-lineage mono voice, zero dependencies.
 //
 // THE MONO BASS LANE (build order 808 → Juno → Minimoog → …; it also absorbs
@@ -4640,7 +4640,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/obxa.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/obxa.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // obxa.js — Oberheim OB-Xa-lineage poly voice, zero dependencies.
 //
 // THE BRASS/PAD POLY LANE (build order 808 → Juno → Minimoog → OB-Xa → …).
@@ -5227,7 +5227,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/fm.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/fm.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // fm.js — six-operator FM keys voice (the DX7 lineage), zero dependencies.
 //
 // THE FM LANE (build order 808 → Juno → Minimoog → OB-Xa → Linn → FM).
@@ -6383,7 +6383,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/bassguitar.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/bassguitar.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // bassguitar.js — electric bass guitar, the first session player of the human
 // rack (Rack 2), zero dependencies.
 //
@@ -7210,7 +7210,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/rhythmguitar.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/rhythmguitar.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // rhythmguitar.js — clean electric rhythm guitar, the fourth and last stop of
 // the human rack (Rack 2), zero dependencies.
 //
@@ -8131,7 +8131,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/tr808.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/tr808.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // tr808.js — THE MACHINE. A TR-808-lineage core voice: bass drum, snare,
 // closed hat, open hat, each with a front panel the token actually turns.
 //
@@ -9415,7 +9415,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/linn.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/linn.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // linn.js — THE STUDIO MACHINE. A Linn-family (LM-1 / LinnDrum lineage)
 // drum computer: the new wave / synth-pop / 80s R&B kit.
 //
@@ -10237,7 +10237,7 @@
     get EPROM_HZ() { return U.CIRCUIT_LINN.epromHz; }, get RECON_HZ() { return U.CIRCUIT_LINN.reconHz; } };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/romkits.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/romkits.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // romkits.js — THE OTHER SAMPLED MACHINE: the DMX (Oberheim lineage, 1981),
 // drum engine slice 3, 2026-11-03, Asana 1219959495948201.
 //
@@ -10593,7 +10593,7 @@
   // the lock refuses; the MCS is a kit drawn across families, which is slice 4.
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/simmons.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/simmons.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // simmons.js — THE ELECTRONIC FAMILY'S FIRST MACHINE: the Simmons toms
 // (SDS-V lineage, 1981; SDS-7, 1983), drum engine slice 3, 2026-11-03,
 // Asana 1219959495948201.
@@ -10765,7 +10765,7 @@
   U.SIMMONS_VOICES = ["tomHi", "tomMid", "tomLo"];
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/drumengine.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/drumengine.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // drumengine.js — ONE DRUM ENGINE, THE MACHINES AS FAMILIES (2026-11-02,
 // drum engine slice 1, Asana 1219959495948201; the rack and parts doc,
 // 10/31).
@@ -10996,7 +10996,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/drumkits.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/drumkits.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // drumkits.js — the drum engine, slice 4 (2026-11-06, Asana 1219959495948201):
 // THE KIT BOOKS and THE KIT AS A DRAW ACROSS FAMILIES.
 //
@@ -11480,7 +11480,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/sampler.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/sampler.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // sampler.js — THE SAMPLER KEYBOARD, the gap filler (2026-11-05, slice 1,
 // Asana 1220085081678265; build 7 of the 10/31 rack and parts doc; design in
 // files/unison/sampler-2026-11-05/RESULT.md in the morgan repo).
@@ -12118,7 +12118,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/instruments/drums.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/instruments/drums.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // drums.js — the drum machine: 808/LM-1-flavor voices, synthesized at runtime
 // into short AudioBuffers, played back as one-shots.
 //
@@ -12553,7 +12553,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/books.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/books.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // books.js — Pattern Books v1, as data.
 //
 // This file IS the document: "Unison — Pattern Books v1 (draft)" (Morgan,
@@ -15917,7 +15917,7 @@
 
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/bassplayer.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/bassplayer.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // bassplayer.js — the PERFORMANCE half of the bass guitar: a session player.
 //
 // Rack 2's rule (kb/projects/unison.md, 2026-07-11): every human instrument is
@@ -16566,7 +16566,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/gtrplayer.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/gtrplayer.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // gtrplayer.js — the PERFORMANCE half of the rhythm guitar: a session
 // guitarist on the rhythmGtr strip.
 //
@@ -17097,7 +17097,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/fmplayer.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/fmplayer.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // fmplayer.js — the PERFORMANCE half of the FM keys: a session keyboard
 // player on the FM chord strips (compA's tine EP, colour's glass and brass).
 //
@@ -17238,7 +17238,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/testPhrase.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/testPhrase.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // testPhrase.js — deterministic 8-bar test phrase, ported from the bake-off
 // (phrase.js) onto the engine's canonical PRNG (core/prng.js).
 //
@@ -17332,7 +17332,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/form.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/form.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // form.js — the song's form: the book of returns (2026-10-30, Asana
 // 1220073468300418; design files/unison/structure-design-2026-10-30 in the
 // morgan repo, DESIGN.md + draw.py, transcribed here as written).
@@ -17653,7 +17653,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/session/session.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/session/session.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // session.js — the session sheet and the arrangement realizer.
 //
 // Two tiers, in this order, each on its own stream (core/prng.js):
@@ -19928,7 +19928,7 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 
-/* ===== src/render/renderer.js @ 6ead77c — verbatim from jeffdavis-studio/unison-engine ===== */
+/* ===== src/render/renderer.js @ d237667 — verbatim from jeffdavis-studio/unison-engine ===== */
 // renderer.js — song assembly + the render pipeline (Technical Architecture
 // v1.2 playback model): live-first, with (a) a cheap analysis pre-render for
 // verification/metrics and (b) an on-demand full OfflineAudioContext render
@@ -20505,6 +20505,15 @@
   ];
   var INST_BY = {}; INST.forEach(function (d) { INST_BY[d.id] = d; });
   var RETIRED_LAYER = { mbass: "jbass", fbass: "jbass", ocomp: "jcomp", fkeys: "jcomp", opad: "jpad", mlead: "jlead", marp: "jarp" };
+  // His saved grooves (2026-12-18): a link from the jam names its engine by the
+  // layer id. A Juno or OB-Xa layer keeps that engine here (l.eng), so its
+  // patch draws from the same book on the same seed and plays the patch he set
+  // by ear, sampler takeover only where the jam drew one (the pad). A Moog or
+  // FM layer has no equal on the keyboard: it opens on the keyboard's draw and
+  // its card says what it replaced (l.was). A new sound or a pick clears both.
+  // This page's own links carry o.kb and the two fields per layer ([12], [13]).
+  var JAM_ENGINE = { jbass: "juno", jcomp: "juno", jpad: "juno", jarp: "juno", jlead: "juno", ocomp: "obxa", opad: "obxa", obrass: "obxa" };
+  var JAM_WAS = { mbass: "Moog bass", fbass: "FM bass", fkeys: "FM keys", mlead: "Moog lead", marp: "Moog arp", mriff: "Moog riff" };
   var KB_ALIAS = { bass: "bassVoice", compA: "polyVoice", pad: "padVoice", color: "polyVoice", arp: "arpVoice", lead: "leadVoice", counter: "counterVoice" };
   var KB_NAME = { juno: "Juno", obxa: "OB-Xa" };
   // Layer levels, dB on the layer's output. The engine's desk is a song mix,
@@ -20631,7 +20640,7 @@
   // link saved before this field has none and opens as "up", so Jeff's saved
   // grooves sound as they did; its key stays the old one.
   function lSig(l) { return l.inst + "|" + l.pat + "|" + l.patch + "|" + (l.oct || 0) + "|" + l.ln + "|" + l.pl + "|" + (l.pn || "") + (l.rt === "draw" ? "|a" : l.rt === "draw3" ? "|a3" : ""); }
-  function lOpt(l) { return { oct: l.oct || 0, pn: l.pn || null, ln: l.ln, pl: l.pl, rt: l.rt || "up" }; }
+  function lOpt(l) { return { oct: l.oct || 0, pn: l.pn || null, ln: l.ln, pl: l.pl, rt: l.rt || "up", eng: l.eng || null }; }
   function anyLane() { return U.LANES[Math.floor(Math.random() * U.LANES.length)]; }
   // v4 (Jeff 10/28: "a lock switch for bass/drum patterns"); v5.1 (Jeff 10/29:
   // "leave the bass and drums locked") makes it permanent, no switch: every bass
@@ -20854,11 +20863,11 @@
     });
     return bars.map(function (x) { return x.sort().join(" "); });
   }
-  function planKey(g, sec, inst, pat, patch, opt, vr) { return gKey(g) + "#" + sec + "#" + inst + "|" + pat + "|" + patch + "|" + ((opt && opt.pn) || "") + "|" + laneOf(g, opt) + "|" + ((opt && opt.pl) || "") + (opt && opt.rt === "draw" ? "|a" : opt && opt.rt === "draw3" ? "|a3" : "") + "#" + vr; }
+  function planKey(g, sec, inst, pat, patch, opt, vr) { return gKey(g) + "#" + sec + "#" + inst + "|" + pat + "|" + patch + "|" + ((opt && opt.pn) || "") + "|" + laneOf(g, opt) + "|" + ((opt && opt.pl) || "") + (opt && opt.rt === "draw" ? "|a" : opt && opt.rt === "draw3" ? "|a3" : "") + (opt && opt.eng ? "|e" + opt.eng : "") + "#" + vr; }
   function planOrder(vr) { var uses = {}, order = []; SCHED[vr].forEach(function (v) { if (!uses[v]) { uses[v] = 0; order.push(v); } uses[v]++; }); return { uses: uses, order: order }; }
   function nCodesOf(avail) { var n = 1; avail.forEach(function (a) { n *= a; }); return n; }
   function sigOf(g, sec, inst, pat, patch, opt, v, c) {
-    return barSigs(capture(buildSheet(g, sec, inst, pat, patch, v, { pn: opt && opt.pn, ln: opt && opt.ln, pl: opt && opt.pl, rt: opt && opt.rt, forceCode: c }), pat, v, 0), INST_BY[inst].strips, g.bpm);
+    return barSigs(capture(buildSheet(g, sec, inst, pat, patch, v, { pn: opt && opt.pn, ln: opt && opt.ln, pl: opt && opt.pl, rt: opt && opt.rt, eng: opt && opt.eng, forceCode: c }), pat, v, 0), INST_BY[inst].strips, g.bpm);
   }
   function sigPlan(g, sec, inst, pat, patch, opt, vr, E, avail) {
     var key = planKey(g, sec, inst, pat, patch, opt, vr);
@@ -20873,7 +20882,7 @@
   function planAsync(g, sec, inst, pat, patch, opt, v) {
     var vr = vrOf(v), key = planKey(g, sec, inst, pat, patch, opt, vr);
     if (!v || INST_BY[inst].cls === "drums" || planCache[key] || !elems(inst, vr).length) return Promise.resolve();
-    var J = buildSheet(g, sec, inst, pat, patch, v, { pn: opt && opt.pn, ln: opt && opt.ln, pl: opt && opt.pl, rt: opt && opt.rt, forceCode: 0 }).jamPlan;
+    var J = buildSheet(g, sec, inst, pat, patch, v, { pn: opt && opt.pn, ln: opt && opt.ln, pl: opt && opt.pl, rt: opt && opt.rt, eng: opt && opt.eng, forceCode: 0 }).jamPlan;
     var po = planOrder(vr), nCodes = nCodesOf(J.avail), sig = {}, tasks = [];
     po.order.forEach(function (vv) { sig[vv] = []; for (var c = 0; c < nCodes; c++) tasks.push([vv, c]); });
     return new Promise(function (done) {
@@ -20945,7 +20954,11 @@
     // 2026-11-01): the layer's choice on its strip, the house Juno elsewhere
     // one keyboard: the layer's engine, as a song's role draw takes it (fit x
     // pull, the keyboard's engines only) on the patch seed's own fork
-    if (d.kb) {
+    // a saved Juno or OB-Xa layer from the jam keeps its engine (opt.eng), set
+    // as the jam's layer set it (its pad set the poly voice too)
+    if (d.kb && opt && KB_NAME[opt.eng]) {
+      s[KB_ALIAS[d.strips[0]]] = opt.eng; if (d.strips[0] === "pad") s.polyVoice = opt.eng;
+    } else if (d.kb) {
       var kst = d.strips[0], kel = U.roleEngineList(kst, U.stripRole(kst, P), pl, P).filter(function (c) { return U.KEYBOARD_ENGINES.indexOf(c.id) >= 0; });
       s[KB_ALIAS[kst]] = U.pickWeighted(U.forkPrng(patchH, "roleDraw." + kst), kel).id;
     }
@@ -20980,7 +20993,14 @@
     if (Object.keys(by.minimoog).length) s.minimoogPatches = by.minimoog;
     if (Object.keys(by.fm).length) s.fmPatches = by.fm;
     s.satProbe = false;
+    s.keepEng = opt && KB_NAME[opt.eng] ? opt.eng : null;
     s.jamPicked = !!(opt && opt.pn && applyPick(inst, s, opt.pn, patchH));
+    // a kept engine whose jam patch was a retired one (a Juno sub on the bass):
+    // the draw's first roll on the same fork names it, and the card says so
+    if (d.kb && s.keepEng && !s.jamPicked) {
+      var kst2 = d.strips[0], first = U.pickWeighted(U.forkPrng(patchH, U.ROLE_BOOKS[s.keepEng].fork + kst2), U.rolePatchList(s.keepEng, U.stripRole(kst2, P), PS.lane, true));
+      if (U.keysRetired(s.keepEng, first.key)) s.keptWas = KB_NAME[s.keepEng] + " " + first.a.name;
+    }
     // the vocoder insert (2026-11-05, vocoder.js): the lead layer draws it on
     // its own patch seed's production fork against the page's room and the
     // layer's patch lane, then the carrier check on the patch it plays
@@ -20993,7 +21013,8 @@
     // loads the entry's disk and only then sets s.sampler (the planner's
     // captures get the stand-in, whose events are the taken strip's)
     // one keyboard: every keyboard layer draws the takeover the songs draw on its strip
-    if (U.resolveSampler && d.kb && !s.jamPicked) { var smp = U.resolveSampler(PS, U.drawSampler(patchH)); if (smp.n) s.samplerJam = smp; }
+    // (a saved Juno or OB-Xa layer from the jam: on the pad only, as the jam drew it)
+    if (U.resolveSampler && d.kb && !s.jamPicked && (!(opt && opt.eng) || d.strips[0] === "pad")) { var smp = U.resolveSampler(PS, U.drawSampler(patchH)); if (smp.n) s.samplerJam = smp; }
     // the kit across families (2026-11-06, the drum engine slice 4,
     // drumkits.js): the drums layers draw the engine's kit on their own patch
     // seed's drumKit fork against the layer's patch lane and machine, at the
@@ -21122,7 +21143,8 @@
         s.samplerJam = { strips: rec, n: 1, picked: true };
         return true;
       }
-      var kh = null; so.cands.forEach(function (c) { if (!kh && c.a.name === pn) kh = c; });
+      // a name in both books: a kept engine takes its own book's patch
+      var kh = null; so.cands.forEach(function (c) { if (c.a.name === pn && (!kh || (s.keepEng && kh.engine !== s.keepEng && c.engine === s.keepEng))) kh = c; });
       if (!kh) return false;
       var ku = {}; for (var kk in kh.a.range) ku[kk] = G.r();
       var KB = SYN[kh.engine];
@@ -21253,7 +21275,7 @@
     return r.done.then(function (res) {
       var buf = res.info ? res.buf : res, ms = Math.round(performance.now() - t0);
       renderLog.push({ inst: inst, sec: sec, v: v, ms: ms, buildMs: Math.round(tBuild), events: r.stats.events, dry: !!opt.dry });
-      var out = { buf: buf, patch: patchName(inst, s, opt), pattern: patternName(inst, s), options: patchList(inst, s), picked: s.jamPicked };
+      var out = { buf: buf, patch: patchName(inst, s, opt), pattern: patternName(inst, s), options: patchList(inst, s), picked: s.jamPicked, was: s.keptWas || null };
       if (res.info) { out.hits = res.hits; out.info = res.info; }
       return out;
     });
@@ -21384,7 +21406,7 @@
 
   // ---- buffer cache + render queue ----
   var cache = {}, busy = null;
-  function bkey(g, sec, l, v) { return gKey(g) + "#" + sec + "#" + lSig(l) + "#" + v; }
+  function bkey(g, sec, l, v) { return gKey(g) + "#" + sec + "#" + lSig(l) + "#" + v + (l.eng ? "#e" + l.eng : ""); }
   function jkey(x) { return x[4] ? dkey(x[0], x[1], x[2], x[3]) : bkey(x[0], x[1], x[2], x[3]); }
   function variantsFor(l) { return l.vr === 0 ? [0] : l.vr === 1 ? [0, 1, 2] : [0, 3, 4, 5, 6]; }
   function needs() {
@@ -21409,7 +21431,7 @@
     render(job[0], job[1], l.inst, l.pat, l.patch, job[3], job[4] ? Object.assign({ dry: true }, lOpt(l)) : lOpt(l)).then(function (r) {
       cache[job.k] = r; busy = null;
       if (job[4] && job[3] === 0 && l.pxOpen) pxRedraw(l);
-      if (job[3] === 0 && job[1] === G.sec && job.k === bkey(gSnap(), G.sec, l, 0)) { l.patchName = r.patch; l.patternName = r.pattern; l.patchOpts = r.options; l.picked = r.picked; drawLayers(); }
+      if (job[3] === 0 && job[1] === G.sec && job.k === bkey(gSnap(), G.sec, l, 0)) { l.patchName = r.patch; l.patternName = r.pattern; l.patchOpts = r.options; l.picked = r.picked; if (r.was && l.eng) l.was = r.was; drawLayers(); }
       setTimeout(pump, 0);
     }, function (e) { busy = null; console.error("render failed", e); setStatus("A render failed: " + e.message); });
   }
@@ -21620,7 +21642,7 @@
     setG("bpm", b);
   }
   function newPattern(l) { l.pat += 1 + (G.n % 5); G.n++; l.ln = patternLane(l.inst); l.rt = "draw3"; changed(); }
-  function newSound(l) { l.patch += 1 + (G.n % 3); l.pn = null; G.n++; l.pl = anyLane(); changed(); }
+  function newSound(l) { l.patch += 1 + (G.n % 3); l.pn = null; l.eng = l.was = null; G.n++; l.pl = anyLane(); changed(); }
   function setSwing(b) {
     var w = SWING[b];
     if (b === "r") { w = G.sw; for (var t = 0; t < 8 && w === G.sw; t++) w = +(SW_T[0] + (SW_T[1] - SW_T[0]) * Math.random()).toFixed(3); }
@@ -21670,7 +21692,8 @@
       L: G.L.map(function (l) { var a = [l.inst, l.pat, l.patch, l.vr, l.mute ? 1 : 0, l.oct || 0, l.db || 0, l.pn || "", U.LANES.indexOf(l.ln), U.LANES.indexOf(l.pl)];
         if (l.px && Object.keys(l.px).length) a.push(l.px);   // [10] the production module's overrides (slice 2: { strip: { fc, fe } })
         if (l.rt === "draw" || l.rt === "draw3") { if (a.length < 11) a.push(0); a.push(l.rt === "draw3" ? 2 : 1); }   // [11] around the root: 1 = the layer's draw (slices 1-2), 2 = with slice 3's roots and voicing; absent = up
-        return a; }) };
+        if (l.eng || l.was) { while (a.length < 12) a.push(0); a.push(l.eng || 0, l.was || 0); }   // [12] a kept jam engine, [13] what a retired jam layer was
+        return a; }), kb: 1 };
     if (G.prl) o.p = G.prl;
     if (G.fg) o.g = 1;   // the figure generators (2026-11-22): absent = a link from before them
     // effects slice 1: moved pans, per layer index (absent = every strip as drawn)
@@ -21705,12 +21728,14 @@
       else { G.sw = swingFor(old || "synthPop"); G.swb = "r"; for (var b in SWING) if (SWING[b] === G.sw) G.swb = b; }
       G.L = [];
       (o.L || []).slice(0, MAXL).forEach(function (a) {
+        // a link from the jam: its Juno and OB-Xa layers keep their engine, a Moog or FM layer says what it was
+        var eng = o.kb ? (KB_NAME[a[12]] ? a[12] : null) : JAM_ENGINE[a[0]] || null, was = o.kb ? (typeof a[13] === "string" && a[13] ? a[13] : null) : JAM_WAS[a[0]] || null;
         if (RETIRED_LAYER[a[0]]) a = [RETIRED_LAYER[a[0]]].concat(a.slice(1));   // one keyboard: a retired layer opens as the keyboard's part
         if (!INST_BY[a[0]]) return;
         // v1 links carry five fields; octave, fader and chosen patch default to 0, 0 and the seed's draw
         G.L.push({ id: G.n++, inst: a[0], pat: +a[1] || 1, patch: +a[2] || 1, vr: Math.max(0, Math.min(2, +a[3] || 0)), mute: !!a[4],
           oct: clampOct(a[0], a[5]), db: Math.max(DB_MIN, Math.min(DB_MAX, Math.round(+a[6] || 0))), pn: typeof a[7] === "string" && a[7] ? a[7] : null,
-          ln: lane(a[8]), pl: lane(a[9]), rt: a[11] === 2 ? "draw3" : a[11] === 1 ? "draw" : "up" });
+          ln: lane(a[8]), pl: lane(a[9]), rt: a[11] === 2 ? "draw3" : a[11] === 1 ? "draw" : "up", eng: eng, was: was });
         // slice 2: only the per-strip effects' overrides (fc chorus, fe echo);
         // a link from before (saturation, plate, sends, the old chorus) loads as drawn
         var px = a[10] && typeof a[10] === "object" ? pxClean(a[10]) : null;
@@ -21747,7 +21772,7 @@
       var d = INST_BY[l.inst], c = el("div", "layer" + (l.mute ? " muted" : "") + (playing && l.playSig !== lSig(l) ? " wait" : ""));
       c.style.borderLeftColor = { drums: "var(--or)", bass: "var(--yel)", keys: "var(--wht)", mono: "var(--red)" }[d.cls];
       if (playing && l.playSig !== lSig(l)) c.style.borderLeftColor = "#666";
-      var hd = el("div", "row hd"); hd.appendChild(el("div", "name", d.label));
+      var hd = el("div", "row hd"); hd.appendChild(el("div", "name", d.label + (l.was ? " · was " + l.was : "")));
       // patch: the book's named patches; the top entry is the random draw, named
       var sel = el("select", "pick"); sel.title = "patch";
       var cur = l.pn && l.picked !== false ? l.pn : "";
@@ -21755,7 +21780,7 @@
       (l.patchOpts || []).forEach(function (op) { var o = el("option", null, op.label); o.value = op.id; sel.appendChild(o); });
       if (cur && !(l.patchOpts || []).some(function (op) { return op.id === cur; })) { var ox = el("option", null, l.pn); ox.value = cur; sel.appendChild(ox); }
       sel.value = cur;
-      sel.onchange = function () { if (sel.value) { l.pn = sel.value; changed(); } else newSound(l); };
+      sel.onchange = function () { if (sel.value) { l.pn = sel.value; l.eng = l.was = null; changed(); } else newSound(l); };
       hd.appendChild(sel); c.appendChild(hd);
       c.appendChild(el("div", "sub", l.patternName ? "pattern: " + l.patternName : "rendering…"));
       var r1 = el("div", "row ctl");
