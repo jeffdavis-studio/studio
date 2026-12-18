@@ -1,9 +1,9 @@
 let R, w, h, unit, size, bw, bh, du, dv, turn, flipu, flipv, sl, bow, c, k, rise, opp, side, stepped, span, full, n, step, lines, lpts, cpts, rpts, cx, cy, r, shapes;
-let gw = 24;
-let gh = 18;
+let gw = 54;
+let gh = 54;
 let cap = 4;
-let marginx = 4;
-let marginy = 3;
+let marginx = 9;
+let marginy = 9;
 let grid = false;
 
 function setup() {
@@ -13,20 +13,20 @@ function setup() {
   unit = w / gw;
   createCanvas(w, h);
   noFill();
-  strokeCap(ROUND);
-  strokeJoin(ROUND);
+  strokeCap(SQUARE);
+  strokeJoin(MITER);
 
-  // base rectangle, whole units: for each short side from 6 to 10, the longest
-  // side that keeps the area at 100 or less. No length is used twice.
-  // The two that fit tall inside the margin can also stand tall.
+  // base rectangle, whole units, on the 8.5 in sheet of 54 units with
+  // 9 unit margins: the 24 square and three wide forms of about the same
+  // area, each also standing tall.
   size = R.random_choice([
-    [10, 10],
-    [11, 9],
-    [9, 11],
-    [12, 8],
-    [8, 12],
-    [14, 7],
-    [16, 6],
+    [24, 24],
+    [28, 20],
+    [20, 28],
+    [32, 18],
+    [18, 32],
+    [36, 16],
+    [16, 36],
   ]);
   bw = size[0];
   bh = size[1];
@@ -42,6 +42,15 @@ function setup() {
   flipu = R.random_bool(0.5);
   flipv = R.random_bool(0.5);
 
+  // opposite side: 0 untouched, 1 parallel (same line shifted), 2 mirrored
+  opp = R.random_int(0, 2);
+  // the largest slant: a third of the width or 8 units. When both sides slant
+  // the form keeps more than three quarters of 576: (du - slant) * dv > 432
+  let most = min(4, floor(du / 6));
+  if (opp > 0) {
+    most = min(most, ceil((du - 432 / dv) / 2) - 1);
+  }
+
   // 0 to 3 dividing lines (none one time in three), and one side: slant and bow,
   // either can be absent.
   // A bow only goes outward. At least one change from the base rectangle:
@@ -55,25 +64,21 @@ function setup() {
       lines = R.random_int(1, cap - 1);
     }
     bow = R.random_bool(0.4);
-    // no curve if it would enter the margin: 4 units left and right
-    // (the widest form is 16), 3 units top and bottom
-    if (du / 2 + 1 > (turn ? gh / 2 - marginy : gw / 2 - marginx)) {
+    // no curve if it would enter the margin
+    if (du / 2 + 2 > (turn ? gh / 2 - marginy : gw / 2 - marginx)) {
       bow = false;
     }
     if (R.random_bool(0.5)) {
-      sl = R.random_int(1, min(4, floor(du / 3)));
+      sl = 2 * R.random_int(1, most);
     }
   }
   c = dist(0, 0, sl, dv);
   rise = 0;
   k = 0;
   if (bow) {
-    rise = 1;
+    rise = 2;
     k = (c * c / 4 - rise * rise) / (2 * rise * c);
   }
-
-  // opposite side: 0 untouched, 1 parallel (same line shifted), 2 mirrored
-  opp = R.random_int(0, 2);
 
   // the changed side as points, in units. An arc rises a whole number of units
   // from the side; its center is k side lengths from the middle of the side.
@@ -122,7 +127,7 @@ function setup() {
   }
 
   // subdivision: one side slides into the form, leaving 0 to 3 dividing lines,
-  // either equal pieces or steps of 1 or 2 units from that side
+  // either equal pieces or steps of 4 units from that side
   side = R.random_int(0, 3);
   if (bow && side == 0) {
     side = R.random_int(1, 3);
@@ -143,25 +148,18 @@ function setup() {
   // equal pieces: the units have to allow it. Thirds that do not fit try
   // quarters, quarters try thirds, and after that halves.
   n = lines + 1;
-  if (n > 2 && (span % n != 0 || (span / n < 2 && full > 8))) {
+  if (n > 2 && (span % n != 0 || (span / n < 4 && full > 16))) {
     n = 7 - n;
   }
-  if (span % n != 0 || (span / n < 2 && full > 8)) {
+  if (span % n != 0 || (span / n < 4 && full > 16)) {
     n = 2;
   }
   // an odd distance has no halves: steps instead
   if (span % n != 0) {
     stepped = true;
   }
-  // steps: one unit only when the whole form is 8 units or less in that
-  // direction, and they can reach the halfway mark but never cross it
-  step = 2;
-  if (full <= 8) {
-    step = R.random_int(1, 2);
-  }
-  if (span < 4) {
-    step = 1;
-  }
+  // steps of 4 units; they can reach the halfway mark but never cross it
+  step = 4;
   if (lines > 0 && stepped) {
     lines = min(lines, floor(span / step / 2));
   }
@@ -243,18 +241,12 @@ function setup() {
   }
 
   window.$features = {
-    Size: bw + ' x ' + bh,
-    Slant: sl,
-    Bow: rise,
-    Opposite: ['Straight', 'Parallel', 'Mirrored'][opp],
-    Division: lines == 0 ? 'None' : stepped ? 'Steps' : 'Equal',
-    Shapes: lines + 1,
     Date: new Date(Date.UTC(2027, 0, 1 + tokenData.tokenId % 1000000)).toLocaleDateString('en-US', {timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric'}),
   };
 }
 
 function draw() {
-  background(250);
+  background(255);
   if (grid) {
     stroke(225);
     strokeWeight(1);
@@ -265,10 +257,18 @@ function draw() {
       line(0, i * unit, w, i * unit);
     }
   }
-  stroke(70);
-  strokeWeight(unit / 12);
+  // trim marks on a letter page, a quarter inch long, where the square is cut
+  // from the sheet
+  if (h > w) {
+    stroke(0);
+    strokeWeight(2);
+    line(0, w + 1, 90, w + 1);
+    line(w - 90, w + 1, w, w + 1);
+  }
+  stroke(0);
+  strokeWeight(unit / 2);
   push();
-  translate(w / 2, h / 2);
+  translate(w / 2, w / 2);
   if (turn) {
     rotate(HALF_PI);
   }
@@ -306,8 +306,26 @@ function draw() {
 }
 
 function keyPressed() {
-  if (key === 's') {
-    saveCanvas(tokenData.hash, 'png');
+  // print files at 360 pixels to the inch: s the 8.5 in square,
+  // p a letter page with the square at the top and trim marks
+  if (key === 's' || key === 'p') {
+    grid = false;
+    pixelDensity(1);
+    w = 3060;
+    h = 3060;
+    if (key === 'p') {
+      h = 3960;
+    }
+    unit = w / gw;
+    resizeCanvas(w, h);
+    redraw();
+    saveCanvas(tokenData.hash + (key === 'p' ? '-letter' : ''), 'png');
+    pixelDensity(displayDensity());
+    w = min(windowWidth, (windowHeight * gw) / gh);
+    h = (w * gh) / gw;
+    unit = w / gw;
+    resizeCanvas(w, h);
+    redraw();
   }
   if (key === 'g') {
     grid = !grid;
