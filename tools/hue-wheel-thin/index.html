@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hue wheel, thinning</title>
+<style>
+  html, body { margin: 0; background: #fff; color: #111; }
+  body { font: 13px/1.35 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif; padding: 12px 24px 28px; overflow-x: hidden; }
+  h1 { font-size: 15px; font-weight: 600; margin: 0 0 2px; }
+  p { margin: 0; }
+  .why { color: #333; max-width: 980px; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 10px 0 6px; }
+  .bar .sep { flex: 0 0 14px; width: 14px; height: 1px; }
+  .bar .lab { color: #555; }
+  .bar .count { font-weight: 600; flex: 0 0 auto; }
+  button { font: inherit; color: #111; background: #fff; border: 1px solid #999; padding: 4px 10px; margin: 0; cursor: pointer; -webkit-appearance: none; appearance: none; border-radius: 0; }
+  button[aria-pressed="true"] { background: #111; color: #fff; border-color: #111; }
+  button:disabled { color: #aaa; border-color: #ccc; cursor: default; }
+  .main { display: grid; grid-template-columns: minmax(0, 63fr) minmax(0, 37fr); column-gap: 28px; align-items: start; }
+  .left { min-width: 0; width: 100%; }
+  .wheels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 8px; min-width: 0; }
+  .wheelbox { min-width: 0; width: 100%; }
+  .wheelbox h2, .panel h2, .pairs h2, .out h2, .removed h2 { font-size: 12px; font-weight: 600; margin: 0 0 3px; }
+  .wheelbox h2 { text-align: center; }
+  .wheelbox svg { display: block; width: 100%; height: auto; }
+  .wheelbox svg text { font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif; fill: #111; dominant-baseline: central; pointer-events: none; }
+  .wheelbox svg path.w { cursor: pointer; }
+  .note { font-size: 11px; color: #444; margin-top: 2px; text-align: center; min-height: 30px; }
+  .removed { margin-top: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px 10px; min-height: 40px; }
+  .chip { flex: 0 0 auto; cursor: pointer; }
+  .chip .row { margin: 0; }
+  .chip .ang { font-size: 10px; text-align: center; color: #111; margin-top: 2px; white-space: nowrap; }
+  .panels { min-width: 0; width: 100%; }
+  .panel { margin: 0 0 12px; }
+  .panel h2 span { font-weight: 400; color: #333; }
+  .row { display: flex; flex-wrap: nowrap; margin: 0 0 5px; line-height: 0; }
+  .row i { display: block; flex: 0 0 auto; }
+  .pairs { margin-top: 12px; }
+  .pairgrid { display: flex; flex-wrap: wrap; }
+  .pair { flex: 0 0 auto; cursor: pointer; }
+  .pair .ang { font-size: 11px; text-align: center; color: #111; margin-top: 2px; white-space: nowrap; }
+  .pair.on .ang { font-weight: 700; }
+  .out { margin-top: 14px; }
+  .out .lines { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-word; margin: 2px 0 6px; -webkit-user-select: all; user-select: all; }
+  .small { font-size: 11px; color: #555; }
+  @media (max-width: 900px) {
+    body { padding: 10px 12px 24px; }
+    .main { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
+  }
+</style>
+</head>
+<body>
+<h1>Hue wheel, thinning</h1>
+<p class="why">This wheel starts with more hues than you need, at even steps. Take out hues that sit too close to their neighbors: select a wedge and press Delete, and that hue and the one across the wheel leave together. The wheel redraws with what is left, so across the wheel is always the complement. Removed pairs wait under the wheel; click one to put it back.</p>
+
+<div class="bar">
+  <span class="lab">Start with</span>
+  <button id="start36" type="button">36</button>
+  <button id="start48" type="button">48</button>
+  <button id="start72" type="button">72</button>
+  <button id="reset" type="button">Reset</button>
+  <span class="count" id="count"></span>
+  <span class="sep"></span>
+  <button id="remove" type="button" title="Delete or Backspace key">Remove pair</button>
+  <button id="left" type="button" title="Left arrow key. Shift moves 5.">&#9664; hue &minus;1</button>
+  <button id="right" type="button" title="Right arrow key. Shift moves 5.">hue +1 &#9654;</button>
+  <button id="undo" type="button" title="Cmd+Z">Undo</button>
+  <span class="sep"></span>
+  <span class="lab">On paper shows</span>
+  <button id="viewA" type="button">Strongest printable</button>
+  <button id="viewB" type="button">Printer's translation</button>
+</div>
+<p class="small">Click a wedge. Delete takes out it and its complement. Left and right arrows move its hue 1 (Shift: 5), never past a neighbor. Up and down arrows change the wedge. Yellow stays at 60 unless you take it out.</p>
+
+<div class="main">
+  <div class="left">
+    <div class="wheels">
+      <div class="wheelbox">
+        <h2>Full strength (S 100, B 100)</h2>
+        <svg id="wheelFull" viewBox="0 0 520 520" role="img" aria-label="Full strength wheel"></svg>
+        <p class="note">Numbers are HSB hue angles.</p>
+      </div>
+      <div class="wheelbox">
+        <h2 id="paperTitle">On paper</h2>
+        <svg id="wheelPaper" viewBox="0 0 520 520" role="img" aria-label="On paper wheel"></svg>
+        <p class="note" id="paperNote"></p>
+      </div>
+    </div>
+    <div class="removed">
+      <h2>Removed pairs <span class="small" style="font-weight:400" id="removedNote">(click one to put it back)</span></h2>
+      <div class="chips" id="chips"></div>
+    </div>
+  </div>
+  <div class="panels" id="panels">
+    <div class="panel">
+      <h2>Neighbors <span id="capN"></span></h2>
+      <div class="row" id="nFull"></div>
+      <div class="row" id="nPaper"></div>
+    </div>
+    <div class="panel">
+      <h2>Complement <span id="capC"></span></h2>
+      <div class="row" id="cFull"></div>
+      <div class="row" id="cPaper"></div>
+    </div>
+    <div class="panel">
+      <h2>Blend through gray <span id="capB"></span></h2>
+      <div class="row" id="bFull"></div>
+      <div class="row" id="bPaper"></div>
+    </div>
+    <p class="small">In each panel the top row is full strength and the bottom row is on paper.</p>
+  </div>
+</div>
+
+<div class="pairs">
+  <h2 id="pairsTitle">Pairs across the wheel</h2>
+  <div class="pairgrid" id="pairgrid"></div>
+</div>
+
+<div class="out">
+  <h2>Your wheel</h2>
+  <div class="lines" id="lines"></div>
+  <button id="copy" type="button">Copy</button>
+  <span class="small" id="copied"></span>
+  <p class="small" style="margin-top:6px">First line: the hue angles left, in wheel order from the top. Second line: the same hues as the strongest printable colors, H S B. Third line: the same hues as the printer's translation, H S B. This page's address holds the same wheel, so a reload or a shared link brings it back.</p>
+</div>
+
+<script>
+"use strict";
+/* Tables for every whole HSB hue 0..359 of the full-strength color, computed offline from Moab's ICC profile
+   (MOAB Entrada Rag Natural P900 UPPPM.icc, sha256 d5fee395c8bac1dc197cb0a5a612b0336153c7301ac63a0ff7667e1c4cd84535). PRINTABLE: [H,S,B] of the strongest color of the same Oklab hue inside both the
+   printer's range and sRGB, pulled in 3 percent. TRANSLATION: [r,g,b] of sRGB -> paper profile -> sRGB, relative colorimetric. */
+var PRINTABLE = [[3,88,93],[4,89,93],[4,88,93],[4,88,93],[4,88,93],[5,89,93],[5,88,93],[6,90,94],[7,90,94],[8,91,94],[8,90,95],[9,91,95],[10,91,95],[11,92,96],[12,93,97],[13,92,97],[14,93,98],[15,93,99],[16,93,99],[17,93,99],[18,93,99],[19,93,99],[20,93,99],[21,92,99],[22,92,99],[23,92,99],[24,92,99],[25,92,99],[26,92,99],[27,92,99],[28,92,99],[29,91,99],[30,91,99],[31,91,99],[32,90,99],[33,90,99],[34,90,99],[35,90,99],[36,89,99],[37,88,99],[38,88,99],[39,88,99],[40,87,99],[41,87,99],[42,87,99],[43,86,99],[45,89,99],[46,89,99],[47,88,99],[48,86,99],[49,86,99],[50,85,99],[51,84,99],[52,87,100],[53,87,100],[54,87,100],[55,87,100],[57,85,99],[58,85,99],[59,83,98],[60,86,95],[61,85,95],[62,86,94],[63,87,93],[65,84,93],[66,85,92],[67,86,91],[68,85,91],[69,86,90],[70,87,89],[72,84,89],[72,88,88],[74,85,88],[75,86,87],[75,89,86],[77,87,86],[78,87,85],[79,88,84],[81,86,84],[81,88,83],[81,90,82],[84,86,82],[84,89,81],[87,85,81],[86,89,80],[89,86,80],[89,88,79],[91,87,79],[91,88,78],[91,90,77],[93,89,77],[94,89,76],[97,86,76],[96,89,75],[99,87,75],[99,88,74],[98,91,73],[100,89,73],[102,87,73],[104,86,73],[105,85,73],[105,86,72],[107,84,72],[108,84,72],[110,83,72],[111,82,72],[112,82,72],[114,81,72],[110,84,71],[112,83,71],[112,83,71],[114,82,71],[114,82,71],[115,82,71],[116,81,71],[116,81,71],[118,80,71],[118,80,71],[118,80,71],[119,80,71],[119,80,71],[119,80,71],[119,80,71],[120,80,71],[121,81,71],[122,82,71],[122,82,71],[124,84,71],[124,84,71],[125,85,71],[122,82,70],[124,85,70],[129,90,71],[127,86,71],[127,85,71],[131,88,72],[132,89,72],[131,86,72],[132,86,72],[133,86,72],[136,89,73],[136,87,73],[136,85,73],[137,85,73],[138,85,73],[140,85,74],[143,89,74],[143,87,74],[144,87,74],[144,85,74],[145,85,74],[147,87,75],[148,87,75],[151,89,76],[150,85,76],[152,88,76],[152,85,76],[153,85,76],[155,86,76],[156,86,76],[157,86,76],[158,85,76],[159,85,76],[160,85,77],[161,84,77],[162,84,77],[164,85,78],[165,86,78],[166,85,78],[167,84,78],[168,84,79],[170,87,79],[171,86,79],[172,86,79],[173,85,79],[174,84,79],[175,83,79],[176,83,79],[178,83,78],[179,83,78],[180,83,79],[181,83,80],[182,85,82],[183,87,83],[184,85,85],[186,86,87],[187,87,89],[188,87,91],[189,87,93],[190,87,95],[191,88,97],[192,87,98],[193,88,97],[194,90,97],[195,89,96],[197,88,96],[198,87,95],[199,87,94],[200,85,92],[201,89,92],[201,92,91],[203,89,90],[203,93,89],[205,90,88],[205,94,87],[207,92,86],[208,91,84],[209,92,83],[210,92,82],[210,95,81],[211,96,80],[212,96,78],[213,97,77],[214,96,75],[215,97,74],[216,97,72],[218,95,71],[219,93,71],[220,90,71],[221,88,71],[221,88,71],[222,86,71],[222,86,70],[222,86,70],[223,85,70],[223,85,70],[223,85,70],[223,85,70],[223,85,70],[223,85,70],[224,84,70],[224,84,70],[224,84,70],[224,84,70],[223,85,70],[223,85,70],[223,85,70],[223,85,70],[223,85,70],[223,85,70],[223,85,70],[224,84,70],[225,82,70],[225,82,70],[225,82,70],[226,80,70],[226,80,70],[227,78,70],[228,77,70],[229,75,70],[229,75,70],[231,73,69],[231,72,69],[233,70,68],[235,68,68],[236,67,68],[237,66,68],[238,64,68],[240,62,68],[242,62,68],[243,62,68],[245,62,68],[247,62,68],[248,62,69],[250,62,69],[251,62,69],[253,62,69],[254,61,69],[255,60,69],[256,59,69],[258,59,69],[260,59,69],[261,59,70],[263,59,70],[264,59,71],[265,59,71],[268,59,71],[269,58,71],[271,58,71],[271,57,72],[272,57,72],[274,58,71],[276,58,70],[277,58,71],[279,59,70],[280,60,69],[282,62,68],[283,62,67],[285,63,67],[286,64,66],[287,64,66],[288,64,66],[291,65,64],[291,65,64],[293,65,64],[295,64,64],[295,63,65],[297,62,65],[299,62,65],[299,62,66],[301,61,67],[303,62,68],[304,63,68],[305,65,67],[307,66,67],[308,67,68],[309,67,69],[310,69,69],[311,70,69],[312,71,70],[313,70,71],[315,70,73],[315,71,73],[317,73,74],[318,72,76],[319,72,78],[321,71,80],[322,71,82],[324,70,85],[325,68,90],[326,67,93],[327,68,95],[329,68,98],[329,70,99],[330,72,99],[331,75,99],[331,77,98],[332,79,97],[333,81,96],[334,83,96],[335,83,95],[336,85,95],[336,86,94],[338,85,94],[339,85,94],[340,85,93],[341,85,93],[342,85,93],[343,85,93],[344,86,93],[345,86,93],[346,87,93],[347,87,92],[348,87,92],[349,87,91],[349,89,91],[350,90,91],[352,88,91],[353,88,91],[355,86,91],[356,86,91],[357,85,92],[358,86,91],[359,85,92],[359,86,91],[0,85,91],[1,86,92],[2,87,92],[2,87,92],[2,87,93]];
+var TRANSLATION = [[246,49,19],[246,50,19],[246,50,19],[247,51,19],[247,51,19],[247,52,19],[248,53,18],[248,54,18],[249,56,17],[249,57,16],[249,58,14],[250,60,12],[251,61,11],[251,63,8],[252,65,6],[253,67,4],[254,70,3],[255,74,2],[255,77,1],[255,81,0],[254,85,0],[255,89,0],[255,94,0],[255,98,1],[255,102,2],[255,107,2],[255,111,2],[255,115,2],[255,119,1],[255,123,0],[255,128,0],[255,132,1],[255,136,1],[255,140,1],[255,144,1],[255,149,1],[255,153,1],[255,157,1],[255,161,1],[255,166,1],[255,170,1],[255,174,1],[255,179,1],[255,183,1],[255,187,0],[255,191,1],[255,196,1],[255,200,0],[255,204,0],[255,208,0],[254,212,0],[254,216,0],[255,221,0],[255,225,0],[254,229,0],[254,233,0],[254,237,0],[254,242,0],[254,246,0],[254,246,0],[252,246,0],[248,244,0],[243,243,0],[238,241,0],[234,240,0],[230,239,0],[227,238,0],[224,238,0],[221,237,0],[217,236,1],[214,235,8],[211,234,14],[208,233,18],[205,232,19],[201,231,21],[198,230,23],[195,229,24],[191,228,26],[188,227,27],[185,226,29],[181,225,30],[178,225,31],[175,224,32],[172,223,33],[169,222,34],[166,221,35],[164,221,36],[161,220,37],[159,219,38],[156,218,39],[154,218,40],[151,217,40],[149,217,41],[147,216,42],[145,216,43],[144,215,43],[142,215,44],[140,214,44],[139,214,45],[137,213,45],[136,213,46],[135,213,46],[133,212,47],[132,212,47],[131,212,47],[130,211,47],[129,211,48],[128,211,48],[127,211,48],[127,210,48],[126,210,48],[125,210,49],[125,210,49],[124,210,49],[124,210,49],[124,210,49],[123,209,49],[123,209,49],[123,209,49],[123,209,49],[122,209,49],[122,209,50],[122,209,50],[122,209,51],[122,209,52],[122,209,52],[122,209,53],[122,209,54],[121,209,55],[121,209,57],[120,209,58],[120,209,60],[119,209,62],[119,209,63],[118,209,65],[118,209,68],[118,209,70],[117,210,73],[117,210,75],[116,210,78],[116,210,81],[116,210,84],[116,210,87],[116,211,90],[115,211,93],[115,211,97],[115,211,100],[115,212,104],[115,212,107],[115,212,111],[115,213,114],[116,213,118],[116,213,121],[117,214,124],[118,214,127],[118,215,130],[119,215,134],[120,216,137],[121,216,140],[121,217,143],[122,217,146],[123,218,149],[124,218,152],[124,218,155],[124,219,159],[124,219,163],[124,219,166],[125,220,170],[125,220,173],[125,220,177],[124,220,181],[124,220,185],[124,220,190],[124,220,194],[125,221,198],[125,221,203],[124,221,207],[124,221,212],[124,222,217],[125,222,221],[125,222,226],[120,221,229],[115,220,231],[110,219,233],[102,217,236],[94,216,239],[82,214,242],[69,212,244],[56,211,247],[40,210,250],[23,208,252],[0,206,253],[0,201,252],[0,197,250],[0,192,249],[0,187,248],[0,183,246],[21,178,245],[44,173,243],[47,169,240],[36,164,239],[34,160,236],[35,155,234],[33,151,233],[30,147,231],[26,144,230],[23,140,228],[18,135,225],[14,132,223],[11,128,222],[13,124,219],[21,120,217],[21,115,214],[21,111,212],[22,107,210],[26,103,207],[28,99,204],[30,96,201],[32,92,199],[33,89,196],[33,85,194],[34,83,192],[33,80,191],[32,78,189],[31,77,188],[29,75,187],[28,74,185],[27,72,184],[26,71,183],[25,70,182],[24,69,181],[23,69,181],[22,68,180],[22,68,179],[21,67,179],[21,67,178],[20,66,178],[20,66,177],[20,66,177],[20,66,177],[19,66,177],[20,66,177],[21,66,177],[22,66,177],[22,66,177],[24,66,177],[25,66,177],[26,66,177],[28,66,177],[29,66,177],[31,66,177],[33,66,177],[35,66,177],[37,66,177],[40,66,178],[43,66,178],[45,66,178],[49,66,178],[52,66,178],[56,66,178],[60,66,178],[63,66,178],[67,66,178],[71,66,178],[74,66,179],[78,66,179],[81,67,179],[85,67,179],[89,68,179],[93,68,180],[97,69,180],[101,69,180],[104,70,181],[108,70,181],[112,71,181],[116,72,181],[120,72,181],[123,73,181],[127,74,182],[131,74,181],[134,74,181],[138,73,181],[141,72,181],[144,72,181],[148,72,181],[151,72,181],[155,72,181],[159,73,181],[163,73,181],[167,74,181],[171,74,181],[175,75,181],[178,76,181],[182,77,181],[186,78,181],[189,78,180],[193,79,180],[197,80,180],[201,81,180],[205,83,180],[209,84,180],[211,83,180],[213,83,179],[215,82,178],[217,82,178],[219,81,177],[221,80,176],[223,79,175],[225,78,174],[226,77,173],[228,76,172],[229,75,171],[231,74,169],[232,72,168],[233,71,166],[234,69,165],[235,67,163],[237,65,161],[238,63,159],[239,61,157],[241,58,155],[242,56,153],[243,53,151],[245,51,149],[246,48,147],[247,45,145],[248,43,141],[248,40,138],[248,38,134],[248,36,130],[247,34,127],[246,34,123],[245,34,119],[245,34,114],[245,35,110],[245,36,106],[244,36,102],[244,37,97],[244,36,93],[244,35,89],[244,35,85],[245,36,80],[245,37,76],[245,39,72],[245,40,68],[245,42,64],[245,41,59],[244,41,55],[244,40,50],[244,41,46],[244,42,43],[244,42,39],[244,42,35],[244,43,31],[244,43,27],[244,43,23],[244,45,22],[245,46,22],[245,47,21],[246,48,20]];
+var PAPER_NAME = "Entrada Rag Natural";
+/* Even steps of CAM16-UCS hue change around the pure HSB ring from yellow (H 60), whole-number hues. */
+var STARTS = {"36":[60,69,80,98,142,155,164,171,177,183,188,192,197,203,209,218,241,258,267,275,283,292,302,311,320,329,336,345,356,17,25,31,36,41,47,53],"48":[60,67,74,83,98,137,149,157,164,169,174,179,183,186,190,194,197,201,206,211,218,230,253,261,267,273,279,285,292,299,307,314,320,326,333,338,345,352,10,19,25,30,34,38,41,45,50,54],"72":[60,64,69,74,80,87,98,129,142,149,155,160,164,168,171,174,177,180,183,185,188,190,192,195,197,200,203,206,209,213,218,225,241,253,258,263,267,271,275,279,283,287,292,297,302,307,311,316,320,324,329,333,336,340,345,349,356,10,17,21,25,28,31,34,36,39,41,44,47,50,53,56]};
+var KEY = "hue-wheel-thin-v1";
+var state = fresh(48);
+var undo = [];
+
+function fresh(n) { return { n: n, hues: STARTS[n].slice(), removed: [], sel: 1, view: "a" }; }
+function half() { return state.n / 2; }
+function isOut(i) { return state.removed.indexOf(i % half()) >= 0; }
+function remaining() { var r = [], i; for (i = 0; i < state.n; i++) if (!isOut(i)) r.push(i); return r; }
+function partner(i) { return (i + half()) % state.n; }
+
+/* ---------- color ---------- */
+function hsb2rgb(h, s, b) {
+  h = ((h % 360) + 360) % 360; s /= 100; b /= 100;
+  var c = b * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = b - c, r, g, bl;
+  if (h < 60) { r = c; g = x; bl = 0; } else if (h < 120) { r = x; g = c; bl = 0; }
+  else if (h < 180) { r = 0; g = c; bl = x; } else if (h < 240) { r = 0; g = x; bl = c; }
+  else if (h < 300) { r = x; g = 0; bl = c; } else { r = c; g = 0; bl = x; }
+  return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((bl + m) * 255)];
+}
+function rgb2hsb(rgb) {
+  var r = rgb[0] / 255, g = rgb[1] / 255, b = rgb[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, h = 0;
+  if (d > 0) { if (mx === r) h = ((g - b) / d) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
+  return [Math.round(h) % 360, Math.round(mx ? d / mx * 100 : 0), Math.round(mx * 100)];
+}
+function css(rgb) { return "rgb(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ")"; }
+function lin(c) { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+function gam(c) { c = c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; return Math.round(Math.min(1, Math.max(0, c)) * 255); }
+function rgb2ok(rgb) {
+  var r = lin(rgb[0]), g = lin(rgb[1]), b = lin(rgb[2]);
+  var l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  var m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  var s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
+}
+function ok2rgb(L, a, b) {
+  var l = L + 0.3963377774 * a + 0.2158037573 * b, m = L - 0.1055613458 * a - 0.0638541728 * b, s = L - 0.0894841775 * a - 1.2914855480 * b;
+  l = l * l * l; m = m * m * m; s = s * s * s;
+  return [gam(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s), gam(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s), gam(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)];
+}
+/* Blend between an opposite pair, as on the 12/17 tuner. Each end keeps its own hue. In the plane where the two hues
+   are exactly opposite the ends are (L1, +C1) and (L2, -C2), joined by a straight line that crosses gray at
+   t0 = C1 / (C1 + C2). 11 swatches: 5 even steps to that gray, the gray, 5 even steps on to the second color. */
+function blend(A, B) {
+  var a = rgb2ok(A), b = rgb2ok(B), C1 = Math.hypot(a[1], a[2]), C2 = Math.hypot(b[1], b[2]);
+  var t0 = C1 + C2 > 0 ? C1 / (C1 + C2) : 0.5, Lg = a[0] + (b[0] - a[0]) * t0, out = [], i, s;
+  for (i = 0; i <= 10; i++) {
+    if (i === 0) out.push(A.slice());
+    else if (i === 10) out.push(B.slice());
+    else if (i <= 5) { s = i / 5; out.push(ok2rgb(a[0] + (Lg - a[0]) * s, a[1] * (1 - s), a[2] * (1 - s))); }
+    else { s = (i - 5) / 5; out.push(ok2rgb(Lg + (b[0] - Lg) * s, b[1] * s, b[2] * s)); }
+  }
+  return out;
+}
+function fullRgb(h) { return hsb2rgb(h, 100, 100); }
+function paperRgb(h) { return state.view === "a" ? hsb2rgb(PRINTABLE[h][0], PRINTABLE[h][1], PRINTABLE[h][2]) : TRANSLATION[h].slice(); }
+function paperHsb(h) { return state.view === "a" ? PRINTABLE[h] : rgb2hsb(TRANSLATION[h]); }
+
+/* ---------- state ---------- */
+function u(h) { return (h - 60 + 360) % 360; }        // position past yellow, 0..359
+function valid(s) {
+  if (!STARTS[s.n] || !Array.isArray(s.hues) || s.hues.length !== s.n || s.hues[0] !== 60) return false;
+  var i, h = s.hues, hf = s.n / 2;
+  for (i = 0; i < s.n; i++) if (!(h[i] >= 0 && h[i] < 360 && Math.floor(h[i]) === h[i])) return false;
+  for (i = 0; i < s.removed.length; i++) if (!(s.removed[i] >= 0 && s.removed[i] < hf) || s.removed.indexOf(s.removed[i]) !== i) return false;
+  if (s.removed.length >= hf) return false;
+  var prev = -1;
+  for (i = 0; i < s.n; i++) { if (s.removed.indexOf(i % hf) >= 0) continue; if (u(h[i]) <= prev) return false; prev = u(h[i]); }
+  return true;
+}
+function encode() { return "n=" + state.n + "&h=" + state.hues.join(",") + "&x=" + state.removed.slice().sort(function (a, b) { return a - b; }).join(",") + "&i=" + state.sel + "&v=" + state.view; }
+function decode(str) {
+  if (!str) return null;
+  var o = {}; str.replace(/^#/, "").split("&").forEach(function (kv) { var p = kv.split("="); o[p[0]] = decodeURIComponent(p[1] || ""); });
+  if (!o.h || !o.n) return null;
+  var s = { n: parseInt(o.n, 10), hues: o.h.split(",").map(Number), removed: o.x ? o.x.split(",").map(Number) : [], sel: parseInt(o.i, 10), view: o.v === "b" ? "b" : "a" };
+  if (!valid(s)) return null;
+  if (!(s.sel >= 0 && s.sel < s.n) || s.removed.indexOf(s.sel % (s.n / 2)) >= 0) {
+    s.sel = 0; while (s.removed.indexOf(s.sel % (s.n / 2)) >= 0) s.sel++;
+  }
+  return s;
+}
+/* the address is written 300 ms after the last change: Safari blocks more than about 100 address changes in a few seconds */
+var hashTimer = null;
+function writeHash() { hashTimer = null; var e = encode(); if (location.hash.replace(/^#/, "") === e) return; try { history.replaceState(null, "", "#" + e); } catch (x) { location.hash = e; } }
+function save() {
+  try { localStorage.setItem(KEY, encode()); } catch (x) {}
+  if (hashTimer) clearTimeout(hashTimer);
+  hashTimer = setTimeout(writeHash, 300);
+}
+function load() {
+  var s = decode(location.hash), stored = null;
+  if (!s) { try { stored = localStorage.getItem(KEY); } catch (x) {} s = decode(stored); }
+  if (s) state = s;
+}
+function copyState(s) { return { n: s.n, hues: s.hues.slice(), removed: s.removed.slice(), sel: s.sel, view: s.view }; }
+function snapshot() { undo.push(copyState(state)); if (undo.length > 300) undo.shift(); }
+function doUndo() { var s = undo.pop(); if (!s) return; s.view = state.view; state = s; render(); }
+
+/* neighbors among the hues left; a hue never passes through 60 */
+function bounds(i) {
+  var R = remaining(), j = R.indexOf(i), lo = 1, hi = 359;
+  if (j > 0) lo = u(state.hues[R[j - 1]]) + 1;
+  if (j < R.length - 1) hi = u(state.hues[R[j + 1]]) - 1;
+  return [lo, hi];
+}
+function nudge(d) {
+  var i = state.sel; if (i === 0) return false;                       // yellow is fixed
+  var b = bounds(i), cur = u(state.hues[i]), v = Math.min(b[1], Math.max(b[0], cur + d));
+  if (v === cur) return false;
+  snapshot(); state.hues[i] = (v + 60) % 360; render(); return true;
+}
+var msg = "";
+function removeSel() {
+  var R = remaining(); if (R.length <= 2) { msg = "One pair is the fewest the wheel can keep."; render(); return; }
+  var i = state.sel, k = i % half(), j = R.indexOf(i);
+  snapshot(); state.removed.push(k);
+  var R2 = remaining(), next = null, t;
+  for (t = 1; t <= R.length; t++) { var c = R[(j + t) % R.length]; if (R2.indexOf(c) >= 0) { next = c; break; } }
+  state.sel = next; render();
+}
+function putBack(k) {
+  var at = state.removed.indexOf(k); if (at < 0) return;
+  var trial = copyState(state); trial.removed.splice(at, 1);
+  // a neighbor may have been nudged past this pair's place while it was out: fit it back between its neighbors
+  var save0 = state; state = trial;
+  var ok = true;
+  [k, k + half()].forEach(function (i) {
+    if (i === 0) return;
+    var b = bounds(i), cur = u(state.hues[i]);
+    if (b[0] > b[1]) ok = false; else state.hues[i] = (Math.min(b[1], Math.max(b[0], cur)) + 60) % 360;
+  });
+  state = save0;
+  if (!ok || !valid(trial)) { msg = "No room to put that pair back between its neighbors. Undo the nudge that took its place first."; render(); return; }
+  snapshot(); trial.sel = k; state = trial; render();
+}
+function setStart(n) {
+  if (state.n === n && state.removed.length === 0 && same(state.hues, STARTS[n])) return;
+  snapshot(); var v = state.view; state = fresh(n); state.view = v; render();
+}
+function same(a, b) { if (a.length !== b.length) return false; for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; }
+function select(i) { state.sel = i; render(); }
+function step(d) { var R = remaining(), j = R.indexOf(state.sel); select(R[(j + d + R.length) % R.length]); }
+
+/* ---------- drawing ---------- */
+var SVGNS = "http://www.w3.org/2000/svg", CX = 260, CY = 260, R_OUT = 182, R_IN = 92;
+function pt(r, deg) { var a = deg * Math.PI / 180; return (CX + r * Math.cos(a)).toFixed(2) + " " + (CY - r * Math.sin(a)).toFixed(2); }
+function el(name, attrs, parent) { var e = document.createElementNS(SVGNS, name); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function drawWheel(id, paper, R) {
+  var svg = document.getElementById(id), M = R.length, w = 360 / M, H = state.hues, j;
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  var radial = M > 24, fs = paper ? (radial ? Math.min(10, Math.max(7, 560 / M)) : 10.5) : (radial ? Math.min(13, Math.max(8, 700 / M)) : 14);
+  for (j = 0; j < M; j++) {
+    var i = R[j], c = 90 + w * j, a0 = c - w / 2 - 0.4, a1 = c + w / 2;   // each wedge reaches 0.4 degrees under the one before it: no seam
+    var rgb = paper ? paperRgb(H[i]) : fullRgb(H[i]);
+    el("path", { "class": "w", d: "M " + pt(R_OUT, a0) + " A " + R_OUT + " " + R_OUT + " 0 0 0 " + pt(R_OUT, a1) + " L " + pt(R_IN, a1) + " A " + R_IN + " " + R_IN + " 0 0 1 " + pt(R_IN, a0) + " Z",
+      fill: css(rgb), "data-i": i, "data-h": H[i], "data-rgb": rgb.join(",") }, svg);
+  }
+  for (j = 0; j < M; j++) {
+    var i2 = R[j], cc = 90 + w * j, txt = paper ? paperHsb(H[i2]).join(" ") : String(H[i2]), t;
+    if (radial) {
+      var rr = R_OUT + 9, x = CX + rr * Math.cos(cc * Math.PI / 180), y = CY - rr * Math.sin(cc * Math.PI / 180), left = Math.cos(cc * Math.PI / 180) < -1e-9;
+      t = el("text", { x: x.toFixed(1), y: y.toFixed(1), "font-size": fs, "text-anchor": left ? "end" : "start", transform: "rotate(" + (left ? 180 - cc : -cc).toFixed(2) + " " + x.toFixed(1) + " " + y.toFixed(1) + ")" }, svg);
+    } else {
+      var r2 = paper ? 214 : 204;
+      t = el("text", { x: (CX + r2 * Math.cos(cc * Math.PI / 180)).toFixed(1), y: (CY - r2 * Math.sin(cc * Math.PI / 180)).toFixed(1), "font-size": fs, "text-anchor": "middle" }, svg);
+    }
+    t.textContent = txt; t.setAttribute("font-weight", i2 === state.sel ? 700 : 400); t.setAttribute("data-i", i2);
+  }
+  var js = R.indexOf(state.sel), cs = 90 + w * js, half_ = Math.max(1, w / 2 - 1);
+  ["out", "in"].forEach(function (k) {
+    var r = k === "out" ? R_OUT + 4 : R_IN - 5;
+    el("path", { fill: "none", stroke: "#111", "stroke-width": 3, "class": "mark", d: "M " + pt(r, cs - half_) + " A " + r + " " + r + " 0 0 0 " + pt(r, cs + half_) }, svg);
+  });
+}
+function swatches(box, colors, w, h) {
+  var i, e;
+  if (typeof box === "string") box = document.getElementById(box);
+  while (box.children.length > colors.length) box.removeChild(box.lastChild);
+  while (box.children.length < colors.length) box.appendChild(document.createElement("i"));
+  for (i = 0; i < colors.length; i++) {
+    e = box.children[i]; e.style.width = w + "px"; e.style.height = h + "px"; e.style.flexBasis = w + "px"; e.style.background = css(colors[i]);
+    e.setAttribute("data-rgb", colors[i].join(","));
+  }
+}
+function size() {
+  var panelW = Math.floor(document.getElementById("panels").clientWidth), gridW = Math.floor(document.getElementById("pairgrid").clientWidth);
+  var narrow = window.innerWidth <= 900, gap = narrow ? 6 : 14, per = narrow ? 6 : 12;
+  return { n: Math.floor(panelW / 3), c: Math.floor(panelW / 2), b: Math.floor(panelW / 11), hBig: narrow ? 56 : 66, hBlend: narrow ? 36 : 44,
+           pw: Math.max(8, Math.floor((gridW - (per - 1) * gap) / (per * 2))), gap: gap, ph: narrow ? 30 : 38 };
+}
+function render() {
+  var H = state.hues, R = remaining(), M = R.length, i = state.sel, S = size(), j;
+  drawWheel("wheelFull", false, R); drawWheel("wheelPaper", true, R);
+  var js = R.indexOf(i), prev = R[(js + M - 1) % M], next = R[(js + 1) % M], opp = partner(i);
+  swatches("nFull", [fullRgb(H[prev]), fullRgb(H[i]), fullRgb(H[next])], S.n, S.hBig);
+  swatches("nPaper", [paperRgb(H[prev]), paperRgb(H[i]), paperRgb(H[next])], S.n, S.hBig);
+  swatches("cFull", [fullRgb(H[i]), fullRgb(H[opp])], S.c, S.hBig);
+  swatches("cPaper", [paperRgb(H[i]), paperRgb(H[opp])], S.c, S.hBig);
+  swatches("bFull", blend(fullRgb(H[i]), fullRgb(H[opp])), S.b, S.hBlend);
+  swatches("bPaper", blend(paperRgb(H[i]), paperRgb(H[opp])), S.b, S.hBlend);
+  document.getElementById("capN").textContent = H[prev] + " · " + H[i] + " · " + H[next];
+  document.getElementById("capC").textContent = H[i] + " and " + H[opp];
+  document.getElementById("capB").textContent = H[i] + " to " + H[opp];
+
+  // pairs across the wheel: the first half of what is left, each with its partner
+  var grid = document.getElementById("pairgrid"), P = R.slice(0, M / 2);
+  grid.style.columnGap = S.gap + "px"; grid.style.rowGap = "8px";
+  while (grid.children.length) grid.removeChild(grid.lastChild);
+  P.forEach(function (a) {
+    var b = partner(a), p = document.createElement("div");
+    p.className = "pair" + (a === i || b === i ? " on" : ""); p.setAttribute("data-i", a);
+    p.style.width = S.pw * 2 + "px"; p.style.flexBasis = S.pw * 2 + "px";
+    var r1 = document.createElement("div"), r2 = document.createElement("div"), lab = document.createElement("div");
+    r1.className = "row pf"; r2.className = "row pp"; lab.className = "ang"; r1.style.marginBottom = "3px"; r2.style.marginBottom = "0";
+    swatches(r1, [fullRgb(H[a]), fullRgb(H[b])], S.pw, S.ph); swatches(r2, [paperRgb(H[a]), paperRgb(H[b])], S.pw, S.ph);
+    lab.textContent = H[a] + "  " + H[b];
+    p.appendChild(r1); p.appendChild(r2); p.appendChild(lab);
+    p.addEventListener("click", function () { select(i === a ? b : a); });
+    grid.appendChild(p);
+  });
+  document.getElementById("pairsTitle").innerHTML = "The " + (M / 2) + " pairs across the wheel <span class=\"small\" style=\"font-weight:400\">(full strength above, on paper below)</span>";
+
+  // removed pairs, in wheel order
+  var chips = document.getElementById("chips"), ks = state.removed.slice().sort(function (a, b) { return a - b; });
+  while (chips.children.length) chips.removeChild(chips.lastChild);
+  ks.forEach(function (k) {
+    var c = document.createElement("div"), r = document.createElement("div"), lab = document.createElement("div");
+    c.className = "chip"; c.setAttribute("data-k", k); c.title = "Put back"; r.className = "row"; lab.className = "ang";
+    swatches(r, [fullRgb(H[k]), fullRgb(H[k + half()])], 16, 22);
+    lab.textContent = H[k] + " " + H[k + half()];
+    c.appendChild(r); c.appendChild(lab);
+    c.addEventListener("click", function () { putBack(k); });
+    chips.appendChild(c);
+  });
+  document.getElementById("removedNote").textContent = ks.length ? "(click one to put it back)" : "(none yet)";
+
+  document.getElementById("count").textContent = M + " of " + state.n;
+  document.getElementById("lines").textContent = outputText();
+  [36, 48, 72].forEach(function (n) { document.getElementById("start" + n).setAttribute("aria-pressed", state.n === n); });
+  document.getElementById("viewA").setAttribute("aria-pressed", state.view === "a");
+  document.getElementById("viewB").setAttribute("aria-pressed", state.view === "b");
+  document.getElementById("undo").disabled = undo.length === 0;
+  document.getElementById("remove").disabled = M <= 2;
+  document.getElementById("left").disabled = i === 0; document.getElementById("right").disabled = i === 0;
+  document.getElementById("paperTitle").textContent = state.view === "a" ? "On paper: strongest printable" : "On paper: printer's translation";
+  document.getElementById("paperNote").textContent = (state.view === "a"
+    ? "The same hues at the strongest color the printer can reach. Numbers are H S B. "
+    : "What the profile predicts the printer does to the full-strength color. Numbers are H S B. ")
+    + "A prediction from Moab's profile for " + PAPER_NAME + " through the Epson driver, paper white shown as the screen's white. You print through AirPrint without a profile, so paper will differ somewhat, and a screen cannot show paper exactly.";
+  document.getElementById("copied").textContent = msg; msg = "";
+  save();
+}
+function outputText() {
+  var R = remaining(), H = state.hues;
+  return R.map(function (i) { return H[i]; }).join(" ") + "\n"
+    + R.map(function (i) { return PRINTABLE[H[i]].join(" "); }).join(", ") + "\n"
+    + R.map(function (i) { return rgb2hsb(TRANSLATION[H[i]]).join(" "); }).join(", ");
+}
+function copy() {
+  var text = outputText(), note = document.getElementById("copied");
+  function ok() { note.textContent = "Copied."; }
+  function fallback() {
+    var ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.left = "-999px";
+    document.body.appendChild(ta); ta.select(); var done = false; try { done = document.execCommand("copy"); } catch (x) {}
+    document.body.removeChild(ta); note.textContent = done ? "Copied." : "Copy did not work here. Select the three lines and copy them.";
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback); else fallback();
+}
+
+/* ---------- wiring ---------- */
+load();
+function wheelClick(ev) { var p = ev.target.closest ? ev.target.closest("path.w") : null; if (p) select(+p.getAttribute("data-i")); }
+document.getElementById("wheelFull").addEventListener("click", wheelClick);
+document.getElementById("wheelPaper").addEventListener("click", wheelClick);
+[36, 48, 72].forEach(function (n) { document.getElementById("start" + n).addEventListener("click", function () { setStart(n); }); });
+document.getElementById("reset").addEventListener("click", function () { setStart(state.n); });
+document.getElementById("remove").addEventListener("click", removeSel);
+document.getElementById("left").addEventListener("click", function (e) { nudge(e.shiftKey ? -5 : -1); });
+document.getElementById("right").addEventListener("click", function (e) { nudge(e.shiftKey ? 5 : 1); });
+document.getElementById("undo").addEventListener("click", doUndo);
+document.getElementById("viewA").addEventListener("click", function () { state.view = "a"; render(); });
+document.getElementById("viewB").addEventListener("click", function () { state.view = "b"; render(); });
+document.getElementById("copy").addEventListener("click", copy);
+document.addEventListener("keydown", function (e) {
+  if (e.metaKey || e.ctrlKey || e.altKey) { if ((e.metaKey || e.ctrlKey) && !e.shiftKey && (e.key === "z" || e.key === "Z")) { e.preventDefault(); doUndo(); } return; }
+  if (e.key === "ArrowLeft") { e.preventDefault(); nudge(e.shiftKey ? -5 : -1); }
+  else if (e.key === "ArrowRight") { e.preventDefault(); nudge(e.shiftKey ? 5 : 1); }
+  else if (e.key === "ArrowDown") { e.preventDefault(); step(1); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); step(-1); }
+  else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); removeSel(); }
+});
+window.addEventListener("resize", render);
+window.addEventListener("pagehide", function () { if (hashTimer) { clearTimeout(hashTimer); writeHash(); } });
+window.addEventListener("hashchange", function () { var s = decode(location.hash); if (s && encode() !== location.hash.replace(/^#/, "")) { state = s; undo = []; render(); } });
+render();
+</script>
+</body>
+</html>
