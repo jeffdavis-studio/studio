@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Forms, print match</title>
+<style>
+  html, body { margin: 0; background: #fff; color: #111; }
+  body { font: 13px/1.35 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif; padding: 12px 24px 28px; overflow-x: hidden; }
+  body.paper, body.paper html { background: rgb(249, 247, 244); }
+  body.match { padding-right: calc(38vw + 24px); }
+  h1 { font-size: 15px; font-weight: 600; margin: 0 0 2px; }
+  h2 { font-size: 12px; font-weight: 600; margin: 0 0 4px; }
+  p { margin: 0; }
+  .why { color: #333; max-width: 980px; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 10px 0 10px; }
+  .bar .sep { flex: 0 0 14px; width: 14px; height: 1px; }
+  .lab { color: #555; }
+  button { font: inherit; color: #111; background: #fff; border: 1px solid #999; padding: 4px 10px; margin: 0; cursor: pointer; -webkit-appearance: none; appearance: none; border-radius: 0; }
+  button[aria-pressed="true"] { background: #111; color: #fff; border-color: #111; }
+  button:disabled { color: #aaa; border-color: #ccc; cursor: default; }
+  .sheet { --sw: min(calc((62vw - 110px) / 12), 6.4vh); }
+  body.wheelview .sheet, body.wheelview #panel, body.wheelview #patch { display: none; }
+  body.match #wheel { display: none; }
+  .blk { display: grid; grid-template-columns: 18px repeat(12, var(--sw)); grid-auto-rows: auto; margin: 0 0 14px; width: calc(18px + 12 * var(--sw)); }
+  .hn { font-size: 12px; text-align: center; padding: 0 0 3px; cursor: pointer; width: var(--sw); }
+  .hn.sel { font-weight: 700; }
+  .hn .st { display: block; font-size: 10px; color: #555; font-weight: 400; height: 13px; }
+  .rl { font-size: 12px; font-weight: 600; display: flex; align-items: center; height: var(--sw); width: 18px; }
+  .sw { width: var(--sw); height: var(--sw); cursor: pointer; position: relative; box-sizing: border-box; }
+  .sw.pick::after { content: ""; position: absolute; left: 50%; top: 50%; width: 30%; height: 30%; margin: -15% 0 0 -15%; border-radius: 50%; background: #fff; border: 2px solid #111; box-sizing: border-box; }
+  .col { outline: 2px solid #111; outline-offset: 0; z-index: 1; }
+  .colbox { position: relative; }
+  #panel { margin-top: 4px; max-width: calc(18px + 12 * var(--sw)); }
+  #panel .title { font-size: 14px; font-weight: 600; margin: 0 0 4px; }
+  #panel .nums { font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; margin: 0 0 6px; }
+  #panel .row2 { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 0 0 6px; }
+  .small { font-size: 11px; color: #555; }
+  #msg { min-height: 15px; }
+  #patch { position: fixed; top: 0; right: 0; bottom: 0; width: 38vw; height: 100vh; box-sizing: border-box; }
+  #patch .empty { position: absolute; left: 0; right: 0; top: 45%; text-align: center; color: #555; font-size: 13px; }
+  #patch.none { border-left: 1px dashed #999; }
+  #wheel { margin-top: 4px; }
+  .wgrid { display: grid; grid-template-columns: minmax(0, 40fr) minmax(0, 60fr); column-gap: 32px; align-items: start; }
+  #wsvg { display: block; width: 100%; height: auto; max-height: 72vh; }
+  .wrow { display: flex; flex-wrap: nowrap; margin: 0 0 4px; }
+  .wrow i, .pair i { display: block; flex: 0 0 auto; box-sizing: border-box; }
+  .wrow i.e, .pair i.e { border: 1px dashed #999; }
+  .wnums { display: flex; flex-wrap: nowrap; margin: 0 0 16px; }
+  .wnums span { display: block; flex: 0 0 auto; font-size: 10px; text-align: center; }
+  .pairs { display: flex; flex-wrap: wrap; gap: 14px 18px; }
+  .pair { flex: 0 0 auto; }
+  .pair .r { display: flex; flex-wrap: nowrap; }
+  .pair .ang { font-size: 11px; text-align: center; margin-top: 3px; white-space: nowrap; }
+  .out { margin-top: 14px; }
+  .lines { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-word; margin: 4px 0 6px; -webkit-user-select: all; user-select: all; background: rgba(0,0,0,0.03); padding: 6px 8px; max-height: 40vh; overflow: auto; }
+  textarea { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; width: 100%; max-width: 900px; height: 120px; box-sizing: border-box; }
+  .hide { display: none !important; }
+</style>
+</head>
+<body class="match">
+<h1>Daily Forms, print match</h1>
+<p class="why">This finds the screen color that looks like each printed swatch you like, so the NFT and the print match.<br>Click the swatch you like on paper for each hue, hold the paper against the big patch, nudge until they match, then press Copy and text Morgan the lines.</p>
+
+<div class="bar">
+  <button id="vMatch" type="button">Match</button>
+  <button id="vWheel" type="button">The wheel</button>
+  <span class="sep"></span>
+  <span class="lab">Background</span>
+  <button id="bgWhite" type="button">White</button>
+  <button id="bgPaper" type="button" title="249 247 244, the script's paper color">Paper stand-in</button>
+  <span class="sep"></span>
+  <button id="copy" type="button">Copy</button>
+  <button id="pasteBtn" type="button">Paste lines back</button>
+  <span class="small" id="picked"></span>
+</div>
+
+<div class="sheet" id="sheet"></div>
+
+<div id="panel">
+  <p class="title" id="ptitle"></p>
+  <p class="nums" id="pnums"></p>
+  <div class="row2">
+    <button id="hm" type="button" title="Left arrow">&#9664; hue</button>
+    <button id="hp" type="button" title="Right arrow">hue &#9654;</button>
+    <button id="lm" type="button" title="Down arrow">darker</button>
+    <button id="lp" type="button" title="Up arrow">lighter</button>
+    <button id="cm" type="button" title="Shift + down arrow">weaker</button>
+    <button id="cp" type="button" title="Shift + up arrow">stronger</button>
+    <button id="reset" type="button">Reset</button>
+    <span class="sep" style="width:10px"></span>
+    <button id="none" type="button">None of these</button>
+    <button id="clear" type="button">Clear pick</button>
+  </div>
+  <p class="small">Keys: left and right move the hue, up and down make it lighter or darker, Shift with up and down makes it stronger or weaker. [ and ] go to the previous or next hue. Reset goes back to the starting guess, which is the color the printer profile predicts that swatch prints as.</p>
+  <p class="small" id="msg"></p>
+</div>
+
+<div id="wheel">
+  <div class="wgrid">
+    <div><h2>Your matched screen colors, as a wheel</h2><svg id="wsvg" viewBox="0 0 520 520" role="img" aria-label="wheel of matched colors"></svg></div>
+    <div>
+      <h2>In one row</h2>
+      <div class="wrow" id="wrow"></div>
+      <div class="wnums" id="wnums"></div>
+      <h2>Pairs across the wheel</h2>
+      <div class="pairs" id="pairs"></div>
+    </div>
+  </div>
+</div>
+
+<div id="patch"><div class="empty" id="pempty"></div></div>
+
+<div class="out hide" id="outBox">
+  <h2>Copied. Text these lines to Morgan.</h2>
+  <div class="lines" id="lines"></div>
+</div>
+<div class="out hide" id="pasteBox">
+  <h2>Paste lines you copied earlier, then Restore</h2>
+  <textarea id="pasteIn" spellcheck="false"></textarea>
+  <div class="row2" style="margin-top:6px"><button id="restore" type="button">Restore</button> <span class="small" id="pmsg"></span></div>
+</div>
+
+<script>
+const D = {"hues":[60,74,98,149,164,174,183,190,197,206,218,253,267,279,292,307,320,333,345,10,25,34,41,50],"send":{"C":[[252,246,0],[201,231,21],[139,214,45],[115,212,111],[124,219,159],[125,221,198],[110,219,233],[23,208,252],[21,178,245],[23,140,228],[32,92,199],[37,66,177],[85,67,179],[131,74,181],[178,76,181],[223,79,175],[241,58,155],[245,34,114],[245,42,64],[249,58,14],[255,107,2],[255,144,1],[255,174,1],[254,212,0]],"A":[[255,255,0],[195,255,0],[94,255,0],[0,255,123],[0,255,187],[0,255,229],[0,242,255],[0,212,255],[0,183,255],[0,145,255],[0,94,255],[55,0,255],[115,0,255],[166,0,255],[221,0,255],[255,0,225],[255,0,170],[255,0,115],[255,0,64],[255,42,0],[255,106,0],[255,145,0],[255,174,0],[255,213,0]],"D":[[242,242,34],[176,224,54],[126,212,97],[110,212,137],[105,214,171],[121,219,203],[103,216,224],[49,208,247],[53,179,242],[66,146,227],[50,101,201],[52,64,173],[95,70,176],[135,79,184],[175,94,191],[209,98,189],[232,72,163],[245,49,118],[242,46,69],[245,58,24],[252,108,18],[252,145,23],[252,174,28],[252,212,30]]},"send_hsb":{"A":[[60,100,100],[74,100,100],[98,100,100],[149,100,100],[164,100,100],[174,100,100],[183,100,100],[190,100,100],[197,100,100],[206,100,100],[218,100,100],[253,100,100],[267,100,100],[279,100,100],[292,100,100],[307,100,100],[320,100,100],[333,100,100],[345,100,100],[10,100,100],[25,100,100],[34,100,100],[41,100,100],[50,100,100]],"D":[[60,86,95],[77,76,88],[105,54,83],[136,48,83],[156,51,84],[170,45,86],[184,54,88],[192,80,97],[200,78,95],[210,71,89],[220,75,79],[234,70,68],[254,60,69],[272,57,72],[290,51,75],[311,53,82],[326,69,91],[339,80,96],[353,81,95],[9,90,96],[23,93,99],[32,91,99],[39,89,99],[49,88,99]]},"predict":{"C":[[251,246,0],[200,230,14],[138,213,43],[113,211,109],[123,218,156],[122,220,195],[109,219,231],[34,206,250],[45,177,244],[15,139,227],[29,92,198],[40,64,175],[86,68,179],[132,74,178],[175,72,176],[223,79,174],[239,56,153],[245,37,114],[247,47,64],[249,59,15],[255,107,4],[255,144,2],[255,174,2],[254,212,0]],"A":[[252,246,0],[201,231,21],[139,214,45],[115,212,111],[124,219,159],[125,221,198],[110,219,233],[23,208,252],[21,178,245],[23,140,228],[32,92,199],[37,66,177],[85,67,179],[131,74,181],[178,76,181],[223,79,175],[241,58,155],[245,34,114],[245,42,64],[249,58,14],[255,107,2],[255,144,1],[255,174,1],[254,212,0]],"D":[[242,242,32],[175,223,52],[126,212,97],[110,212,137],[104,214,170],[117,218,201],[101,215,222],[53,207,245],[66,179,242],[68,145,225],[49,101,201],[51,61,171],[97,73,177],[135,78,182],[175,94,190],[207,96,186],[231,71,162],[246,52,118],[243,48,69],[244,59,24],[252,108,19],[252,145,24],[252,174,28],[252,212,30]]}};
+const ROWS = ["C", "A", "D"], N = D.hues.length, KEY = "df-print-match-v1";
+const STEP = { h: 2, l: 0.008, c: 0.008 };   // Oklch: hue degrees, lightness, strength
+
+function hsb2rgb(h, s, b) {
+  s /= 100; b /= 100;
+  const f = n => { const k = (n + h / 60) % 6; return b - b * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+  return [f(5), f(3), f(1)].map(v => Math.round(v * 255));
+}
+function rgb2hsb(r, g, b) {   // 0..255 floats in, float H S B out
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0;
+  if (d > 0) { if (mx === r) h = ((g - b) / d) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
+  return [h, mx ? d / mx * 100 : 0, mx * 100];
+}
+function roundHsb(a) { return [Math.round(a[0]) % 360, Math.round(a[1]), Math.round(a[2])]; }
+function lin(v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+function gam(v) { return v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(Math.max(v, 0), 1 / 2.4) - 0.055; }
+function rgbToOklch(rgb) {
+  const [r, g, b] = rgb.map(lin);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
+  const A = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
+  const B = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+  return { L, C: Math.hypot(A, B), h: (Math.atan2(B, A) * 180 / Math.PI + 360) % 360 };
+}
+function oklchToLin(c) {
+  const a = c.C * Math.cos(c.h * Math.PI / 180), b = c.C * Math.sin(c.h * Math.PI / 180);
+  const l = Math.pow(c.L + 0.3963377774 * a + 0.2158037573 * b, 3);
+  const m = Math.pow(c.L - 0.1055613458 * a - 0.0638541728 * b, 3);
+  const s = Math.pow(c.L - 0.0894841775 * a - 1.2914855480 * b, 3);
+  return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s];
+}
+const inGamut = c => oklchToLin(c).every(v => v >= -1e-7 && v <= 1 + 1e-7);
+function fit(c) {   // pull strength in, same lightness and hue, until it is inside sRGB
+  if (inGamut(c)) return c;
+  let lo = 0, hi = c.C;
+  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (inGamut({ L: c.L, C: m, h: c.h })) lo = m; else hi = m; }
+  return { L: c.L, C: lo, h: c.h };
+}
+function oklchToHsb(c) { const rgb = oklchToLin(c).map(v => Math.min(1, Math.max(0, gam(v))) * 255); return roundHsb(rgb2hsb(...rgb)); }
+const eq = (a, b) => a && b && a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+const css = rgb => `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+const sendRgb = (row, i) => D.send[row][i];
+const sendHsb = (row, i) => row === "A" ? D.send_hsb.A[i] : row === "D" ? D.send_hsb.D[i] : roundHsb(rgb2hsb(...D.send.C[i]));
+const startHsb = (row, i) => roundHsb(rgb2hsb(...D.predict[row][i]));
+
+let state = { picks: {}, bg: "white", view: "match", sel: 0 };
+let work = {};   // in-memory Oklch working value per hue, so repeated nudges stay even
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.picks) state = Object.assign(state, s); } catch (e) {}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+const $ = id => document.getElementById(id);
+
+function buildSheet() {
+  const sh = $("sheet"); sh.innerHTML = "";
+  for (let blk = 0; blk < N / 12; blk++) {
+    const g = document.createElement("div"); g.className = "blk";
+    g.appendChild(document.createElement("span"));
+    for (let c = 0; c < 12; c++) {
+      const i = blk * 12 + c, d = document.createElement("div");
+      d.className = "hn"; d.dataset.i = i; d.innerHTML = `${D.hues[i]}<span class="st"></span>`;
+      d.onclick = () => select(i); g.appendChild(d);
+    }
+    for (const row of ROWS) {
+      const l = document.createElement("div"); l.className = "rl"; l.textContent = row; g.appendChild(l);
+      for (let c = 0; c < 12; c++) {
+        const i = blk * 12 + c, d = document.createElement("div");
+        d.className = "sw"; d.dataset.i = i; d.dataset.row = row; d.style.background = css(sendRgb(row, i));
+        d.title = `${D.hues[i]} ${row}`;
+        d.onclick = () => pick(i, row); g.appendChild(d);
+      }
+    }
+    sh.appendChild(g);
+  }
+}
+function select(i) { state.sel = (i + N) % N; save(); render(); }
+function pick(i, row) {
+  state.sel = i;
+  const p = state.picks[D.hues[i]];
+  if (!p || p.row !== row) { state.picks[D.hues[i]] = { row, screen: startHsb(row, i) }; delete work[D.hues[i]]; }
+  save(); render();
+}
+function setNone(i) { state.picks[D.hues[i]] = { row: "none" }; delete work[D.hues[i]]; save(); render(); }
+function clearPick(i) { delete state.picks[D.hues[i]]; delete work[D.hues[i]]; save(); render(); }
+function resetPick(i) { const p = state.picks[D.hues[i]]; if (!p || p.row === "none") return; p.screen = startHsb(p.row, i); delete work[D.hues[i]]; save(); render(); }
+function nudge(kind, dir) {
+  const i = state.sel, hue = D.hues[i], p = state.picks[hue];
+  if (!p || p.row === "none") { msg("Pick a row for this hue first."); return; }
+  const w = work[hue] || rgbToOklch(hsb2rgb(...p.screen));
+  for (let k = 1; k <= 12; k++) {
+    let c = { L: w.L, C: w.C, h: w.h };
+    if (kind === "h") c.h = (w.h + dir * STEP.h * k + 360) % 360;
+    if (kind === "l") c.L = Math.min(1, Math.max(0, w.L + dir * STEP.l * k));
+    if (kind === "c") c.C = Math.max(0, w.C + dir * STEP.c * k);
+    c = fit(c);
+    const hsb = oklchToHsb(c);
+    if (!eq(hsb, p.screen)) { work[hue] = c; p.screen = hsb; msg(""); save(); render(); return; }
+  }
+  msg(kind === "c" && dir > 0 ? "That is as strong as the screen can show at this lightness." : "Can't go further that way.");
+}
+function msg(t) { $("msg").textContent = t; }
+
+function render() {
+  document.body.classList.toggle("paper", state.bg === "paper");
+  document.documentElement.style.background = state.bg === "paper" ? "rgb(249, 247, 244)" : "#fff";
+  document.body.classList.toggle("match", state.view === "match");
+  document.body.classList.toggle("wheelview", state.view === "wheel");
+  $("bgWhite").setAttribute("aria-pressed", state.bg === "white"); $("bgPaper").setAttribute("aria-pressed", state.bg === "paper");
+  $("vMatch").setAttribute("aria-pressed", state.view === "match"); $("vWheel").setAttribute("aria-pressed", state.view === "wheel");
+  const done = D.hues.filter(h => state.picks[h]).length;
+  $("picked").textContent = `${done} of ${N} hues answered`;
+  const i = state.sel, hue = D.hues[i], p = state.picks[hue];
+  document.querySelectorAll(".hn").forEach(d => {
+    const j = +d.dataset.i, q = state.picks[D.hues[j]];
+    d.classList.toggle("sel", j === i);
+    d.querySelector(".st").textContent = q ? (q.row === "none" ? "none" : q.row) : "";
+  });
+  document.querySelectorAll(".sw").forEach(d => {
+    const j = +d.dataset.i, q = state.picks[D.hues[j]];
+    d.classList.toggle("pick", !!q && q.row === d.dataset.row);
+    d.classList.toggle("col", j === i);
+  });
+  const pt = $("patch");
+  if (p && p.row !== "none") {
+    const rgb = hsb2rgb(...p.screen), s = sendHsb(p.row, i), r8 = sendRgb(p.row, i), st = startHsb(p.row, i);
+    pt.style.background = css(rgb); pt.classList.remove("none"); $("pempty").textContent = "";
+    $("ptitle").textContent = `Hue ${hue}: you like ${p.row} on paper`;
+    $("pnums").innerHTML = `sent to the printer &nbsp;H ${s[0]} S ${s[1]} B ${s[2]} &nbsp;(rgb ${r8.join(" ")})<br>screen, big patch &nbsp; H ${p.screen[0]} S ${p.screen[1]} B ${p.screen[2]} &nbsp;(rgb ${rgb.join(" ")})${eq(p.screen, st) ? " &nbsp;starting guess" : ` &nbsp;started at H ${st[0]} S ${st[1]} B ${st[2]}`}`;
+  } else {
+    pt.style.background = "transparent"; pt.classList.add("none");
+    $("pempty").textContent = p ? `Hue ${hue}: none of these` : `Hue ${hue}: click the swatch you like on paper`;
+    $("ptitle").textContent = `Hue ${hue}: ${p ? "none of these" : "no pick yet"}`;
+    $("pnums").innerHTML = "&nbsp;<br>&nbsp;";
+  }
+  ["hm", "hp", "lm", "lp", "cm", "cp", "reset"].forEach(id => $(id).disabled = !(p && p.row !== "none"));
+  if (state.view === "wheel") renderWheel();
+}
+function screenRgb(h) { const p = state.picks[h]; return p && p.row !== "none" ? hsb2rgb(...p.screen) : null; }
+function renderWheel() {
+  const cx = 260, cy = 260, R = 250, r = 130, step = 360 / N; let s = "";
+  const pt = (a, rad) => { const t = (a - 90) * Math.PI / 180; return [(cx + rad * Math.cos(t)).toFixed(2), (cy + rad * Math.sin(t)).toFixed(2)]; };
+  D.hues.forEach((h, i) => {
+    const a0 = i * step - step / 2, a1 = a0 + step, rgb = screenRgb(h);
+    const [x0, y0] = pt(a0, R), [x1, y1] = pt(a1, R), [x2, y2] = pt(a1, r), [x3, y3] = pt(a0, r);
+    s += `<path d="M${x0} ${y0} A${R} ${R} 0 0 1 ${x1} ${y1} L${x2} ${y2} A${r} ${r} 0 0 0 ${x3} ${y3} Z" fill="${rgb ? css(rgb) : "none"}" stroke="${rgb ? css(rgb) : "#999"}" stroke-width="${rgb ? 0.6 : 1}" ${rgb ? "" : 'stroke-dasharray="3 3"'}/>`;
+    const [tx, ty] = pt(i * step, r - 16);
+    s += `<text x="${tx}" y="${ty}" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#111">${h}</text>`;
+  });
+  $("wsvg").innerHTML = s;
+  const w = $("wrow").parentNode.clientWidth || 600, cw = Math.max(14, Math.floor(w / N));
+  $("wrow").innerHTML = D.hues.map(h => { const c = screenRgb(h); return `<i class="${c ? "" : "e"}" style="width:${cw}px;height:${cw * 2}px;${c ? "background:" + css(c) : ""}"></i>`; }).join("");
+  $("wnums").innerHTML = D.hues.map(h => `<span style="width:${cw}px">${h}</span>`).join("");
+  const pw = Math.max(26, Math.min(48, Math.floor((w - 5 * 18) / 12)));
+  let ps = "";
+  for (let k = 0; k < N / 2; k++) {
+    const a = D.hues[k], b = D.hues[k + N / 2], ca = screenRgb(a), cb = screenRgb(b);
+    const chip = c => `<i class="${c ? "" : "e"}" style="width:${pw}px;height:${pw}px;${c ? "background:" + css(c) : ""}"></i>`;
+    ps += `<div class="pair"><div class="r">${chip(ca)}${chip(cb)}</div><div class="ang">${a} &nbsp;${b}</div></div>`;
+  }
+  $("pairs").innerHTML = ps;
+}
+
+function linesText() {
+  const out = [];
+  D.hues.forEach((h, i) => {
+    const p = state.picks[h];
+    if (!p) out.push(`${h} | - | - | -`);
+    else if (p.row === "none") out.push(`${h} | none | - | -`);
+    else { const s = sendHsb(p.row, i), r8 = sendRgb(p.row, i); out.push(`${h} | ${p.row} | send ${s.join(" ")} (rgb ${r8.join(" ")}) | screen ${p.screen.join(" ")}`); }
+  });
+  const pal = D.hues.map(h => state.picks[h]).filter(p => p && p.row !== "none").map(p => `[${p.screen.join(", ")}]`);
+  out.push(`let palette = [${pal.join(", ")}];`);
+  return out.join("\n");
+}
+function restore(text) {
+  const picks = {}; let n = 0, bad = 0;
+  for (const line of text.split(/\r?\n/)) {
+    const f = line.split("|").map(x => x.trim());
+    if (f.length !== 4 || !/^\d+$/.test(f[0])) continue;
+    const h = +f[0], i = D.hues.indexOf(h); if (i < 0) { bad++; continue; }
+    n++;
+    if (f[1] === "-") continue;
+    if (f[1] === "none") { picks[h] = { row: "none" }; continue; }
+    const m = f[3].match(/^screen\s+(\d+)\s+(\d+)\s+(\d+)$/);
+    if (!ROWS.includes(f[1]) || !m) { bad++; continue; }
+    const scr = [+m[1], +m[2], +m[3]];
+    if (scr[0] > 359 || scr[1] > 100 || scr[2] > 100) { bad++; continue; }
+    picks[h] = { row: f[1], screen: scr };
+  }
+  if (!n) return "No lines found. Paste the lines that start with a hue number.";
+  state.picks = picks; work = {}; save(); render();
+  return `Restored ${n} hues` + (bad ? `, ${bad} lines not understood` : "") + ".";
+}
+
+$("vMatch").onclick = () => { state.view = "match"; save(); render(); };
+$("vWheel").onclick = () => { state.view = "wheel"; save(); render(); };
+$("bgWhite").onclick = () => { state.bg = "white"; save(); render(); };
+$("bgPaper").onclick = () => { state.bg = "paper"; save(); render(); };
+$("hm").onclick = () => nudge("h", -1); $("hp").onclick = () => nudge("h", 1);
+$("lm").onclick = () => nudge("l", -1); $("lp").onclick = () => nudge("l", 1);
+$("cm").onclick = () => nudge("c", -1); $("cp").onclick = () => nudge("c", 1);
+$("reset").onclick = () => resetPick(state.sel);
+$("none").onclick = () => setNone(state.sel);
+$("clear").onclick = () => clearPick(state.sel);
+$("copy").onclick = () => {
+  const t = linesText(); $("lines").textContent = t; $("outBox").classList.remove("hide");
+  const done = () => { $("outBox").querySelector("h2").textContent = "Copied. Text these lines to Morgan."; };
+  const fallback = () => {
+    const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+    ta.remove(); $("outBox").querySelector("h2").textContent = ok ? "Copied. Text these lines to Morgan." : "Select these lines and copy them, then text them to Morgan.";
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
+  $("outBox").scrollIntoView({ block: "nearest" });
+};
+$("pasteBtn").onclick = () => { $("pasteBox").classList.toggle("hide"); if (!$("pasteBox").classList.contains("hide")) { $("pasteIn").focus(); $("pasteBox").scrollIntoView({ block: "nearest" }); } };
+$("restore").onclick = () => { $("pmsg").textContent = restore($("pasteIn").value); };
+document.addEventListener("keydown", e => {
+  if (e.target && (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT")) return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  let used = true;
+  if (e.key === "ArrowLeft") nudge("h", -1);
+  else if (e.key === "ArrowRight") nudge("h", 1);
+  else if (e.key === "ArrowUp") nudge(e.shiftKey ? "c" : "l", 1);
+  else if (e.key === "ArrowDown") nudge(e.shiftKey ? "c" : "l", -1);
+  else if (e.key === "[") select(state.sel - 1);
+  else if (e.key === "]") select(state.sel + 1);
+  else used = false;
+  if (used) e.preventDefault();
+});
+window.addEventListener("resize", () => { if (state.view === "wheel") renderWheel(); });
+buildSheet(); render();
+window.__pm = { D, state: () => state, linesText, restore, hsb2rgb, rgb2hsb, roundHsb, rgbToOklch, oklchToLin, fit, oklchToHsb, startHsb, sendHsb, nudge, select, pick, STEP };
+</script>
+</body>
+</html>
