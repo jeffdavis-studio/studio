@@ -7,34 +7,44 @@
 <style>
   html, body { margin: 0; background: #fff; color: #111; }
   body { font: 13px/1.35 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif; padding: 12px 24px 28px; overflow-x: hidden; }
-  body.paper, body.paper html { background: rgb(249, 247, 244); }
+  body.paper { background: rgb(249, 247, 244); }
   body.match { padding-right: calc(38vw + 24px); }
   h1 { font-size: 15px; font-weight: 600; margin: 0 0 2px; }
   h2 { font-size: 12px; font-weight: 600; margin: 0 0 4px; }
   p { margin: 0; }
   .why { color: #333; max-width: 980px; }
-  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 10px 0 10px; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 8px 0 8px; }
   .bar .sep { flex: 0 0 14px; width: 14px; height: 1px; }
   .lab { color: #555; }
   button { font: inherit; color: #111; background: #fff; border: 1px solid #999; padding: 4px 10px; margin: 0; cursor: pointer; -webkit-appearance: none; appearance: none; border-radius: 0; }
   button[aria-pressed="true"] { background: #111; color: #fff; border-color: #111; }
   button:disabled { color: #aaa; border-color: #ccc; cursor: default; }
-  .sheet { --sw: min(calc((62vw - 110px) / 12), 6.4vh); }
-  body.wheelview .sheet, body.wheelview #panel, body.wheelview #patch { display: none; }
+  .inrow { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 4px; }
+  #labels { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; flex: 1 1 auto; min-width: 0; height: 38px; box-sizing: border-box; resize: vertical; }
+  #lmsg { min-height: 16px; margin: 0 0 6px; white-space: pre-line; }
+  #lmsg.err { color: #a00; }
+  .sheet { --sw: calc((62vw - 64px) / 12); --sh: max(18px, min(var(--sw), calc((100vh - 500px) / 12))); }
+  body.wheelview .sheet, body.wheelview #set, body.wheelview #panel, body.wheelview #patch { display: none; }
   body.match #wheel { display: none; }
-  .blk { display: grid; grid-template-columns: 18px repeat(12, var(--sw)); grid-auto-rows: auto; margin: 0 0 14px; width: calc(18px + 12 * var(--sw)); }
-  .hn { font-size: 12px; text-align: center; padding: 0 0 3px; cursor: pointer; width: var(--sw); }
+  body.hasset .sheet { display: none; }
+  body:not(.hasset) #set { display: none; }
+  .blk { display: grid; grid-template-columns: 16px repeat(12, var(--sw)); margin: 0 0 6px; width: calc(16px + 12 * var(--sw)); }
+  .hn { font-size: 11px; text-align: center; padding: 0 0 1px; cursor: pointer; width: var(--sw); line-height: 13px; }
   .hn.sel { font-weight: 700; }
-  .hn .st { display: block; font-size: 10px; color: #555; font-weight: 400; height: 13px; }
-  .rl { font-size: 12px; font-weight: 600; display: flex; align-items: center; height: var(--sw); width: 18px; }
-  .sw { width: var(--sw); height: var(--sw); cursor: pointer; position: relative; box-sizing: border-box; }
-  .sw.pick::after { content: ""; position: absolute; left: 50%; top: 50%; width: 30%; height: 30%; margin: -15% 0 0 -15%; border-radius: 50%; background: #fff; border: 2px solid #111; box-sizing: border-box; }
+  .hn .st { color: #555; font-weight: 400; }
+  .rl { font-size: 11px; font-weight: 600; display: flex; align-items: center; height: var(--sh); width: 16px; }
+  .sw { width: var(--sw); height: var(--sh); cursor: pointer; position: relative; box-sizing: border-box; }
+  .sw.pick::after { content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; border: 2px solid #111; box-sizing: border-box; }
   .col { outline: 2px solid #111; outline-offset: 0; z-index: 1; }
-  .colbox { position: relative; }
-  #panel { margin-top: 4px; max-width: calc(18px + 12 * var(--sw)); }
-  #panel .title { font-size: 14px; font-weight: 600; margin: 0 0 4px; }
-  #panel .nums { font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; margin: 0 0 6px; }
-  #panel .row2 { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 0 0 6px; }
+  #set { --cw: min(calc((62vw - 64px) / 12), 64px); display: flex; flex-wrap: wrap; gap: 6px 0; width: calc(62vw - 48px); margin: 0 0 6px; }
+  #set .chip { width: var(--cw); cursor: pointer; text-align: center; font-size: 11px; }
+  #set .chip i { display: block; height: calc(var(--cw) * 0.75); box-sizing: border-box; }
+  #set .chip.sel i { outline: 2px solid #111; outline-offset: 0; position: relative; z-index: 1; }
+  #set .chip.sel { font-weight: 700; }
+  #panel { margin-top: 2px; max-width: calc(62vw - 48px); }
+  #panel .title { font-size: 14px; font-weight: 600; margin: 0 0 3px; }
+  #panel .nums { font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; margin: 0 0 5px; }
+  #panel .row2 { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 0 0 5px; }
   .small { font-size: 11px; color: #555; }
   #msg { min-height: 15px; }
   #patch { position: fixed; top: 0; right: 0; bottom: 0; width: 38vw; height: 100vh; box-sizing: border-box; }
@@ -47,20 +57,19 @@
   .wrow i, .pair i { display: block; flex: 0 0 auto; box-sizing: border-box; }
   .wrow i.e, .pair i.e { border: 1px dashed #999; }
   .wnums { display: flex; flex-wrap: nowrap; margin: 0 0 16px; }
-  .wnums span { display: block; flex: 0 0 auto; font-size: 10px; text-align: center; }
-  .pairs { display: flex; flex-wrap: wrap; gap: 14px 18px; }
+  .wnums span { display: block; flex: 0 0 auto; font-size: 9px; text-align: center; overflow: hidden; white-space: nowrap; }
+  .pairs { display: flex; flex-wrap: wrap; gap: 12px 16px; }
   .pair { flex: 0 0 auto; }
   .pair .r { display: flex; flex-wrap: nowrap; }
-  .pair .ang { font-size: 11px; text-align: center; margin-top: 3px; white-space: nowrap; }
+  .pair .ang { font-size: 10px; text-align: center; margin-top: 3px; white-space: nowrap; }
   .out { margin-top: 14px; }
   .lines { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-word; margin: 4px 0 6px; -webkit-user-select: all; user-select: all; background: rgba(0,0,0,0.03); padding: 6px 8px; max-height: 40vh; overflow: auto; }
-  textarea { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; width: 100%; max-width: 900px; height: 120px; box-sizing: border-box; }
   .hide { display: none !important; }
 </style>
 </head>
 <body class="match">
 <h1>Daily Forms, print match</h1>
-<p class="why">This finds the screen color that looks like each printed swatch you like, so the NFT and the print match.<br>Click the swatch you like on paper for each hue, hold the paper against the big patch, nudge until they match, then press Copy and text Morgan the lines.</p>
+<p class="why">This finds the screen color that looks like each printed swatch you chose, so the NFT and the print match.<br>Put your labels in the box in wheel order and press Load (or click swatches on the whole sheet), hold each paper swatch against the big patch, nudge until they match, then press Copy and text Morgan the lines.</p>
 
 <div class="bar">
   <button id="vMatch" type="button">Match</button>
@@ -71,11 +80,17 @@
   <button id="bgPaper" type="button" title="249 247 244, the script's paper color">Paper stand-in</button>
   <span class="sep"></span>
   <button id="copy" type="button">Copy</button>
-  <button id="pasteBtn" type="button">Paste lines back</button>
   <span class="small" id="picked"></span>
 </div>
+<div class="inrow">
+  <textarea id="labels" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Your labels in wheel order, like 60 A, 67 C, 74 D ... (or lines you copied from this page)" aria-label="Your labels in wheel order"></textarea>
+  <button id="load" type="button">Load</button>
+  <button id="whole" type="button">Whole sheet</button>
+</div>
+<p class="small" id="lmsg"></p>
 
 <div class="sheet" id="sheet"></div>
+<div id="set"></div>
 
 <div id="panel">
   <p class="title" id="ptitle"></p>
@@ -92,7 +107,8 @@
     <button id="none" type="button">None of these</button>
     <button id="clear" type="button">Clear pick</button>
   </div>
-  <p class="small">Keys: left and right move the hue, up and down make it lighter or darker, Shift with up and down makes it stronger or weaker. [ and ] go to the previous or next hue. Reset goes back to the starting guess, which is the color the printer profile predicts that swatch prints as.</p>
+  <p class="small">Keys: left and right move the hue, up and down make it lighter or darker, Shift with up and down makes it stronger or weaker. [ and ] go to the previous or next color. Reset goes back to the starting guess, which is the color the printer profile predicts that swatch prints as.</p>
+  <p class="small">The starting guesses assume Natural paper, so on other paper the nudge does more of the work.</p>
   <p class="small" id="msg"></p>
 </div>
 
@@ -103,7 +119,7 @@
       <h2>In one row</h2>
       <div class="wrow" id="wrow"></div>
       <div class="wnums" id="wnums"></div>
-      <h2>Pairs across the wheel</h2>
+      <h2 id="pairsh">Pairs across the wheel</h2>
       <div class="pairs" id="pairs"></div>
     </div>
   </div>
@@ -115,15 +131,10 @@
   <h2>Copied. Text these lines to Morgan.</h2>
   <div class="lines" id="lines"></div>
 </div>
-<div class="out hide" id="pasteBox">
-  <h2>Paste lines you copied earlier, then Restore</h2>
-  <textarea id="pasteIn" spellcheck="false"></textarea>
-  <div class="row2" style="margin-top:6px"><button id="restore" type="button">Restore</button> <span class="small" id="pmsg"></span></div>
-</div>
 
 <script>
-const D = {"hues":[60,74,98,149,164,174,183,190,197,206,218,253,267,279,292,307,320,333,345,10,25,34,41,50],"send":{"C":[[252,246,0],[201,231,21],[139,214,45],[115,212,111],[124,219,159],[125,221,198],[110,219,233],[23,208,252],[21,178,245],[23,140,228],[32,92,199],[37,66,177],[85,67,179],[131,74,181],[178,76,181],[223,79,175],[241,58,155],[245,34,114],[245,42,64],[249,58,14],[255,107,2],[255,144,1],[255,174,1],[254,212,0]],"A":[[255,255,0],[195,255,0],[94,255,0],[0,255,123],[0,255,187],[0,255,229],[0,242,255],[0,212,255],[0,183,255],[0,145,255],[0,94,255],[55,0,255],[115,0,255],[166,0,255],[221,0,255],[255,0,225],[255,0,170],[255,0,115],[255,0,64],[255,42,0],[255,106,0],[255,145,0],[255,174,0],[255,213,0]],"D":[[242,242,34],[176,224,54],[126,212,97],[110,212,137],[105,214,171],[121,219,203],[103,216,224],[49,208,247],[53,179,242],[66,146,227],[50,101,201],[52,64,173],[95,70,176],[135,79,184],[175,94,191],[209,98,189],[232,72,163],[245,49,118],[242,46,69],[245,58,24],[252,108,18],[252,145,23],[252,174,28],[252,212,30]]},"send_hsb":{"A":[[60,100,100],[74,100,100],[98,100,100],[149,100,100],[164,100,100],[174,100,100],[183,100,100],[190,100,100],[197,100,100],[206,100,100],[218,100,100],[253,100,100],[267,100,100],[279,100,100],[292,100,100],[307,100,100],[320,100,100],[333,100,100],[345,100,100],[10,100,100],[25,100,100],[34,100,100],[41,100,100],[50,100,100]],"D":[[60,86,95],[77,76,88],[105,54,83],[136,48,83],[156,51,84],[170,45,86],[184,54,88],[192,80,97],[200,78,95],[210,71,89],[220,75,79],[234,70,68],[254,60,69],[272,57,72],[290,51,75],[311,53,82],[326,69,91],[339,80,96],[353,81,95],[9,90,96],[23,93,99],[32,91,99],[39,89,99],[49,88,99]]},"predict":{"C":[[251,246,0],[200,230,14],[138,213,43],[113,211,109],[123,218,156],[122,220,195],[109,219,231],[34,206,250],[45,177,244],[15,139,227],[29,92,198],[40,64,175],[86,68,179],[132,74,178],[175,72,176],[223,79,174],[239,56,153],[245,37,114],[247,47,64],[249,59,15],[255,107,4],[255,144,2],[255,174,2],[254,212,0]],"A":[[252,246,0],[201,231,21],[139,214,45],[115,212,111],[124,219,159],[125,221,198],[110,219,233],[23,208,252],[21,178,245],[23,140,228],[32,92,199],[37,66,177],[85,67,179],[131,74,181],[178,76,181],[223,79,175],[241,58,155],[245,34,114],[245,42,64],[249,58,14],[255,107,2],[255,144,1],[255,174,1],[254,212,0]],"D":[[242,242,32],[175,223,52],[126,212,97],[110,212,137],[104,214,170],[117,218,201],[101,215,222],[53,207,245],[66,179,242],[68,145,225],[49,101,201],[51,61,171],[97,73,177],[135,78,182],[175,94,190],[207,96,186],[231,71,162],[246,52,118],[243,48,69],[244,59,24],[252,108,19],[252,145,24],[252,174,28],[252,212,30]]}};
-const ROWS = ["C", "A", "D"], N = D.hues.length, KEY = "df-print-match-v1";
+const D = {"hues":[60,67,74,83,98,137,149,157,164,169,174,179,183,186,190,194,197,201,206,211,218,230,253,261,267,273,279,285,292,299,307,314,320,326,333,338,345,352,10,19,25,30,34,38,41,45,50,54],"send":{"C":[[252,246,0],[224,238,0],[201,231,21],[172,223,33],[139,214,45],[117,210,73],[115,212,111],[120,216,137],[124,219,159],[125,220,177],[125,221,198],[125,222,221],[110,219,233],[82,214,242],[23,208,252],[0,192,249],[21,178,245],[34,160,236],[23,140,228],[21,120,217],[32,92,199],[24,69,181],[37,66,177],[63,66,178],[85,67,179],[108,70,181],[131,74,181],[151,72,181],[178,76,181],[205,83,180],[223,79,175],[233,71,166],[241,58,155],[248,43,141],[245,34,114],[244,36,93],[245,42,64],[244,42,35],[249,58,14],[255,81,0],[255,107,2],[255,128,0],[255,144,1],[255,161,1],[255,174,1],[255,191,1],[254,212,0],[254,229,0]],"A":[[255,255,0],[225,255,0],[195,255,0],[157,255,0],[94,255,0],[0,255,72],[0,255,123],[0,255,157],[0,255,187],[0,255,208],[0,255,229],[0,255,251],[0,242,255],[0,229,255],[0,212,255],[0,195,255],[0,183,255],[0,166,255],[0,145,255],[0,123,255],[0,94,255],[0,43,255],[55,0,255],[89,0,255],[115,0,255],[140,0,255],[166,0,255],[191,0,255],[221,0,255],[251,0,255],[255,0,225],[255,0,195],[255,0,170],[255,0,144],[255,0,115],[255,0,94],[255,0,64],[255,0,34],[255,42,0],[255,81,0],[255,106,0],[255,128,0],[255,145,0],[255,162,0],[255,174,0],[255,191,0],[255,213,0],[255,229,0]],"D":[[242,242,34],[206,232,35],[176,224,54],[149,217,76],[126,212,97],[105,209,112],[110,212,137],[109,214,156],[105,214,171],[115,217,188],[121,219,203],[118,219,216],[103,216,224],[86,213,232],[49,208,247],[42,191,245],[53,179,242],[63,163,235],[66,146,227],[63,127,217],[50,101,201],[29,69,179],[52,64,173],[75,64,173],[95,70,176],[115,74,181],[135,79,184],[151,82,186],[175,94,191],[195,104,196],[209,98,189],[219,83,176],[232,72,163],[242,51,143],[245,49,118],[242,46,95],[242,46,69],[242,48,48],[245,58,24],[252,85,13],[252,108,18],[252,129,20],[252,145,23],[252,162,25],[252,174,28],[252,190,30],[252,212,30],[255,229,33]]},"send_hsb":{"A":[[60,100,100],[67,100,100],[74,100,100],[83,100,100],[98,100,100],[137,100,100],[149,100,100],[157,100,100],[164,100,100],[169,100,100],[174,100,100],[179,100,100],[183,100,100],[186,100,100],[190,100,100],[194,100,100],[197,100,100],[201,100,100],[206,100,100],[211,100,100],[218,100,100],[230,100,100],[253,100,100],[261,100,100],[267,100,100],[273,100,100],[279,100,100],[285,100,100],[292,100,100],[299,100,100],[307,100,100],[314,100,100],[320,100,100],[326,100,100],[333,100,100],[338,100,100],[345,100,100],[352,100,100],[10,100,100],[19,100,100],[25,100,100],[30,100,100],[34,100,100],[38,100,100],[41,100,100],[45,100,100],[50,100,100],[54,100,100]],"D":[[60,86,95],[68,85,91],[77,76,88],[89,65,85],[105,54,83],[124,50,82],[136,48,83],[147,49,84],[156,51,84],[163,47,85],[170,45,86],[178,46,86],[184,54,88],[188,63,91],[192,80,97],[196,83,96],[200,78,95],[205,73,92],[210,71,89],[215,71,85],[220,75,79],[224,84,70],[234,70,68],[246,63,68],[254,60,69],[263,59,71],[272,57,72],[280,56,73],[290,51,75],[299,47,77],[311,53,82],[319,62,86],[326,69,91],[331,79,95],[339,80,96],[345,81,95],[353,81,95],[0,80,95],[9,90,96],[18,95,99],[23,93,99],[28,92,99],[32,91,99],[36,90,99],[39,89,99],[43,88,99],[49,88,99],[53,87,100]]},"predict":{"C":[[251,246,0],[223,237,0],[200,230,14],[170,222,29],[138,213,43],[115,209,70],[113,211,109],[119,215,135],[123,218,156],[123,220,174],[122,220,195],[123,222,220],[109,219,231],[71,212,241],[34,206,250],[0,190,248],[45,177,244],[31,160,236],[15,139,227],[21,120,217],[29,92,198],[26,69,181],[40,64,175],[65,65,177],[86,68,179],[110,72,179],[132,74,178],[150,72,179],[175,72,176],[202,79,176],[223,79,174],[231,69,164],[239,56,153],[247,41,140],[245,37,114],[246,41,94],[247,47,64],[246,46,35],[249,59,15],[255,81,0],[255,107,4],[255,128,0],[255,144,2],[255,161,1],[255,174,2],[255,191,2],[254,212,0],[253,229,0]],"A":[[252,246,0],[224,238,0],[201,231,21],[172,223,33],[139,214,45],[117,210,73],[115,212,111],[120,216,137],[124,219,159],[125,220,177],[125,221,198],[125,222,221],[110,219,233],[82,214,242],[23,208,252],[0,192,249],[21,178,245],[34,160,236],[23,140,228],[21,120,217],[32,92,199],[24,69,181],[37,66,177],[63,66,178],[85,67,179],[108,70,181],[131,74,181],[151,72,181],[178,76,181],[205,83,180],[223,79,175],[233,71,166],[241,58,155],[248,43,141],[245,34,114],[244,36,93],[245,42,64],[244,42,35],[249,58,14],[255,81,0],[255,107,2],[255,128,0],[255,144,1],[255,161,1],[255,174,1],[255,191,1],[254,212,0],[254,229,0]],"D":[[242,242,32],[204,231,29],[175,223,52],[147,216,74],[126,212,97],[104,208,111],[110,212,137],[109,215,156],[104,214,170],[115,217,186],[117,218,201],[116,218,214],[101,215,222],[75,212,231],[53,207,245],[33,190,244],[66,179,242],[60,162,235],[68,145,225],[70,128,217],[49,101,201],[29,67,178],[51,61,171],[76,64,172],[97,73,177],[116,77,180],[135,78,182],[150,81,184],[175,94,190],[195,104,195],[207,96,186],[218,82,175],[231,71,162],[241,50,142],[246,52,118],[243,48,95],[243,48,69],[241,50,47],[244,59,24],[252,85,14],[252,108,19],[252,129,20],[252,145,24],[252,162,25],[252,174,28],[252,190,30],[252,212,30],[254,229,33]]}};
+const ROWS = ["C", "A", "D"], HUES = D.hues, KEY = "df-print-match-48-v1";
 const STEP = { h: 2, l: 0.008, c: 0.008 };   // Oklch: hue degrees, lightness, strength
 
 function hsb2rgb(h, s, b) {
@@ -165,52 +176,110 @@ function fit(c) {   // pull strength in, same lightness and hue, until it is ins
   return { L: c.L, C: lo, h: c.h };
 }
 function oklchToHsb(c) { const rgb = oklchToLin(c).map(v => Math.min(1, Math.max(0, gam(v))) * 255); return roundHsb(rgb2hsb(...rgb)); }
-const eq = (a, b) => a && b && a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
-const css = rgb => `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
-const sendRgb = (row, i) => D.send[row][i];
-const sendHsb = (row, i) => row === "A" ? D.send_hsb.A[i] : row === "D" ? D.send_hsb.D[i] : roundHsb(rgb2hsb(...D.send.C[i]));
-const startHsb = (row, i) => roundHsb(rgb2hsb(...D.predict[row][i]));
 
-let state = { picks: {}, bg: "white", view: "match", sel: 0 };
+const eq = (a, b) => !!a && !!b && a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+const css = rgb => `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+const hi = h => HUES.indexOf(h);
+const sendRgb = (row, h) => D.send[row][hi(h)];
+const sendHsb = (row, h) => row === "A" ? D.send_hsb.A[hi(h)] : row === "D" ? D.send_hsb.D[hi(h)] : roundHsb(rgb2hsb(...D.send.C[hi(h)]));
+const startHsb = (row, h) => roundHsb(rgb2hsb(...D.predict[row][hi(h)]));
+const lab = (h, row) => `${h} ${row}`;
+
+// state.order: null = the whole sheet (48 hues in sheet order, one pick per hue); or his labels' hues in his order.
+// state.picks[hue] = { row: "C"|"A"|"D", screen: [H, S, B] } or { row: "none" }. state.sel = position in the current list.
+let state = { order: null, picks: {}, bg: "white", view: "match", sel: 0 };
 let work = {};   // in-memory Oklch working value per hue, so repeated nudges stay even
 try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.picks) state = Object.assign(state, s); } catch (e) {}
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 const $ = id => document.getElementById(id);
+const list = () => state.order || HUES;
+const setSig = () => (state.order || []).map(h => lab(h, state.picks[h].row)).join(",");
 
+// ---------- his labels ----------
+// Tolerant: commas, semicolons, newlines, spaces, "149A", "149 a". One label per hue; any count 2 to 48; his order is kept.
+function parseLabels(text) {
+  const t = String(text || "").replace(/^\s*let\s+palette[\s\S]*$/m, "");
+  const toks = [], bad = [];
+  const re = /(\d+)\s*([A-Za-z]*)/g; let m, last = 0;
+  const junk = s => { const j = s.replace(/[\s,;.\/&+]+/g, " ").trim(); if (j) bad.push(`"${j}"`); };
+  while ((m = re.exec(t))) { junk(t.slice(last, m.index)); last = re.lastIndex; toks.push({ h: +m[1], r: m[2].toUpperCase(), raw: m[0].replace(/\s+/g, " ") }); }
+  junk(t.slice(last));
+  const good = [], seen = {}, twice = [];
+  for (const k of toks) {
+    if (!ROWS.includes(k.r) || hi(k.h) < 0) { bad.push(!k.r ? `${k.h} (no row letter)` : hi(k.h) < 0 ? `${k.h} ${k.r}` : `${k.h} ${k.r}`); continue; }
+    if (seen[k.h]) { if (!twice.includes(k.h)) twice.push(k.h); seen[k.h].push(lab(k.h, k.r)); continue; }
+    seen[k.h] = [lab(k.h, k.r)]; good.push({ h: k.h, r: k.r });
+  }
+  const lines = []; let load = true;
+  if (bad.length) { lines.push(`Not on the sheet: ${bad.join(", ")}. Nothing loaded; fix those and press Load again.`); load = false; }
+  if (twice.length) { lines.push(`One label per hue: ${twice.map(h => seen[h].join(" and ")).join("; ")}. Nothing loaded; keep one for each and press Load again.`); load = false; }
+  if (load && good.length < 2) { lines.push(good.length ? "Only one label found. The set needs at least two." : "No labels found. They look like 149 A or 149A, in wheel order."); load = false; }
+  let order = "";
+  if (load) {   // wheel order: once round from his first label, any first hue
+    const ix = good.map(g => hi(g.h)); let wrapped = false;
+    for (let k = 1; k < ix.length && !order; k++) {
+      if (ix[k] < ix[k - 1]) { if (wrapped) order = `${lab(good[k].h, good[k].r)} comes after ${lab(good[k - 1].h, good[k - 1].r)}`; wrapped = true; }
+      if (!order && wrapped && ix[k] >= ix[0]) order = `${lab(good[k].h, good[k].r)} comes after ${lab(good[k - 1].h, good[k - 1].r)}, past where the set started (${lab(good[0].h, good[0].r)})`;
+    }
+    if (order) lines.push(`Out of wheel order: ${order}. Loaded in the order you gave; the pairs across the wheel will be off until the order is fixed.`);
+  }
+  return { ok: load, labels: good, lines };
+}
+function loadLabels(text) {
+  const r = parseLabels(text);
+  if (r.ok) {
+    const picks = {};
+    for (const g of r.labels) { const p = state.picks[g.h]; picks[g.h] = p && p.row === g.r ? p : { row: g.r, screen: startHsb(g.r, g.h) }; }
+    state.order = r.labels.map(g => g.h); state.picks = picks; state.sel = 0; work = {}; save(); render();
+    $("labels").value = r.labels.map(g => lab(g.h, g.r)).join(", ");
+  }
+  const m = $("lmsg"); m.textContent = r.lines.length ? r.lines.join("\n") : `Loaded your ${r.labels.length} labels, in your order. Nudges you made before on the same labels are kept.`;
+  m.classList.toggle("err", !r.ok || r.lines.length > 0);
+  return r;
+}
+
+// ---------- whole sheet ----------
 function buildSheet() {
   const sh = $("sheet"); sh.innerHTML = "";
-  for (let blk = 0; blk < N / 12; blk++) {
+  for (let blk = 0; blk < HUES.length / 12; blk++) {
     const g = document.createElement("div"); g.className = "blk";
     g.appendChild(document.createElement("span"));
     for (let c = 0; c < 12; c++) {
       const i = blk * 12 + c, d = document.createElement("div");
-      d.className = "hn"; d.dataset.i = i; d.innerHTML = `${D.hues[i]}<span class="st"></span>`;
-      d.onclick = () => select(i); g.appendChild(d);
+      d.className = "hn"; d.dataset.h = HUES[i]; d.innerHTML = `${HUES[i]}<span class="st"></span>`;
+      d.onclick = () => { if (!state.order) select(i); }; g.appendChild(d);
     }
     for (const row of ROWS) {
       const l = document.createElement("div"); l.className = "rl"; l.textContent = row; g.appendChild(l);
       for (let c = 0; c < 12; c++) {
-        const i = blk * 12 + c, d = document.createElement("div");
-        d.className = "sw"; d.dataset.i = i; d.dataset.row = row; d.style.background = css(sendRgb(row, i));
-        d.title = `${D.hues[i]} ${row}`;
-        d.onclick = () => pick(i, row); g.appendChild(d);
+        const h = HUES[blk * 12 + c], d = document.createElement("div");
+        d.className = "sw"; d.dataset.h = h; d.dataset.row = row; d.style.background = css(sendRgb(row, h));
+        d.title = lab(h, row);
+        d.onclick = () => pick(h, row); g.appendChild(d);
       }
     }
     sh.appendChild(g);
   }
 }
-function select(i) { state.sel = (i + N) % N; save(); render(); }
-function pick(i, row) {
-  state.sel = i;
-  const p = state.picks[D.hues[i]];
-  if (!p || p.row !== row) { state.picks[D.hues[i]] = { row, screen: startHsb(row, i) }; delete work[D.hues[i]]; }
+function buildSet() {
+  $("set").dataset.sig = setSig();
+  $("set").innerHTML = (state.order || []).map((h, i) => { const r = state.picks[h].row; return `<div class="chip" data-i="${i}"><i style="background:${css(sendRgb(r, h))}"></i>${lab(h, r)}</div>`; }).join("");
+  $("set").querySelectorAll(".chip").forEach(d => d.onclick = () => select(+d.dataset.i));
+}
+function select(i) { const n = list().length; state.sel = (i + n) % n; save(); render(); }
+function pick(h, row) {
+  if (state.order) return;
+  state.sel = hi(h);
+  const p = state.picks[h];
+  if (!p || p.row !== row) { state.picks[h] = { row, screen: startHsb(row, h) }; delete work[h]; }
   save(); render();
 }
-function setNone(i) { state.picks[D.hues[i]] = { row: "none" }; delete work[D.hues[i]]; save(); render(); }
-function clearPick(i) { delete state.picks[D.hues[i]]; delete work[D.hues[i]]; save(); render(); }
-function resetPick(i) { const p = state.picks[D.hues[i]]; if (!p || p.row === "none") return; p.screen = startHsb(p.row, i); delete work[D.hues[i]]; save(); render(); }
+const curHue = () => list()[Math.min(state.sel, list().length - 1)];
+function setNone() { if (state.order) return; const h = curHue(); state.picks[h] = { row: "none" }; delete work[h]; save(); render(); }
+function clearPick() { if (state.order) return; const h = curHue(); delete state.picks[h]; delete work[h]; save(); render(); }
+function resetPick() { const h = curHue(), p = state.picks[h]; if (!p || p.row === "none") return; p.screen = startHsb(p.row, h); delete work[h]; save(); render(); }
 function nudge(kind, dir) {
-  const i = state.sel, hue = D.hues[i], p = state.picks[hue];
+  const hue = curHue(), p = state.picks[hue];
   if (!p || p.row === "none") { msg("Pick a row for this hue first."); return; }
   const w = work[hue] || rgbToOklch(hsb2rgb(...p.screen));
   for (let k = 1; k <= 12; k++) {
@@ -227,30 +296,30 @@ function nudge(kind, dir) {
 function msg(t) { $("msg").textContent = t; }
 
 function render() {
+  if (state.order && !state.order.every(h => state.picks[h] && ROWS.includes(state.picks[h].row))) state.order = null;
+  const L = list(); if (!(state.sel >= 0 && state.sel < L.length)) state.sel = 0;
   document.body.classList.toggle("paper", state.bg === "paper");
   document.documentElement.style.background = state.bg === "paper" ? "rgb(249, 247, 244)" : "#fff";
   document.body.classList.toggle("match", state.view === "match");
   document.body.classList.toggle("wheelview", state.view === "wheel");
+  document.body.classList.toggle("hasset", !!state.order);
   $("bgWhite").setAttribute("aria-pressed", state.bg === "white"); $("bgPaper").setAttribute("aria-pressed", state.bg === "paper");
   $("vMatch").setAttribute("aria-pressed", state.view === "match"); $("vWheel").setAttribute("aria-pressed", state.view === "wheel");
-  const done = D.hues.filter(h => state.picks[h]).length;
-  $("picked").textContent = `${done} of ${N} hues answered`;
-  const i = state.sel, hue = D.hues[i], p = state.picks[hue];
-  document.querySelectorAll(".hn").forEach(d => {
-    const j = +d.dataset.i, q = state.picks[D.hues[j]];
-    d.classList.toggle("sel", j === i);
-    d.querySelector(".st").textContent = q ? (q.row === "none" ? "none" : q.row) : "";
-  });
-  document.querySelectorAll(".sw").forEach(d => {
-    const j = +d.dataset.i, q = state.picks[D.hues[j]];
-    d.classList.toggle("pick", !!q && q.row === d.dataset.row);
-    d.classList.toggle("col", j === i);
-  });
+  $("whole").disabled = !state.order;
+  $("picked").textContent = state.order ? `Your set: ${L.length} colors` : `Whole sheet: ${HUES.filter(h => state.picks[h]).length} of ${HUES.length} hues answered`;
+  const hue = curHue(), p = state.picks[hue];
+  if (state.order) {
+    if ($("set").dataset.sig !== setSig()) buildSet();
+    $("set").querySelectorAll(".chip").forEach(d => d.classList.toggle("sel", +d.dataset.i === state.sel));
+  } else {
+    document.querySelectorAll(".hn").forEach(d => { const q = state.picks[+d.dataset.h]; d.classList.toggle("sel", +d.dataset.h === hue); d.querySelector(".st").textContent = q ? (q.row === "none" ? " -" : " " + q.row) : ""; });
+    document.querySelectorAll(".sw").forEach(d => { const q = state.picks[+d.dataset.h]; d.classList.toggle("pick", !!q && q.row === d.dataset.row); d.classList.toggle("col", +d.dataset.h === hue); });
+  }
   const pt = $("patch");
   if (p && p.row !== "none") {
-    const rgb = hsb2rgb(...p.screen), s = sendHsb(p.row, i), r8 = sendRgb(p.row, i), st = startHsb(p.row, i);
+    const rgb = hsb2rgb(...p.screen), s = sendHsb(p.row, hue), r8 = sendRgb(p.row, hue), st = startHsb(p.row, hue);
     pt.style.background = css(rgb); pt.classList.remove("none"); $("pempty").textContent = "";
-    $("ptitle").textContent = `Hue ${hue}: you like ${p.row} on paper`;
+    $("ptitle").textContent = state.order ? `${lab(hue, p.row)}, color ${state.sel + 1} of ${L.length}` : `Hue ${hue}: you like ${p.row} on paper`;
     $("pnums").innerHTML = `sent to the printer &nbsp;H ${s[0]} S ${s[1]} B ${s[2]} &nbsp;(rgb ${r8.join(" ")})<br>screen, big patch &nbsp; H ${p.screen[0]} S ${p.screen[1]} B ${p.screen[2]} &nbsp;(rgb ${rgb.join(" ")})${eq(p.screen, st) ? " &nbsp;starting guess" : ` &nbsp;started at H ${st[0]} S ${st[1]} B ${st[2]}`}`;
   } else {
     pt.style.background = "transparent"; pt.classList.add("none");
@@ -259,63 +328,72 @@ function render() {
     $("pnums").innerHTML = "&nbsp;<br>&nbsp;";
   }
   ["hm", "hp", "lm", "lp", "cm", "cp", "reset"].forEach(id => $(id).disabled = !(p && p.row !== "none"));
+  ["none", "clear"].forEach(id => $(id).classList.toggle("hide", !!state.order));
   if (state.view === "wheel") renderWheel();
 }
 function screenRgb(h) { const p = state.picks[h]; return p && p.row !== "none" ? hsb2rgb(...p.screen) : null; }
 function renderWheel() {
-  const cx = 260, cy = 260, R = 250, r = 130, step = 360 / N; let s = "";
+  const L = list(), N = L.length, cx = 260, cy = 260, R = 250, r = 130, step = 360 / N; let s = "";
   const pt = (a, rad) => { const t = (a - 90) * Math.PI / 180; return [(cx + rad * Math.cos(t)).toFixed(2), (cy + rad * Math.sin(t)).toFixed(2)]; };
-  D.hues.forEach((h, i) => {
+  const name = h => state.order ? lab(h, state.picks[h].row) : String(h);
+  L.forEach((h, i) => {
     const a0 = i * step - step / 2, a1 = a0 + step, rgb = screenRgb(h);
     const [x0, y0] = pt(a0, R), [x1, y1] = pt(a1, R), [x2, y2] = pt(a1, r), [x3, y3] = pt(a0, r);
     s += `<path d="M${x0} ${y0} A${R} ${R} 0 0 1 ${x1} ${y1} L${x2} ${y2} A${r} ${r} 0 0 0 ${x3} ${y3} Z" fill="${rgb ? css(rgb) : "none"}" stroke="${rgb ? css(rgb) : "#999"}" stroke-width="${rgb ? 0.6 : 1}" ${rgb ? "" : 'stroke-dasharray="3 3"'}/>`;
-    const [tx, ty] = pt(i * step, r - 16);
-    s += `<text x="${tx}" y="${ty}" font-size="11" text-anchor="middle" dominant-baseline="central" fill="#111">${h}</text>`;
+    const [tx, ty] = pt(i * step, r - 18);
+    s += `<text x="${tx}" y="${ty}" font-size="${N > 36 ? 8 : 10}" text-anchor="middle" dominant-baseline="central" fill="#111">${name(h)}</text>`;
   });
   $("wsvg").innerHTML = s;
-  const w = $("wrow").parentNode.clientWidth || 600, cw = Math.max(14, Math.floor(w / N));
-  $("wrow").innerHTML = D.hues.map(h => { const c = screenRgb(h); return `<i class="${c ? "" : "e"}" style="width:${cw}px;height:${cw * 2}px;${c ? "background:" + css(c) : ""}"></i>`; }).join("");
-  $("wnums").innerHTML = D.hues.map(h => `<span style="width:${cw}px">${h}</span>`).join("");
-  const pw = Math.max(26, Math.min(48, Math.floor((w - 5 * 18) / 12)));
+  const w = $("wrow").parentNode.clientWidth || 600, cw = Math.max(10, Math.floor(w / N));
+  $("wrow").innerHTML = L.map(h => { const c = screenRgb(h); return `<i class="${c ? "" : "e"}" style="width:${cw}px;height:${Math.min(cw * 2, 120)}px;${c ? "background:" + css(c) : ""}"></i>`; }).join("");
+  $("wnums").innerHTML = L.map(h => `<span style="width:${cw}px">${h}</span>`).join("");
+  if (N % 2) { $("pairsh").textContent = "Pairs across the wheel"; $("pairs").innerHTML = `<p class="small">${N} colors is an odd count, so no color sits exactly across the wheel from another. With an even count the pairs show here.</p>`; return; }
+  $("pairsh").textContent = `Pairs across the wheel (${N / 2} steps apart)`;
+  const pw = Math.max(22, Math.min(48, Math.floor((w - 5 * 16) / 12)));
   let ps = "";
   for (let k = 0; k < N / 2; k++) {
-    const a = D.hues[k], b = D.hues[k + N / 2], ca = screenRgb(a), cb = screenRgb(b);
+    const a = L[k], b = L[k + N / 2], ca = screenRgb(a), cb = screenRgb(b);
     const chip = c => `<i class="${c ? "" : "e"}" style="width:${pw}px;height:${pw}px;${c ? "background:" + css(c) : ""}"></i>`;
-    ps += `<div class="pair"><div class="r">${chip(ca)}${chip(cb)}</div><div class="ang">${a} &nbsp;${b}</div></div>`;
+    ps += `<div class="pair"><div class="r">${chip(ca)}${chip(cb)}</div><div class="ang">${name(a)} &nbsp;${name(b)}</div></div>`;
   }
   $("pairs").innerHTML = ps;
 }
 
+// ---------- Copy and paste back ----------
 function linesText() {
-  const out = [];
-  D.hues.forEach((h, i) => {
+  const L = list(), out = [state.order ? `Print match, your set of ${L.length}` : `Print match, whole sheet, ${HUES.filter(h => state.picks[h]).length} of ${HUES.length} answered`];
+  L.forEach(h => {
     const p = state.picks[h];
-    if (!p) out.push(`${h} | - | - | -`);
-    else if (p.row === "none") out.push(`${h} | none | - | -`);
-    else { const s = sendHsb(p.row, i), r8 = sendRgb(p.row, i); out.push(`${h} | ${p.row} | send ${s.join(" ")} (rgb ${r8.join(" ")}) | screen ${p.screen.join(" ")}`); }
+    if (!p) out.push(`${h} - | - | -`);
+    else if (p.row === "none") out.push(`${h} none | - | -`);
+    else { const s = sendHsb(p.row, h), r8 = sendRgb(p.row, h); out.push(`${lab(h, p.row)} | send ${s.join(" ")} (rgb ${r8.join(" ")}) | screen ${p.screen.join(" ")}`); }
   });
-  const pal = D.hues.map(h => state.picks[h]).filter(p => p && p.row !== "none").map(p => `[${p.screen.join(", ")}]`);
+  const pal = L.map(h => state.picks[h]).filter(p => p && p.row !== "none").map(p => `[${p.screen.join(", ")}]`);
   out.push(`let palette = [${pal.join(", ")}];`);
   return out.join("\n");
 }
 function restore(text) {
-  const picks = {}; let n = 0, bad = 0;
+  const picks = {}, order = []; let n = 0, bad = 0, gaps = 0;
+  const mode = /whole sheet/i.test(text) ? "sheet" : /your set/i.test(text) ? "set" : "";
   for (const line of text.split(/\r?\n/)) {
     const f = line.split("|").map(x => x.trim());
-    if (f.length !== 4 || !/^\d+$/.test(f[0])) continue;
-    const h = +f[0], i = D.hues.indexOf(h); if (i < 0) { bad++; continue; }
-    n++;
-    if (f[1] === "-") continue;
-    if (f[1] === "none") { picks[h] = { row: "none" }; continue; }
-    const m = f[3].match(/^screen\s+(\d+)\s+(\d+)\s+(\d+)$/);
-    if (!ROWS.includes(f[1]) || !m) { bad++; continue; }
+    if (f.length !== 3) continue;
+    const m0 = f[0].match(/^(\d+)\s*([A-Za-z]+|-)$/); if (!m0) continue;
+    const h = +m0[1], r = m0[2].toUpperCase(); if (hi(h) < 0 || order.includes(h)) { bad++; continue; }
+    n++; order.push(h);
+    if (r === "-") { gaps++; continue; }
+    if (r === "NONE") { picks[h] = { row: "none" }; gaps++; continue; }
+    const m = f[2].match(/^screen\s+(\d+)\s+(\d+)\s+(\d+)$/);
+    if (!ROWS.includes(r) || !m) { bad++; continue; }
     const scr = [+m[1], +m[2], +m[3]];
     if (scr[0] > 359 || scr[1] > 100 || scr[2] > 100) { bad++; continue; }
-    picks[h] = { row: f[1], screen: scr };
+    picks[h] = { row: r, screen: scr };
   }
-  if (!n) return "No lines found. Paste the lines that start with a hue number.";
-  state.picks = picks; work = {}; save(); render();
-  return `Restored ${n} hues` + (bad ? `, ${bad} lines not understood` : "") + ".";
+  if (!n) return null;
+  const sheet = mode === "sheet" || (mode === "" && gaps > 0);
+  state.order = sheet ? null : order; state.picks = picks; state.sel = 0; work = {}; save(); render();
+  if (!sheet) $("labels").value = order.map(h => lab(h, picks[h].row)).join(", ");
+  return `Restored ${n} ${sheet ? "hues of the whole sheet" : "colors of your set"}` + (bad ? `, ${bad} lines not understood` : "") + ".";
 }
 
 $("vMatch").onclick = () => { state.view = "match"; save(); render(); };
@@ -325,9 +403,13 @@ $("bgPaper").onclick = () => { state.bg = "paper"; save(); render(); };
 $("hm").onclick = () => nudge("h", -1); $("hp").onclick = () => nudge("h", 1);
 $("lm").onclick = () => nudge("l", -1); $("lp").onclick = () => nudge("l", 1);
 $("cm").onclick = () => nudge("c", -1); $("cp").onclick = () => nudge("c", 1);
-$("reset").onclick = () => resetPick(state.sel);
-$("none").onclick = () => setNone(state.sel);
-$("clear").onclick = () => clearPick(state.sel);
+$("reset").onclick = resetPick; $("none").onclick = setNone; $("clear").onclick = clearPick;
+$("load").onclick = () => {
+  const t = $("labels").value;
+  if (t.includes("|")) { const r = restore(t); $("lmsg").textContent = r || "No lines found. Paste the lines that start with a label, like 149 A | send ..."; $("lmsg").classList.toggle("err", !r); }
+  else loadLabels(t);
+};
+$("whole").onclick = () => { state.order = null; state.sel = 0; save(); render(); $("lmsg").textContent = "Whole sheet. Your set's picks stay on their hues; Load brings the set back."; $("lmsg").classList.remove("err"); };
 $("copy").onclick = () => {
   const t = linesText(); $("lines").textContent = t; $("outBox").classList.remove("hide");
   const done = () => { $("outBox").querySelector("h2").textContent = "Copied. Text these lines to Morgan."; };
@@ -339,8 +421,6 @@ $("copy").onclick = () => {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
   $("outBox").scrollIntoView({ block: "nearest" });
 };
-$("pasteBtn").onclick = () => { $("pasteBox").classList.toggle("hide"); if (!$("pasteBox").classList.contains("hide")) { $("pasteIn").focus(); $("pasteBox").scrollIntoView({ block: "nearest" }); } };
-$("restore").onclick = () => { $("pmsg").textContent = restore($("pasteIn").value); };
 document.addEventListener("keydown", e => {
   if (e.target && (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT")) return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -355,8 +435,13 @@ document.addEventListener("keydown", e => {
   if (used) e.preventDefault();
 });
 window.addEventListener("resize", () => { if (state.view === "wheel") renderWheel(); });
-buildSheet(); render();
-window.__pm = { D, state: () => state, linesText, restore, hsb2rgb, rgb2hsb, roundHsb, rgbToOklch, oklchToLin, fit, oklchToHsb, startHsb, sendHsb, nudge, select, pick, STEP };
+buildSheet();
+const qs = new URLSearchParams(location.search).get("labels");
+if (qs !== null) {
+  $("labels").value = qs; loadLabels(qs);
+  try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
+} else { if (state.order) $("labels").value = state.order.map(h => lab(h, state.picks[h].row)).join(", "); render(); }
+window.__pm = { D, state: () => state, linesText, restore, parseLabels, loadLabels, hsb2rgb, rgb2hsb, roundHsb, rgbToOklch, oklchToLin, fit, oklchToHsb, startHsb, sendHsb, sendRgb, nudge, select, pick, STEP };
 </script>
 </body>
 </html>
