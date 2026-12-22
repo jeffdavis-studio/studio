@@ -80,7 +80,7 @@
   <h2>Palette <span>each column is a step of your wheel, each row a level. Numbers are H S B.</span></h2>
   <div class="rowline"><div class="bar" id="rowbar"><span class="lab">Rows</span></div><div class="bar" id="basebar"></div></div>
   <div id="chart"></div>
-  <p class="small" style="margin-top:5px">Tap a color to select it. Tap the selected color again to take it out of the palette or put it back. The strongest row is the strongest color your printer can reach for each hue; a lighter or darker row is that color moved toward paper white or toward black at the same hue, kept inside what the printer can reach.</p>
+  <p class="small" id="rowsnote" style="margin-top:5px">Tap a color to select it. Tap the selected color again to take it out of the palette or put it back. The strongest row is the strongest color your printer can reach for each hue; a lighter or darker row is that color moved toward paper white or toward black at the same hue, kept inside what the printer can reach.</p>
   <p class="small" id="basenote" style="margin-top:4px"></p>
 </section>
 
@@ -944,6 +944,7 @@ function render(keepField) {
     : state.base === "p" ? "Base: the pure row sends each hue as pure color (S 100, B 100), which prints as the tuner's translation; that is the only way to get the translation, so the other rows are built from what it prints as. A pure swatch's tooltip gives the translation's numbers. " : "")
     + (nm ? "A small open square marks " + (nm === 1 ? "a color" : nm + " colors") + " outside what the printer reaches as is." : "");
   bn.style.display = bn.textContent ? "" : "none";
+  document.getElementById("rowsnote").textContent = state.m ? "Tap a color to select it. Tap the selected color again to take it out of the palette or put it back. Each color is one you matched by eye, as pasted." : ROWSNOTE;
   var total = 0; state.rows.forEach(function (l) { for (var i = 0; i < N; i++) if (!isOut(l, i)) total++; });
   document.getElementById("count").textContent = total + (total === 1 ? " color" : " colors");
   document.getElementById("lines").textContent = outputText();
@@ -965,6 +966,7 @@ function copy() {
 }
 
 /* ---------- wiring ---------- */
+var ROWSNOTE = document.getElementById("rowsnote").textContent;
 load();
 document.getElementById("wheel").addEventListener("input", function (e) { setWheelFromText(e.target.value); });
 document.getElementById("wheel").addEventListener("blur", function (e) { e.target.value = fieldText(); var m = document.getElementById("wheelmsg"); m.textContent = wheelNote(); m.style.color = ""; });

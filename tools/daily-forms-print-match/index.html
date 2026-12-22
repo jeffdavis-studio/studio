@@ -58,6 +58,7 @@
   .wrow i.e, .pair i.e { border: 1px dashed #999; }
   .wnums { display: flex; flex-wrap: nowrap; margin: 0 0 16px; }
   .wnums span { display: block; flex: 0 0 auto; font-size: 9px; text-align: center; overflow: hidden; white-space: nowrap; }
+  .wnums span.v { writing-mode: vertical-rl; -webkit-writing-mode: vertical-rl; transform: rotate(180deg); text-align: left; height: 40px; line-height: 1; }
   .pairs { display: flex; flex-wrap: wrap; gap: 12px 16px; }
   .pair { flex: 0 0 auto; }
   .pair .r { display: flex; flex-wrap: nowrap; }
@@ -185,14 +186,15 @@ const eq = (a, b) => !!a && !!b && a[0] === b[0] && a[1] === b[1] && a[2] === b[
 const css = rgb => `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
 const hi = h => HUES.indexOf(h);
 const sendRgb = (row, h) => D.send[row][hi(h)];
-const sendHsb = (row, h) => row === "A" ? D.send_hsb.A[hi(h)] : row === "D" ? D.send_hsb.D[hi(h)] : roundHsb(rgb2hsb(...D.send.C[hi(h)]));
+const sendHsb = (row, h) => row === "A" ? D.send_hsb.A[hi(h)] : row === "D" ? D.send_hsb.D[hi(h)] : null;   // row C was sent as rgb, no H S B gives it exactly
+const sendText = (row, h) => { const s = sendHsb(row, h), r8 = sendRgb(row, h); return s ? `send ${s.join(" ")} (rgb ${r8.join(" ")})` : `send rgb ${r8.join(" ")}`; };
 const startHsb = (row, h) => roundHsb(rgb2hsb(...D.predict[row][hi(h)]));
 const lab = (h, row) => `${h} ${row}`;
 
 // state.order: null = the whole sheet (48 hues in sheet order, one pick per hue); or his labels' hues in his order.
 // state.picks[hue] = { row: "C"|"A"|"D", screen: [H, S, B] } or { row: "none" }. state.sel = position in the current list.
 let state = { order: null, picks: {}, bg: "white", view: "match", sel: 0 };
-let work = {};   // in-memory Oklch working value per hue, so repeated nudges stay even
+let work = {};   // in-memory Oklch value he is steering, per hue, before it is pulled inside sRGB, so stepping back returns
 try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.picks) state = Object.assign(state, s); } catch (e) {}
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 const $ = id => document.getElementById(id);
@@ -202,9 +204,9 @@ const setSig = () => (state.order || []).map(h => lab(h, state.picks[h].row)).jo
 // ---------- his labels ----------
 // Tolerant: commas, semicolons, newlines, spaces, "149A", "149 a". One label per hue; any count 2 to 48; his order is kept.
 function parseLabels(text) {
-  const t = String(text || "").replace(/^\s*let\s+palette[\s\S]*$/m, "");
+  const t = String(text || "").replace(/^\s*let\s+palette[\s\S]*$/m, "").replace(/^\s*\d{1,2}[.)]\s+/gm, " ").replace(/\b(and|then|labels?|my|set)\b:?/gi, " ");
   const toks = [], bad = [];
-  const re = /(\d+)\s*([A-Za-z]*)/g; let m, last = 0;
+  const re = /(\d+)\s*-?\s*([A-Za-z]*)/g; let m, last = 0;
   const junk = s => { const j = s.replace(/[\s,;.\/&+]+/g, " ").trim(); if (j) bad.push(`"${j}"`); };
   while ((m = re.exec(t))) { junk(t.slice(last, m.index)); last = re.lastIndex; toks.push({ h: +m[1], r: m[2].toUpperCase(), raw: m[0].replace(/\s+/g, " ") }); }
   junk(t.slice(last));
@@ -217,7 +219,7 @@ function parseLabels(text) {
   const lines = []; let load = true;
   if (bad.length) { lines.push(`Not on the sheet: ${bad.join(", ")}. Nothing loaded; fix those and press Load again.`); load = false; }
   if (twice.length) { lines.push(`One label per hue: ${twice.map(h => seen[h].join(" and ")).join("; ")}. Nothing loaded; keep one for each and press Load again.`); load = false; }
-  if (load && good.length < 2) { lines.push(good.length ? "Only one label found. The set needs at least two." : "No labels found. They look like 149 A or 149A, in wheel order."); load = false; }
+  if (load && good.length < 2) { lines.push(good.length ? "Only one label found. The set needs at least two." : /let\s+palette/.test(text) ? "That line holds only the screen colors. Paste the whole Copy, with the label lines, to bring a set back." : "No labels found. They look like 149 A or 149A, in wheel order."); load = false; }
   let order = "";
   if (load) {   // wheel order: once round from his first label, any first hue
     const ix = good.map(g => hi(g.h)); let wrapped = false;
@@ -232,9 +234,9 @@ function parseLabels(text) {
 function loadLabels(text) {
   const r = parseLabels(text);
   if (r.ok) {
-    const picks = {};
-    for (const g of r.labels) { const p = state.picks[g.h]; picks[g.h] = p && p.row === g.r ? p : { row: g.r, screen: startHsb(g.r, g.h) }; }
-    state.order = r.labels.map(g => g.h); state.picks = picks; state.sel = 0; work = {}; save(); render();
+    const picks = Object.assign({}, state.picks);   // picks on other hues stay for the whole sheet
+    for (const g of r.labels) { const p = state.picks[g.h]; picks[g.h] = p && p.row === g.r ? p : { row: g.r, screen: startHsb(g.r, g.h) }; if (picks[g.h] !== p) delete work[g.h]; }
+    state.order = r.labels.map(g => g.h); state.picks = picks; state.sel = 0; save(); render();
     $("labels").value = r.labels.map(g => lab(g.h, g.r)).join(", ");
   }
   const m = $("lmsg"); m.textContent = r.lines.length ? r.lines.join("\n") : `Loaded your ${r.labels.length} labels, in your order. Nudges you made before on the same labels are kept.`;
@@ -291,8 +293,7 @@ function nudge(kind, dir) {
     if (kind === "h") c.h = (w.h + dir * STEP.h * k + 360) % 360;
     if (kind === "l") c.L = Math.min(1, Math.max(0, w.L + dir * STEP.l * k));
     if (kind === "c") c.C = Math.max(0, w.C + dir * STEP.c * k);
-    c = fit(c);
-    const hsb = oklchToHsb(c);
+    const hsb = oklchToHsb(fit(c));
     if (!eq(hsb, p.screen)) { work[hue] = c; p.screen = hsb; msg(""); save(); render(); return; }
   }
   msg(kind === "c" && dir > 0 ? "That is as strong as the screen can show at this lightness." : "Can't go further that way.");
@@ -322,9 +323,10 @@ function render() {
   const pt = $("patch");
   if (p && p.row !== "none") {
     const rgb = hsb2rgb(...p.screen), s = sendHsb(p.row, hue), r8 = sendRgb(p.row, hue), st = startHsb(p.row, hue);
+    const sent = s ? `H ${s[0]} S ${s[1]} B ${s[2]} &nbsp;(rgb ${r8.join(" ")})` : `rgb ${r8.join(" ")} &nbsp;(row C went out as rgb)`;
     pt.style.background = css(rgb); pt.classList.remove("none"); $("pempty").textContent = "";
     $("ptitle").textContent = state.order ? `${lab(hue, p.row)}, color ${state.sel + 1} of ${L.length}` : `Hue ${hue}: you like ${p.row} on paper`;
-    $("pnums").innerHTML = `sent to the printer &nbsp;H ${s[0]} S ${s[1]} B ${s[2]} &nbsp;(rgb ${r8.join(" ")})<br>screen, big patch &nbsp; H ${p.screen[0]} S ${p.screen[1]} B ${p.screen[2]} &nbsp;(rgb ${rgb.join(" ")})${eq(p.screen, st) ? " &nbsp;starting guess" : ` &nbsp;started at H ${st[0]} S ${st[1]} B ${st[2]}`}`;
+    $("pnums").innerHTML = `sent to the printer &nbsp;${sent}<br>screen, big patch &nbsp; H ${p.screen[0]} S ${p.screen[1]} B ${p.screen[2]} &nbsp;(rgb ${rgb.join(" ")})${eq(p.screen, st) ? " &nbsp;starting guess" : ` &nbsp;started at H ${st[0]} S ${st[1]} B ${st[2]}`}`;
   } else {
     pt.style.background = "transparent"; pt.classList.add("none");
     $("pempty").textContent = p ? `Hue ${hue}: none of these` : `Hue ${hue}: click the swatch you like on paper`;
@@ -344,13 +346,16 @@ function renderWheel() {
     const a0 = i * step - step / 2, a1 = a0 + step, rgb = screenRgb(h);
     const [x0, y0] = pt(a0, R), [x1, y1] = pt(a1, R), [x2, y2] = pt(a1, r), [x3, y3] = pt(a0, r);
     s += `<path d="M${x0} ${y0} A${R} ${R} 0 0 1 ${x1} ${y1} L${x2} ${y2} A${r} ${r} 0 0 0 ${x3} ${y3} Z" fill="${rgb ? css(rgb) : "none"}" stroke="${rgb ? css(rgb) : "#999"}" stroke-width="${rgb ? 0.6 : 1}" ${rgb ? "" : 'stroke-dasharray="3 3"'}/>`;
-    const [tx, ty] = pt(i * step, r - 18);
-    s += `<text x="${tx}" y="${ty}" font-size="${N > 36 ? 8 : 10}" text-anchor="middle" dominant-baseline="central" fill="#111">${name(h)}</text>`;
+    if (N <= 24) { const [tx, ty] = pt(i * step, r - 18); s += `<text x="${tx}" y="${ty}" font-size="10" text-anchor="middle" dominant-baseline="central" fill="#111">${name(h)}</text>`; }
+    else {   // many colors: each label runs along its own radius, inside the ring, so none overlap
+      const a = i * step, [tx, ty] = pt(a, r - 5), left = a > 180;
+      s += `<text transform="translate(${tx} ${ty}) rotate(${(left ? a + 90 : a - 90).toFixed(2)})" font-size="${N > 36 ? 8 : 9}" text-anchor="${left ? "start" : "end"}" dominant-baseline="central" fill="#111">${name(h)}</text>`;
+    }
   });
   $("wsvg").innerHTML = s;
   const w = $("wrow").parentNode.clientWidth || 600, cw = Math.max(10, Math.floor(w / N));
   $("wrow").innerHTML = L.map(h => { const c = screenRgb(h); return `<i class="${c ? "" : "e"}" style="width:${cw}px;height:${Math.min(cw * 2, 120)}px;${c ? "background:" + css(c) : ""}"></i>`; }).join("");
-  $("wnums").innerHTML = L.map(h => `<span style="width:${cw}px">${h}</span>`).join("");
+  $("wnums").innerHTML = L.map(h => `<span class="${N > 24 ? "v" : ""}" style="width:${cw}px">${state.order && N > 24 ? name(h) : h}</span>`).join("");
   if (N % 2) { $("pairsh").textContent = "Pairs across the wheel"; $("pairs").innerHTML = `<p class="small">${N} colors is an odd count, so no color sits exactly across the wheel from another. With an even count the pairs show here.</p>`; return; }
   $("pairsh").textContent = `Pairs across the wheel (${N / 2} steps apart)`;
   const pw = Math.max(22, Math.min(48, Math.floor((w - 5 * 16) / 12)));
@@ -370,7 +375,7 @@ function linesText() {
     const p = state.picks[h];
     if (!p) out.push(`${h} - | - | -`);
     else if (p.row === "none") out.push(`${h} none | - | -`);
-    else { const s = sendHsb(p.row, h), r8 = sendRgb(p.row, h); out.push(`${lab(h, p.row)} | send ${s.join(" ")} (rgb ${r8.join(" ")}) | screen ${p.screen.join(" ")}`); }
+    else out.push(`${lab(h, p.row)} | ${sendText(p.row, h)} | screen ${p.screen.join(" ")}`);
   });
   const pal = L.map(h => state.picks[h]).filter(p => p && p.row !== "none").map(p => `[${p.screen.join(", ")}]`);
   out.push(`let palette = [${pal.join(", ")}];`);
@@ -442,8 +447,9 @@ window.addEventListener("resize", () => { if (state.view === "wheel") renderWhee
 buildSheet();
 const qs = new URLSearchParams(location.search).get("labels");
 if (qs !== null) {
-  $("labels").value = qs; loadLabels(qs);
-  try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
+  $("labels").value = qs; const r = loadLabels(qs);
+  if (r.ok) { try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} }
+  else render();
 } else { if (state.order) $("labels").value = state.order.map(h => lab(h, state.picks[h].row)).join(", "); render(); }
 window.__pm = { D, state: () => state, linesText, restore, parseLabels, loadLabels, hsb2rgb, rgb2hsb, roundHsb, rgbToOklch, oklchToLin, fit, oklchToHsb, startHsb, sendHsb, sendRgb, nudge, select, pick, STEP };
 </script>
