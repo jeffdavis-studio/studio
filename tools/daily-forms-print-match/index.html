@@ -218,8 +218,8 @@ function parseLabels(text) {
   if (load) {   // wheel order: once round from his first label, any first hue
     const ix = good.map(g => hi(g.h)); let wrapped = false;
     for (let k = 1; k < ix.length && !order; k++) {
-      if (ix[k] < ix[k - 1]) { if (wrapped) order = `${lab(good[k].h, good[k].r)} comes after ${lab(good[k - 1].h, good[k - 1].r)}`; wrapped = true; }
-      if (!order && wrapped && ix[k] >= ix[0]) order = `${lab(good[k].h, good[k].r)} comes after ${lab(good[k - 1].h, good[k - 1].r)}, past where the set started (${lab(good[0].h, good[0].r)})`;
+      if (ix[k] < ix[k - 1]) { if (wrapped || ix[k] >= ix[0]) order = `${lab(good[k].h, good[k].r)} comes after ${lab(good[k - 1].h, good[k - 1].r)}`; wrapped = true; }
+      else if (wrapped && ix[k] >= ix[0]) order = `${lab(good[k].h, good[k].r)} comes after ${lab(good[k - 1].h, good[k - 1].r)}, past where the set started (${lab(good[0].h, good[0].r)})`;
     }
     if (order) lines.push(`Out of wheel order: ${order}. Loaded in the order you gave; the pairs across the wheel will be off until the order is fixed.`);
   }
