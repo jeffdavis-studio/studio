@@ -137,10 +137,14 @@ const D = {"hues":[60,67,74,83,98,137,149,157,164,169,174,179,183,186,190,194,19
 const ROWS = ["C", "A", "D"], HUES = D.hues, KEY = "df-print-match-48-v1";
 const STEP = { h: 2, l: 0.008, c: 0.008 };   // Oklch: hue degrees, lightness, strength
 
-function hsb2rgb(h, s, b) {
-  s /= 100; b /= 100;
-  const f = n => { const k = (n + h / 60) % 6; return b - b * s * Math.max(0, Math.min(k, 4 - k, 1)); };
-  return [f(5), f(3), f(1)].map(v => Math.round(v * 255));
+function hsb2rgb(h, s, b) {   // p5's own HSB -> RGB (colorMode(HSB), whole numbers), rounded the way p5 rounds its levels
+  const hue = (h / 360) * 6, sat = s / 100, val = b / 100; let c;
+  if (sat === 0) c = [val, val, val];
+  else {
+    const sector = Math.floor(hue), t1 = val * (1 - sat), t2 = val * (1 - sat * (hue - sector)), t3 = val * (1 - sat * (1 + sector - hue));
+    c = sector === 1 ? [t2, val, t1] : sector === 2 ? [t1, val, t3] : sector === 3 ? [t1, t2, val] : sector === 4 ? [t3, t1, val] : sector === 5 ? [val, t1, t2] : [val, t3, t1];
+  }
+  return c.map(v => Math.round(v * 255));
 }
 function rgb2hsb(r, g, b) {   // 0..255 floats in, float H S B out
   r /= 255; g /= 255; b /= 255;

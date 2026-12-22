@@ -68,7 +68,7 @@
 </div>
 
 <section>
-  <h2>Your wheel <span>the hue angles from the tuner, in wheel order</span></h2>
+  <h2>Your wheel <span>the hue angles from the tuner, in wheel order, or the print match page's Copy</span></h2>
   <div class="wheelrow">
     <textarea id="wheel" rows="1" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Your wheel, hue angles"></textarea>
     <a href="../hue-wheel-thin/">Hue wheel tuner</a>
@@ -149,11 +149,14 @@ var RELS = { s: "Same hue", c: "Complement", n1: "Neighbors, 1 step", n2: "Neigh
    when N divides by 3. A relation whose colors would repeat on this wheel is not offered. */
 function relName(r) { return r === "c" ? "Complement, " + N / 2 + (N / 2 === 1 ? " step" : " steps") : r === "t" ? "Thirds, " + N / 3 + (N / 3 === 1 ? " step" : " steps") : RELS[r]; }
 function relOk(r) {
-  if (r === "s" || r === "c") return true;
+  if (r === "s") return true;
+  if (r === "c") return N % 2 === 0;
   if (r === "t") return N % 3 === 0;
   var k = r === "n1" ? 1 : 2; return 2 * k < N;
 }
-var state = { hues: START.slice(), rows: [0], out: [], sel: [0, 0], rel: "c", prow: "s", forms: 0, op: 85, pp: "w", cmp: 0, base: "a" };
+var state = { hues: START.slice(), rows: [0], out: [], sel: [0, 0], rel: "c", prow: "s", forms: 0, op: 85, pp: "w", cmp: 0, base: "a", m: null };
+/* Matched by eye (12/22): state.m = the print match page's screen colors, [H, S, B] each, in his order, used exactly as
+   pasted. Only the base row exists for them (no table to build lighter or darker rows from); state.hues = their H. */
 var undo = [];
 
 /* ---------- the forms: the series script itself, run for its geometry only ---------- */
@@ -620,17 +623,17 @@ function blend(A, B) {
   }
   return out;
 }
-function hsbAt(l, i) { return BASES[state.base].t[l][state.hues[i]]; }
-function marked(l, i) { return BASES[state.base].mark.indexOf(l + ":" + state.hues[i]) >= 0; }
+function hsbAt(l, i) { return state.m ? state.m[i] : BASES[state.base].t[l][state.hues[i]]; }
+function marked(l, i) { return !state.m && BASES[state.base].mark.indexOf(l + ":" + state.hues[i]) >= 0; }
 function rgb2hsb(rgb) {         // the tuner's own conversion, so "prints as" reads as the tuner's translation numbers
   var r = rgb[0] / 255, g = rgb[1] / 255, b = rgb[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, h = 0;
   if (d > 0) { if (mx === r) h = ((g - b) / d) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
   return [Math.round(h) % 360, Math.round(mx ? d / mx * 100 : 0), Math.round(mx * 100)];
 }
-function printsAs(l, i) { return state.base === "p" && l === 0 ? rgb2hsb(TRANSLATION[state.hues[i]]) : null; }
+function printsAs(l, i) { return !state.m && state.base === "p" && l === 0 ? rgb2hsb(TRANSLATION[state.hues[i]]) : null; }
 function rgbAt(l, i) { var c = hsbAt(l, i); return hsb2rgb(c[0], c[1], c[2]); }
 function ink(rgb) { return rgb2ok(over(rgb))[0] > 0.62 ? "#111" : "#fff"; }
-function levelName(n) { return n === 0 ? BASES[state.base].row : Math.abs(n) + (n > 0 ? " lighter" : " darker"); }
+function levelName(n) { return n === 0 ? (state.m ? "matched" : BASES[state.base].row) : Math.abs(n) + (n > 0 ? " lighter" : " darker"); }
 function key(l, i) { return l + ":" + i; }
 function isOut(l, i) { return state.out.indexOf(key(l, i)) >= 0; }
 
@@ -645,7 +648,13 @@ function valid(h) {             // an even count from 2 to 72, whole hues, once 
   }
   return true;
 }
+function validM(m) {            // 2 to 72 colors, whole-number H S B
+  return Array.isArray(m) && m.length >= 2 && m.length <= MAXN && m.every(function (c) {
+    return Array.isArray(c) && c.length === 3 && c.every(function (v) { return Math.floor(v) === v && v >= 0; }) && c[0] < 360 && c[1] <= 100 && c[2] <= 100; });
+}
 function normalize() {
+  if (state.m && !validM(state.m)) state.m = null;
+  if (state.m) { state.hues = state.m.map(function (c) { return c[0]; }); state.rows = [0]; }
   N = state.hues.length;
   var rows = LEVELS.filter(function (n) { return state.rows.indexOf(n) >= 0; });
   if (!rows.length) rows = [0];
@@ -657,7 +666,7 @@ function normalize() {
   }
   if (!(state.sel[1] >= 0 && state.sel[1] < N)) state.sel[1] = 0;
   if (state.prow !== "s" && (rows.indexOf(state.prow) < 0 || state.prow === state.sel[0])) state.prow = "s";
-  if (!RELS[state.rel] || !relOk(state.rel) || (state.rel === "s" && state.prow === "s")) state.rel = "c";
+  if (!RELS[state.rel] || !relOk(state.rel) || (state.rel === "s" && state.prow === "s")) state.rel = relOk("c") ? "c" : "n1";
   if (!(state.forms >= 0)) state.forms = 0;
   if (state.op !== 100) state.op = 85;
   if (!PAPERS[state.pp]) state.pp = "w";
@@ -668,18 +677,21 @@ function normalize() {
 function encode() {
   return "w=" + state.hues.join(",") + "&r=" + state.rows.join(",") + "&x=" + state.out.join(",") + "&s=" + key(state.sel[0], state.sel[1]) +
     "&k=" + state.rel + "&p=" + state.prow + "&f=" + state.forms +
-    (state.op === 100 ? "&o=100" : "") + (state.pp !== "w" ? "&q=" + state.pp : "") + (state.cmp ? "&v=1" : "") + (state.base !== "a" ? "&b=" + state.base : "");     // left out at the opening values, so older addresses read the same
+    (state.op === 100 ? "&o=100" : "") + (state.pp !== "w" ? "&q=" + state.pp : "") + (state.cmp ? "&v=1" : "") + (state.base !== "a" ? "&b=" + state.base : "") +
+    (state.m ? "&m=" + state.m.map(function (c) { return c.join("."); }).join(",") : "");     // left out at the opening values, so older addresses read the same
 }
 function decode(str) {
   if (!str) return null;
   var o = {}; str.replace(/^#/, "").split("&").forEach(function (kv) { var p = kv.split("="); o[p[0]] = decodeURIComponent(p[1] || ""); });
   if (!o.w) return null;
-  var h = o.w.split(",").map(Number); if (!valid(h)) return null;
+  var h = o.w.split(",").map(Number), m = null;
+  if (o.m) { m = o.m.split(",").map(function (c) { return c.split(".").map(Number); }); if (!validM(m)) return null; h = m.map(function (c) { return c[0]; }); }
+  else if (!valid(h)) return null;
   var sel = (o.s || "0:0").split(":").map(Number);
   return { hues: h, rows: (o.r || "0").split(",").map(Number).filter(function (n) { return LEVELS.indexOf(n) >= 0; }),
            out: o.x ? o.x.split(",") : [], sel: [LEVELS.indexOf(sel[0]) >= 0 ? sel[0] : 0, sel[1]], rel: o.k || "c",
            prow: o.p === "s" || o.p === undefined || o.p === "" ? "s" : +o.p, forms: parseInt(o.f, 10) || 0,
-           op: o.o === "100" ? 100 : 85, pp: PAPERS[o.q] ? o.q : "w", cmp: o.v === "1" ? 1 : 0, base: BASES[o.b] ? o.b : "a" };
+           op: o.o === "100" ? 100 : 85, pp: PAPERS[o.q] ? o.q : "w", cmp: o.v === "1" ? 1 : 0, base: BASES[o.b] ? o.b : "a", m: m };
 }
 function save() {
   var e = encode();
@@ -692,18 +704,38 @@ function load() {
   if (s) state = s;
   normalize();
 }
-function snapshot() { undo.push({ hues: state.hues.slice(), rows: state.rows.slice(), out: state.out.slice(), op: state.op, pp: state.pp, base: state.base }); if (undo.length > 50) undo.shift(); }
-function doUndo() { var s = undo.pop(); if (!s) return; state.hues = s.hues; state.rows = s.rows; state.out = s.out; state.op = s.op; state.pp = s.pp; state.base = s.base || "a"; normalize(); render(true); }
+function snapshot() { undo.push({ hues: state.hues.slice(), rows: state.rows.slice(), out: state.out.slice(), op: state.op, pp: state.pp, base: state.base, m: state.m }); if (undo.length > 50) undo.shift(); }
+function doUndo() { var s = undo.pop(); if (!s) return; state.hues = s.hues; state.rows = s.rows; state.out = s.out; state.op = s.op; state.pp = s.pp; state.base = s.base || "a"; state.m = s.m || null; normalize(); render(true); }
 
 /* ---------- actions ---------- */
+/* The print match page's Copy, or just its one-line "let palette = [[H, S, B], ...];": the colors are used exactly as
+   given, in that order. Its label lines ("149 A | send ... | screen H S B") are read when there is no palette line. */
+function matchedFromText(text) {
+  var pl = text.match(/let[ \t]+palette[ \t]*=[ \t]*\[[ \t]*\[[^\n]*/), m = [], r, re = /\[\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\]/g;
+  if (pl) { while ((r = re.exec(pl[0]))) m.push([+r[1], +r[2], +r[3]]); return m; }
+  var lines = text.split(/\r?\n/), j, x;
+  for (j = 0; j < lines.length; j++) { x = lines[j].match(/\|\s*screen\s+(\d+)\s+(\d+)\s+(\d+)\s*$/); if (x) m.push([+x[1], +x[2], +x[3]]); }
+  return m.length ? m : null;
+}
+function fieldText() { return state.m ? "let palette = [" + state.m.map(function (c) { return "[" + c.join(", ") + "]"; }).join(", ") + "];" : state.hues.join(" "); }
+function wheelNote() { return state.m ? "Matched by eye: " + N + " colors from the print match page, used exactly as pasted, in your order. Paste the tuner's lines to go back to a tuner wheel." : "Paste the tuner's copied lines here. The first line is used."; }
 function setWheelFromText(text) {
+  var msg0 = document.getElementById("wheelmsg"), mm = matchedFromText(text);
+  if (mm) {
+    if (validM(mm)) {
+      if (!state.m || JSON.stringify(mm) !== JSON.stringify(state.m)) { snapshot(); state.m = mm; state.out = []; state.sel = [0, 0]; normalize(); render(false); }
+      msg0.textContent = wheelNote(); msg0.style.color = ""; return true;
+    }
+    msg0.textContent = "This looks like the print match page's lines, but it needs 2 to 72 colors, each whole-number H S B (H under 360, S and B up to 100). The palette below still uses the last set that worked."; msg0.style.color = "#111";
+    return false;
+  }
   var first = "", lines = text.split(/\r?\n/), j, msg = document.getElementById("wheelmsg");
   for (j = 0; j < lines.length && !first; j++) if (lines[j].trim()) first = lines[j].trim();
   var parts = first.split(/[\s,]+/).filter(function (p) { return p !== ""; });
   var h = parts.map(Number);
   if (parts.every(function (p) { return /^\d+$/.test(p); }) && valid(h)) {
-    msg.textContent = "Paste the tuner's copied lines here. The first line is used."; msg.style.color = "";
-    if (h.join(",") !== state.hues.join(",")) { snapshot(); state.hues = h; normalize(); render(false); }
+    if (state.m || h.join(",") !== state.hues.join(",")) { snapshot(); state.m = null; state.hues = h; normalize(); render(false); }
+    msg.textContent = wheelNote(); msg.style.color = "";
     return true;
   }
   msg.textContent = parts.length % 2 && parts.length <= MAXN && parts.every(function (p) { return /^\d+$/.test(p); })
@@ -713,7 +745,7 @@ function setWheelFromText(text) {
 }
 function toggleRow(n) {
   var at = state.rows.indexOf(n);
-  if (at >= 0 && state.rows.length === 1) return;
+  if (state.m || (at >= 0 && state.rows.length === 1)) return;
   snapshot();
   if (at >= 0) state.rows.splice(at, 1); else state.rows.push(n);
   normalize(); render(true);
@@ -730,6 +762,7 @@ function tap(l, i) {
 }
 function setLook(op, pp, base) {
   if (base === undefined) base = state.base;
+  if (state.m) base = state.base;
   if (op === state.op && pp === state.pp && base === state.base) return;
   snapshot(); state.op = op; state.pp = pp; state.base = base; normalize(); render(true);
 }
@@ -790,11 +823,12 @@ function renderRows() {
   var bar = document.getElementById("rowbar"), html = '<span class="lab">Rows</span>';
   LEVELS.forEach(function (n) {
     var on = state.rows.indexOf(n) >= 0;
-    html += '<button type="button" data-level="' + n + '" aria-pressed="' + on + '"' + (on && state.rows.length === 1 ? " disabled" : "") + ">" + levelName(n) + "</button>";
+    html += '<button type="button" data-level="' + n + '" aria-pressed="' + on + '"' + ((on && state.rows.length === 1) || state.m ? " disabled" : "") + ">" + levelName(n) + "</button>";
   });
   /* Base sits on the Rows line because, like Rows, it changes the palette itself; Opacity and Paper only change the view. */
   var bh = '<span class="lab">Base</span>';
-  BORDER.forEach(function (k) { var q = BASES[k]; bh += '<button type="button" data-base="' + k + '" aria-pressed="' + (state.base === k) + '" title="' + q.tip + '">' + q.name + "</button>"; });
+  if (state.m) bh += '<button type="button" data-matched="1" aria-pressed="true" title="Your colors from the print match page, as pasted">Matched by eye</button>';
+  BORDER.forEach(function (k) { var q = BASES[k]; bh += '<button type="button" data-base="' + k + '" aria-pressed="' + (!state.m && state.base === k) + '"' + (state.m ? " disabled" : "") + ' title="' + q.tip + '">' + q.name + "</button>"; });
   document.getElementById("basebar").innerHTML = bh;
   bar.innerHTML = html;
 }
@@ -805,7 +839,7 @@ function renderChart() {
      equal parts of at most 12, each part followed by its other half, so the columns stay readable and nothing scrolls
      sideways. */
   var chart = document.getElementById("chart"), narrow = window.innerWidth <= 700, rows = state.rows, mem = members(), html = "", R = rows.length;
-  var h = narrow ? 48 : 52, H2 = N / 2, one = !narrow && N === 24;
+  var h = narrow ? 48 : 52, H2 = Math.ceil(N / 2), one = !narrow && N === 24;
   var parts = narrow ? Math.ceil(H2 / 12) : 1, w = Math.ceil(H2 / parts), lab = narrow ? 0 : 1, gr = [], b;
   if (one) gr.push("repeat(" + R + ", " + h + "px)");
   else for (b = 0; b < 2 * parts; b++) gr.push((b ? "8px " : "") + "repeat(" + R + ", " + h + "px)");
@@ -836,7 +870,7 @@ function renderChart() {
       if (lab) html += '<span class="lv" style="grid-row:' + top + ';grid-column:1">' + levelName(l) + "</span>";
     }
     for (i = 0; i < N; i++) {
-      var half = i < H2 ? 0 : 1, j = i % H2, part = Math.floor(j / w);
+      var half = i < H2 ? 0 : 1, j = half ? i - H2 : i, part = Math.floor(j / w);
       html += cell(l, i, (2 * part + half) * (R + 1) + r + 1, (j % w) + 1 + lab);
     }
   });
@@ -851,6 +885,7 @@ function renderCombo() {
   var rels = (state.prow === "s" ? ["c", "n1", "n2", "t"] : ["s", "c", "n1", "n2", "t"]).filter(relOk);
   document.getElementById("relbar").innerHTML = rels.map(function (r) { return '<button type="button" data-rel="' + r + '" aria-pressed="' + (r === state.rel) + '">' + relName(r) + "</button>"; }).join("");
   var skip = [];
+  if (N % 2) skip.push("Complements are not offered: " + N + " colors is an odd count, so no color sits exactly across the wheel.");
   if (N % 3) skip.push("Thirds are not offered: " + N + " hues do not split into three equal steps.");
   if (!relOk("n2")) skip.push("Neighbors" + (relOk("n1") ? ", 2 steps," : "") + " are not offered: on " + N + " hues they would repeat a color.");
   document.getElementById("relnote").textContent = skip.join(" ");
@@ -905,7 +940,7 @@ function render(keepField) {
   renderLook(); renderRows(); renderChart(); renderCombo();
   var bn = document.getElementById("basenote"), nm = 0;
   state.rows.forEach(function (l) { for (var i = 0; i < N; i++) if (marked(l, i)) nm++; });
-  bn.textContent = (state.base === "c" ? "Base: the nearest row is the tuner's Nearest printable, hue held; the other rows are built from it. "
+  bn.textContent = state.m ? "Base: matched by eye. These are your screen colors from the print match page, used exactly as pasted, so the Base choices and the lighter and darker rows are off for this set; paste the tuner's lines to bring them back." : (state.base === "c" ? "Base: the nearest row is the tuner's Nearest printable, hue held; the other rows are built from it. "
     : state.base === "p" ? "Base: the pure row sends each hue as pure color (S 100, B 100), which prints as the tuner's translation; that is the only way to get the translation, so the other rows are built from what it prints as. A pure swatch's tooltip gives the translation's numbers. " : "")
     + (nm ? "A small open square marks " + (nm === 1 ? "a color" : nm + " colors") + " outside what the printer reaches as is." : "");
   bn.style.display = bn.textContent ? "" : "none";
@@ -915,7 +950,7 @@ function render(keepField) {
   document.getElementById("undo").disabled = undo.length === 0;
   document.getElementById("copied").textContent = "";
   var field = document.getElementById("wheel");
-  if (keepField !== false || document.activeElement !== field || /\n/.test(field.value)) field.value = state.hues.join(" ");
+  if (keepField !== false || document.activeElement !== field || /\n/.test(field.value)) field.value = fieldText();
   save();
 }
 function copy() {
@@ -932,7 +967,7 @@ function copy() {
 /* ---------- wiring ---------- */
 load();
 document.getElementById("wheel").addEventListener("input", function (e) { setWheelFromText(e.target.value); });
-document.getElementById("wheel").addEventListener("blur", function (e) { e.target.value = state.hues.join(" "); var m = document.getElementById("wheelmsg"); m.textContent = "Paste the tuner's copied lines here. The first line is used."; m.style.color = ""; });
+document.getElementById("wheel").addEventListener("blur", function (e) { e.target.value = fieldText(); var m = document.getElementById("wheelmsg"); m.textContent = wheelNote(); m.style.color = ""; });
 document.getElementById("wheel").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); } });
 document.getElementById("lookbar").addEventListener("click", function (e) {
   var b = e.target.closest ? e.target.closest("button") : null; if (!b) return;
