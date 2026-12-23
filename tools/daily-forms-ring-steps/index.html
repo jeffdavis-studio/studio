@@ -12,6 +12,15 @@
   p { margin: 0; }
   .why { color: #333; max-width: 1000px; }
   .ctl { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 8px; max-width: 760px; }
+  .ring { display: flex; flex-direction: column; gap: 5px; margin: 4px 0 10px; max-width: 1240px; }
+  .ring .row { flex-wrap: nowrap; }
+  .ring .lab.k { width: 150px; flex: 0 0 150px; color: #111; }
+  .sl { position: relative; flex: 0 0 240px; width: 240px; display: flex; align-items: center; padding-top: 5px; }
+  .sl input[type=range] { flex: 1 1 auto; width: 100%; min-width: 0; }
+  .sl .tick { position: absolute; top: 0; width: 0; height: 6px; border-left: 2px solid #111; margin-left: -1px; pointer-events: none; }
+  .ring button { padding: 2px 8px; font-size: 12px; flex: 0 0 auto; white-space: nowrap; }
+  .ring .m { flex: 1 1 0; min-width: 0; color: #111; font-size: 12px; }
+  .ring .val { flex: 0 0 22px; width: 22px; text-align: right; }
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
   .lab { color: #555; flex: 0 0 auto; }
   .lab.k { width: 150px; flex: 0 0 150px; }
@@ -24,7 +33,7 @@
   .sw { display: inline-block; width: 18px; height: 14px; vertical-align: -2px; }
   .mono { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
   .main { display: flex; flex-wrap: nowrap; gap: 28px; align-items: flex-start; margin-top: 6px; }
-  .left { flex: 0 0 auto; width: min(46vw, 600px); }
+  .left { flex: 0 0 auto; width: min(46vw, 600px, max(360px, calc(100vh - 372px))); }
   .right { flex: 1 1 0; min-width: 0; }
   #wsvg { display: block; width: 100%; height: auto; touch-action: manipulation; }
   .chips { display: flex; flex-wrap: nowrap; margin: 0 0 6px; }
@@ -37,19 +46,30 @@
   .note { color: #a00; }
   .lines { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-word; margin: 4px 0 6px; -webkit-user-select: all; user-select: all; background: rgba(0,0,0,0.03); padding: 6px 8px; }
   #msg { min-height: 15px; }
-  @media (max-width: 820px) { input[type=range] { min-width: 100px; flex: 1 1 100px; } body { padding: 10px 12px 24px; } .main { flex-direction: column; gap: 10px; } .left { width: 100%; } .right { width: 100%; } .lab.k { width: auto; flex: 0 0 100%; } }
+  @media (max-width: 820px) { input[type=range] { min-width: 100px; flex: 1 1 100px; } body { padding: 10px 12px 24px; } .main { flex-direction: column; gap: 10px; } .left { width: 100%; } .right { width: 100%; } .lab.k { width: auto; flex: 0 0 100%; }
+    .ring .row { flex-wrap: wrap; } .ring .lab.k { width: auto; flex: 0 0 100%; } .sl { flex: 1 1 150px; width: auto; } .ring .m { flex: 0 0 100%; } .ring { gap: 10px; } }
+  @media (max-width: 480px) { table { font-size: 11px; } td, th { padding-right: 5px; } }
 </style>
 </head>
 <body>
 <h1>Daily Forms, ring steps</h1>
 <p class="why">Your max hue ring, cut at equal visual steps. Pick a start and a count.</p>
 
+<h2>Ring</h2>
+<div class="ring" id="ring">
+  <div class="row"><span class="lab k">Yellow-green to green</span><span class="end">lighter</span><span class="sl"><i class="tick" style="left:calc(8px + (100% - 16px) * 0.0)"></i><input id="r0" type="range" min="0" max="100" step="1" value="0" aria-label="Yellow-green to green, lighter to darker"></span><span class="end">darker</span><span id="v0" class="mono val"></span><button type="button" data-strong="0">strongest</button><button type="button" data-was="0">as it was</button><span id="m0" class="m"></span></div>
+  <div class="row"><span class="lab k">Green to cyan</span><span class="end">lighter</span><span class="sl"><i class="tick" style="left:calc(8px + (100% - 16px) * 0.45)"></i><input id="r1" type="range" min="0" max="100" step="1" value="45" aria-label="Green to cyan, lighter to darker"></span><span class="end">darker</span><span id="v1" class="mono val"></span><button type="button" data-strong="1">strongest</button><button type="button" data-was="1">as it was</button><span id="m1" class="m"></span></div>
+  <div class="row"><span class="lab k">Blues</span><span class="end">lighter</span><span class="sl"><i class="tick" style="left:calc(8px + (100% - 16px) * 1.0)"></i><input id="r2" type="range" min="0" max="100" step="1" value="100" aria-label="Blues, lighter to darker"></span><span class="end">darker</span><span id="v2" class="mono val"></span><button type="button" data-strong="2">strongest</button><button type="button" data-was="2">as it was</button><span id="m2" class="m"></span></div>
+  <div class="row"><span class="lab k">Purples</span><span class="end">lighter</span><span class="sl"><i class="tick" style="left:calc(8px + (100% - 16px) * 0.5)"></i><input id="r3" type="range" min="0" max="100" step="1" value="0" aria-label="Purples, lighter to darker"></span><span class="end">darker</span><span id="v3" class="mono val"></span><button type="button" data-strong="3">strongest</button><button type="button" data-was="3">as it was</button><span id="m3" class="m"></span></div>
+  <div class="row"><span class="lab k">Whole ring</span><button type="button" id="allStrong">Strongest everywhere</button><button type="button" id="allWas">As it was</button><span class="small">The tick on each slider is the strongest measured. Under and lighter or darker are averages over the region, lightness in the table's units.</span></div>
+</div>
+<h2>Steps</h2>
+
 <div class="ctl">
   <div class="row"><span class="lab k">Start</span><input id="start" type="range" min="0" max="1439" step="1" value="0" aria-label="Start on the ring"><span id="startLab" class="mono"></span></div>
   <div class="row"><span class="lab k">Colors</span><input id="n" type="number" min="3" max="48" step="1" value="24" aria-label="Number of colors">
     <button type="button" data-n="6">6</button><button type="button" data-n="12">12</button><button type="button" data-n="18">18</button><button type="button" data-n="24">24</button><button type="button" data-n="36">36</button><button type="button" data-n="48">48</button></div>
   <div class="row"><span class="lab k">Lightness and strength</span><span class="end">hue steps only</span><input id="w" type="range" min="0" max="100" step="1" value="100" aria-label="Lightness and strength weight"><span class="end">full visual steps</span><span id="wLab" class="mono"></span></div>
-  <div class="row"><span class="lab k">Purples</span><button type="button" data-p="lighter">lighter</button><button type="button" data-p="darker">darker</button><span class="small">Lighter is your pick by eye. Darker measured slightly stronger on the scan.</span></div>
 </div>
 <p class="small">Tap the outer ring to set the start there too.</p>
 
@@ -71,7 +91,7 @@
 <h2>Copy lines</h2>
 <p><button id="copy" type="button">Copy</button> <span id="msg" class="small"></span></p>
 <div id="lines" class="lines"></div>
-<p class="small">Send numbers come from the three scans of 12/22 and 12/23.</p>
+<p class="small">Send numbers come from the three scans of 12/22 and 12/23; colors between two printed rows are mixes and have not been printed.</p>
 <p class="small" style="margin-top:14px">Step measure: the CAM16-UCS color difference between neighboring colors, with its lightness and strength parts scaled by the slider (0 leaves the hue part only).</p>
 
 <script>
@@ -148,22 +168,112 @@ function screen255(rgb) { return rgb.map(v => Math.min(255, Math.max(0, jsRound(
 
 </script>
 <script>
+// The ring from the four region sliders. D = ringdata.json; S = [yellow-green, green to cyan, blues, purples], each 0 (lighter) to 100 (darker).
+const RC = (() => {
+  const sm = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  const hueOf = (D, i) => (D.hue0 + i * 360 / D.n) % 360;
+  const wc3 = t => t >= 216 && t < 240 ? sm((t - 216) / 24) : t >= 240 && t < 276 ? 1 : t >= 276 && t < 308 ? 1 - sm((t - 276) / 32) : 0;
+  const win1 = (D, t) => { const [lo, hi, w] = D.r1; return t > lo && t < hi ? sm((t - lo) / w) * sm((hi - t) / w) : 0; };
+  const zoneOf = (D, t) => t > D.zones.gc.lo && t < D.zones.gc.hi ? "gc" : t > D.zones.pm.lo && t < D.zones.pm.hi ? "pm" : null;
+  const wend = (Z, t) => sm((t - Z.lo) / Z.we) * sm((Z.hi - t) / Z.we);
+  const peak = (Z, t) => { const [a, b, w0, w1] = Z.p; return 1 - (a + b * (t - (Z.lo + Z.hi) / 2)) * sm((t - Z.lo) / w0) * sm((Z.hi - t) / w1); };
+  function fmap(Z, t, s) {
+    const F = peak(Z, t), m = Z.mark;
+    if (s === m) return F;
+    if (s < m) return 1 + (F - 1) * s / m;
+    return F + ((1 - (1 - Z.kend) * wend(Z, t)) - F) * (s - m) / (100 - m);
+  }
+  const r6 = v => Math.round(v * 1e6) / 1e6;   // colors are kept to 6 places, so a send that is exactly a half (127.5) rounds the same way everywhere
+  const polyval = (c, x) => c.reduce((a, v) => a * x + v, 0);
+  function interp(x, xs, ys) {   // straight lines, held flat past both ends
+    const n = xs.length; if (x <= xs[0]) return ys[0]; if (x >= xs[n - 1]) return ys[n - 1];
+    let k = 0; while (xs[k + 1] < x) k++;
+    return ys[k] + (ys[k + 1] - ys[k]) * (x - xs[k]) / (xs[k + 1] - xs[k]);
+  }
+  function delta(Z, i, t, f) {   // change in M', J' and row A sent H at factor f against full brightness, from the second check sheet's ladders
+    if (f >= 1) return [0, 0, 0];
+    const hs = Z.nodes.map(n => n.h), dM = Z.nodes.map(n => polyval(n.cM, Math.max(f, n.kmin)) - polyval(n.cM, 1)), dJ = Z.nodes.map(n => polyval(n.cJ, Math.max(f, n.kmin)) - polyval(n.cJ, 1));
+    const row = Z.srow[i - Z.i0], ka = [], ra = [];
+    for (let k = Z.ks.length - 1; k >= 0; k--) if (row[k] !== null) { ka.push(Z.ks[k]); ra.push(row[k]); }
+    const ds = ka.length >= 2 && Math.abs(ka[ka.length - 1] - 1) < 1e-9 ? interp(f, ka, ra) - interp(1, ka, ra) : 0;
+    return [interp(t, hs, dM), interp(t, hs, dJ), ds];
+  }
+  function hsv255(h) { h = ((h % 360) + 360) % 360 / 60; const i = Math.floor(h), f = h - i, q = 1 - f, t = f; return [[1, t, 0], [q, 1, 0], [0, 1, t], [0, q, 1], [t, 0, 1], [1, 0, q]][i % 6].map(v => v * 255); }
+  // CAM16-UCS (J', a', b') to sRGB 0..255, not clipped. Viewing: sRGB white, adapting luminance 64, background 20, average surround.
+  const M16 = [[0.401288, 0.650173, -0.051461], [-0.250268, 1.204414, 0.045854], [-0.002079, 0.048952, 0.953127]];
+  const SRGB = [[0.4124564, 0.3575761, 0.1804375], [0.2126729, 0.7151522, 0.0721750], [0.0193339, 0.1191920, 0.9503041]];
+  const mul = (m, v) => m.map(r => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
+  function inv3(m) { const [a, b, c] = m[0], [d, e, f] = m[1], [g, h, i] = m[2], A = e * i - f * h, B = f * g - d * i, C = d * h - e * g, det = a * A + b * B + c * C;
+    return [[A / det, (c * h - b * i) / det, (b * f - c * e) / det], [B / det, (a * i - c * g) / det, (c * d - a * f) / det], [C / det, (b * g - a * h) / det, (a * e - b * d) / det]]; }
+  let CAM = null;
+  function camSetup(M) {
+    const XYZw = M.map(r => 100 * (r[0] + r[1] + r[2])), LA = 64, Yb = 20, F = 1, c = 0.69, Nc = 1;
+    const RGBw = mul(M16, XYZw), D = Math.min(1, Math.max(0, F * (1 - (1 / 3.6) * Math.exp((-LA - 42) / 92)))), DRGB = RGBw.map(v => D * XYZw[1] / v + 1 - D);
+    const k = 1 / (5 * LA + 1), k4 = k ** 4, FL = 0.2 * k4 * (5 * LA) + 0.1 * (1 - k4) ** 2 * Math.cbrt(5 * LA), n = Yb / XYZw[1], z = 1.48 + Math.sqrt(n), Nbb = 0.725 * (1 / n) ** 0.2;
+    const fwd = x => { const p = (FL * x / 100) ** 0.42; return 400 * p / (27.13 + p) + 0.1; }, aw = RGBw.map((v, j) => fwd(v * DRGB[j])), Aw = (2 * aw[0] + aw[1] + 0.05 * aw[2] - 0.305) * Nbb;
+    return { DRGB, FL, n, z, Nbb, Ncb: Nbb, Aw, c, Nc, iM16: inv3(M16), iS: inv3(M) };
+  }
+  function ucs2rgb(U, M) {
+    if (!CAM) CAM = camSetup(M || SRGB); const K = CAM;
+    const J = U[0] / (1.7 - 0.007 * U[0]), Mp = Math.hypot(U[1], U[2]), Mc = (Math.exp(0.0228 * Mp) - 1) / 0.0228, h = Math.atan2(U[2], U[1]);
+    const C = Mc / K.FL ** 0.25, t = (C / (Math.sqrt(J / 100) * (1.64 - 0.29 ** K.n) ** 0.73)) ** (1 / 0.9), et = 0.25 * (Math.cos(h + 2) + 3.8);
+    const A = K.Aw * (J / 100) ** (1 / (K.c * K.z)), p2 = A / K.Nbb + 0.305; let a = 0, b = 0;
+    if (t > 0) { const p1 = (50000 / 13) * K.Nc * K.Ncb * et / t, g = 23 * p2 / (23 * p1 + 11 * Math.cos(h) + 108 * Math.sin(h)); a = g * Math.cos(h); b = g * Math.sin(h); }
+    const Ra = [(460 * p2 + 451 * a + 288 * b) / 1403, (460 * p2 - 891 * a - 261 * b) / 1403, (460 * p2 - 220 * a - 6300 * b) / 1403];
+    const rgb = Ra.map((v, j) => { const x = v - 0.1, ax = Math.abs(x); return Math.sign(x) * 100 / K.FL * (27.13 * ax / (400 - ax)) ** (1 / 0.42) / K.DRGB[j]; });
+    const lin = mul(K.iS, mul(K.iM16, rgb).map(v => v / 100));
+    return lin.map(L => { const a = Math.abs(L); return 255 * Math.sign(L) * (a <= 0.0031308 ? a * 12.92 : 1.055 * a ** (1 / 2.4) - 0.055); });
+  }
+  function ring(D, S, M) {
+    const n = D.n, R = { n, pos: [], printed_hue: [], ucs: [], screen: [], send: [], row: [], label: [], M: [], J: [], factor: [] };
+    for (let i = 0; i < n; i++) {
+      const t = hueOf(D, i), a = D.A[i], c = D.C[i], w = S[2] / 100 * wc3(t) + S[0] / 100 * win1(D, t), z = zoneOf(D, t); let f = 1, d = [0, 0, 0];
+      if (z) { f = fmap(D.zones[z], t, z === "gc" ? S[1] : S[3]); if (f < 1) d = delta(D.zones[z], i, t, f); }
+      const sh = (((a[2] + d[2]) % 360) + 360) % 360, Mi = a[0] + (c[0] - a[0]) * w + d[0], Ji = a[1] + (c[1] - a[1]) * w + d[1], sa = hsv255(sh), sc = D.sendC[i];
+      const th = t * Math.PI / 180, U = [Ji, Mi * Math.cos(th), Mi * Math.sin(th)], row = w === 0 ? "A" : w === 1 ? "C" : "mix", x = f < 0.995 ? " x " + f.toFixed(2) : "";
+      R.printed_hue.push(t); R.M.push(Mi); R.J.push(Ji); R.factor.push(f); R.ucs.push(U); R.screen.push(ucs2rgb(U, M).map(r6)); R.send.push([0, 1, 2].map(k => r6(((1 - w) * sa[k] + w * sc[k]) * f))); R.row.push(row);
+      R.label.push((row === "mix" ? "mix" : (Math.floor((row === "A" ? sh : D.sentC[i]) + 0.5) % 360) + " " + row) + x);
+    }
+    let cum = 0; const st = Math.sin(Math.PI / n), cs = [0];
+    for (let i = 0; i < n; i++) { cum += 2 * Math.sqrt(R.M[i] * R.M[(i + 1) % n]) * st; cs.push(cum); }
+    R.pos = cs.slice(0, n).map(v => v / cum);
+    return R;
+  }
+  function regionWeights(D) {
+    const W = [[], [], [], []];
+    for (let i = 0; i < D.n; i++) { const t = hueOf(D, i), z = zoneOf(D, t); W[0].push(win1(D, t)); W[1].push(z === "gc" ? wend(D.zones.gc, t) : 0); W[2].push(wc3(t)); W[3].push(z === "pm" ? wend(D.zones.pm, t) : 0); }
+    return W;
+  }
+  // per region: percent of strength under the ring with that slider at its strongest mark (the other sliders as they are), and lightness against it (+ = lighter)
+  function metrics(D, S, R) {
+    const W = D._W || (D._W = regionWeights(D)); R = R || ring(D, S);
+    return [0, 1, 2, 3].map(r => { if (S[r] === D.strong[r]) return [0, 0]; const T = S.slice(); T[r] = D.strong[r]; const Q = ring(D, T), w = W[r]; let a = 0, b = 0, c = 0, e = 0;
+      for (let i = 0; i < D.n; i++) { a += w[i] * R.M[i]; b += w[i] * Q.M[i]; c += w[i] * (R.J[i] - Q.J[i]); e += w[i]; } return [100 * (1 - a / b), c / e]; });
+  }
+  function maxJump(R) { let m = 0, at = 0; for (let i = 0; i < R.n; i++) { const d = Math.abs(R.J[(i + 1) % R.n] - R.J[i]); if (d > m) { m = d; at = R.printed_hue[i]; } } return [m, at]; }
+  return { ring, metrics, maxJump, ucs2rgb, fmap, peak };
+})();
+
+</script>
+<script>
 const $ = id => document.getElementById(id);
 const QUICK = [6, 12, 18, 24, 36, 48];
-let R = null, VIS = null, HUE = null;
-const state = { start: 0, n: 24, w: 100, p: "lighter" };
-const RINGS = { lighter: null, darker: null }, FILES = { lighter: "ring.json?v=ee9494875b", darker: "ring-darker.json?v=10e5ce1185" };
+let R = null, VIS = null, HUE = null, D = null, MET = null;
+const KEYS = ["yg", "gc", "bl", "pu"], NAMES = ["yellow-green", "green to cyan", "blues", "purples"];
+const DEF = [0, 45, 100, 0], STRONG = [0, 45, 100, 50], WAS = [0, 0, 100, 0];
+const state = { start: 0, n: 24, w: 100, S: DEF.slice() };
 const css = c => `rgb(${screen255(c).join(",")})`;
 const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
 const pct = x => (x * 100).toFixed(1) + "%";
 function readUrl() {
   const q = new URLSearchParams(location.search), n = 1439 + 1;
-  if (q.get("p") === "darker") state.p = "darker";
+  if (q.get("p") === "darker") state.S[3] = STRONG[3];   // links from the page's Purples switch
+  KEYS.forEach((k, r) => { const v = q.get(k); if (v !== null && /^\d{1,3}$/.test(v) && +v <= 100) state.S[r] = +v; });
   const s = parseInt(q.get("start"), 10); if (Number.isFinite(s)) state.start = fmod(s, n);
   const c = parseInt(q.get("n"), 10); if (Number.isFinite(c) && c >= 3 && c <= 48) state.n = c;
   const w = parseInt(q.get("w"), 10); if (Number.isFinite(w) && w >= 0 && w <= 100) state.w = w;
 }
-function writeUrl() { try { history.replaceState(null, "", location.pathname + `?start=${state.start}&n=${state.n}&w=${state.w}&p=${state.p}`); } catch (e) {} }
+function writeUrl() { try { history.replaceState(null, "", location.pathname + `?start=${state.start}&n=${state.n}&w=${state.w}&${KEYS.map((k, r) => k + "=" + state.S[r]).join("&")}`); } catch (e) {} }
 const A0 = -Math.PI / 2, CX = 300, CY = 300;
 const xy = (r, a) => [CX + r * Math.cos(A0 + a * 2 * Math.PI), CY + r * Math.sin(A0 + a * 2 * Math.PI)];
 function wedge(r0, r1, a0, a1) {
@@ -192,7 +302,7 @@ function render() {
   $("startLab").innerHTML = `<i class="sw" style="background:${css(p0.screen)}"></i> ${esc(p0.label)}`;
   $("wLab").textContent = state.w;
   document.querySelectorAll("[data-n]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.n === state.n));
-  document.querySelectorAll("[data-p]").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === state.p));
+  ringPanel();
   drawWheel();
   $("chips").innerHTML = VIS.pts.map(p => `<i style="background:${css(p.screen)}" title="${esc(p.label)}"></i>`).join("");
   const hv = spread(stepsBy(VIS.pts, 0));
@@ -206,7 +316,7 @@ function render() {
   $("lines").textContent = linesText(); writeUrl();
 }
 function linesText() {
-  const L = [`Ring at equal visual steps, ${state.n} from ${VIS.pts[0].label}, lightness and strength ${state.w}, purples ${state.p}`];
+  const L = [`Ring at equal visual steps, ${state.n} from ${VIS.pts[0].label}, lightness and strength ${state.w}, ring: ${NAMES.map((n, r) => n + " " + state.S[r]).join(", ")}`];
   VIS.pts.forEach(p => L.push(`${p.label} | send rgb ${p.send.join(" ")} | screen ${screenHsb(p.screen).join(" ")}`));
   L.push(`let palette = [${VIS.pts.map(p => "[" + screenHsb(p.screen).join(", ") + "]").join(", ")}];`);
   return L.join("\n");
@@ -229,14 +339,29 @@ $("copy").onclick = async () => {
   if (!ok) { const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); try { ok = document.execCommand("copy"); } catch (e) {} ta.remove(); }
   $("msg").textContent = ok ? "Copied. Text the lines to Morgan, or just this page's link." : "Copy did not go through here; select the lines below and copy them.";
 };
-window.__rs = { state, render, linesText, get VIS() { return VIS; }, get HUE() { return HUE; }, get R() { return R; } };
-function useRing() {   // the ring for the Purples choice; each is fetched once
-  const p = state.p;
-  if (RINGS[p]) { R = RINGS[p]; RINGSVG = ""; $("start").max = R.pos.length - 1; render(); return; }
-  fetch(FILES[p]).then(r => r.json()).then(d => { RINGS[p] = d; if (state.p === p) useRing(); });
+window.__rs = { state, render, linesText, setRing, get VIS() { return VIS; }, get HUE() { return HUE; }, get R() { return R; }, get D() { return D; }, get MET() { return MET; } };
+const f1 = x => Math.abs(x).toFixed(1);
+function metLine(m) {   // m = [percent of strength under the strongest, lightness against it]
+  if (Math.abs(m[0]) < 0.05 && Math.abs(m[1]) < 0.05) return "At the strongest measured.";
+  return `${f1(m[0])}% ${m[0] < -0.05 ? "over" : "under"} the strongest measured, ${Math.abs(m[1]) < 0.05 ? "same lightness" : f1(m[1]) + (m[1] > 0 ? " lighter" : " darker")}.`;
 }
-document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { if (state.p === b.dataset.p) return; state.p = b.dataset.p; useRing(); });
-readUrl(); useRing();
+function ringPanel() {
+  state.S.forEach((v, r) => { $("r" + r).value = v; $("v" + r).textContent = v; $("m" + r).textContent = metLine(MET[r]);
+    document.querySelector(`[data-strong="${r}"]`).setAttribute("aria-pressed", v === STRONG[r]); document.querySelector(`[data-was="${r}"]`).setAttribute("aria-pressed", v === WAS[r]); });
+  $("allStrong").setAttribute("aria-pressed", state.S.join() === STRONG.join()); $("allWas").setAttribute("aria-pressed", state.S.join() === WAS.join());
+}
+function setRing() {   // the ring for the four sliders, worked out here from the scan data; then the steps are placed again
+  R = RC.ring(D, state.S); MET = RC.metrics(D, state.S, R); RINGSVG = ""; $("start").max = R.pos.length - 1; render();
+}
+let pendR = false; const laterRing = () => { if (pendR) return; pendR = true; requestAnimationFrame(() => { pendR = false; setRing(); }); };
+state.S.forEach((_, r) => {
+  $("r" + r).addEventListener("input", e => { state.S[r] = +e.target.value; laterRing(); });
+  document.querySelector(`[data-strong="${r}"]`).onclick = () => { state.S[r] = STRONG[r]; setRing(); };
+  document.querySelector(`[data-was="${r}"]`).onclick = () => { state.S[r] = WAS[r]; setRing(); };
+});
+$("allStrong").onclick = () => { state.S = STRONG.slice(); setRing(); };
+$("allWas").onclick = () => { state.S = WAS.slice(); setRing(); };
+readUrl(); fetch("ringdata.json?v=d242c99c03").then(r => r.json()).then(d => { D = d; setRing(); });
 </script>
 </body>
 </html>
