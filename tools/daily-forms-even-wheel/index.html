@@ -397,15 +397,12 @@ function drawWheel() {
       s += `<path d="M${m0x},${m0y} A${Rm},${Rm} 0 0 1 ${m1x},${m1y} L${x2},${y2} A${R0},${R0} 0 0 0 ${x3},${y3} Z" fill="${css(o.drawn_rgb)}"><title>${esc(o.label)} ${W.base ? "before pushes" : "with no mixes"}</title></path>`;
     }
     const am = k / N * TAU;
-    if (p.mix || p.pushed) { const [mx, my] = pt(am, W0 ? R0 + (R1 - R0) * 0.75 : (R0 + R1) / 2); s += `<circle cx="${mx}" cy="${my}" r="5" fill="#fff" stroke="#111" stroke-width="1.5"/><line x1="${mx - 3}" y1="${my + 3}" x2="${mx + 3}" y2="${my - 3}" stroke="#111" stroke-width="1.5"/>`; }
+    // 12/23: no marks on the wheel itself (his ask); mixes and pushes are still marked in the row, the pairs and the table
     const fs = N <= 24 ? 13 : N <= 36 ? 10.5 : 9, r = R1 + 14, [lx, ly] = pt(am, r), deg = am * 180 / Math.PI;
     const flip = deg > 180, rot = flip ? deg + 90 : deg - 90;
     s += `<text x="${lx}" y="${ly}" font-size="${fs}" ${k === 0 ? 'font-weight="700"' : ""} text-anchor="${flip ? "end" : "start"}" dominant-baseline="middle" transform="rotate(${rot} ${lx} ${ly})" fill="#111">${esc(shortOf(p))}</text>`;
   });
   s += `<text x="${cx}" y="${cy - 6}" font-size="13" text-anchor="middle" fill="#333">${N} colors from ${esc(P[0].pushed ? P[0].base_label : P[0].label)}</text>`;
-  const mixes = P.filter(p => p.mix && !p.pushed).length, pushed = P.filter(p => p.pushed).length, parts = [];
-  if (mixes) parts.push(mixes + " mix"); if (pushed) parts.push(pushed + " pushed");
-  s += `<text x="${cx}" y="${cy + 12}" font-size="11" text-anchor="middle" fill="#555">${parts.length ? parts.join(", ") + ", not yet printed" : "all printed colors"}</text>`;
   $("wsvg").innerHTML = s;
 }
 let swKey = "";
