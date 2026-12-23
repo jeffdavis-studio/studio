@@ -19,7 +19,9 @@
   button.sm { padding: 1px 7px; }
   button[aria-pressed="true"] { background: #111; color: #fff; border-color: #111; }
   input[type=number] { font: inherit; width: 58px; flex: 0 0 58px; box-sizing: border-box; padding: 3px 4px; border: 1px solid #999; border-radius: 0; }
-  input.w { width: 46px; flex: 0 0 46px; }
+  input.w { width: 52px; flex: 0 0 52px; }
+  input[type=range] { flex: 0 0 150px; width: 150px; margin: 0; }
+  .swr.off .t2, .swr.off .small { color: #999; }
   .small { font-size: 11px; color: #555; }
   #strip { position: relative; height: 58px; width: 100%; cursor: ew-resize; touch-action: none; user-select: none; -webkit-user-select: none; }
   #stripc { display: block; width: 100%; height: 34px; }
@@ -35,11 +37,12 @@
   #wsvg { display: block; width: 100%; height: auto; }
   .sws { display: flex; flex-direction: column; gap: 3px; }
   .swr { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; }
-  .swr .t { flex: 0 0 150px; width: 150px; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .swr .t { flex: 0 0 250px; width: 250px; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
   .swr .x { flex: 0 0 auto; }
   .chips { display: flex; flex-wrap: nowrap; margin: 0 0 4px; }
   .chips div { flex: 1 1 0; min-width: 0; text-align: center; font-size: 9px; white-space: nowrap; overflow: hidden; }
   .chips i { display: block; height: 46px; box-sizing: border-box; position: relative; }
+  i b.lo { position: absolute; left: 0; right: 0; bottom: 0; height: 50%; display: block; }
   i.mix::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: repeating-linear-gradient(45deg, #111 0 2px, transparent 2px 5px); }
   .pairs { display: flex; flex-wrap: wrap; gap: 8px 14px; }
   .pair { display: flex; flex-direction: column; align-items: center; font-size: 10px; }
@@ -58,7 +61,7 @@
 </head>
 <body>
 <h1>Daily Forms, even wheel</h1>
-<p class="why">Your printed colors, shown on screen, set at equal steps as printed. Pick the red to start from and every other color is worked out from there.<br>Move the start with the box, the arrow keys or by dragging on the strip; nudge or soften the A and C switch points if you like, then press Copy and text Morgan the lines (or just the link).</p>
+<p class="why">Your printed colors, shown on screen, set at equal steps as printed. Pick the red to start from and every other color is worked out from there.<br>Move the start with the box, the arrow keys or by dragging on the strip; nudge the A and C switch points or mix A and C at a switch if you like, then press Copy and text Morgan the lines (or just the link).</p>
 
 <div class="bar">
   <span class="lab">Start hue</span>
@@ -87,8 +90,9 @@
     <h2>Where the row switches between A and C</h2>
     <p class="small" style="margin:0 0 4px">Your A and C regions, with the more colorful row in the gaps between them. Each switch can move by whole degrees.</p>
     <div id="sws" class="sws"></div>
-    <div class="swr" style="margin-top:6px"><span class="t">soften all</span><input id="wall" class="w" type="number" min="0" max="40" step="1" value="" placeholder="-" aria-label="Soften all switches"><span class="small">degrees (0 = a hard switch)</span></div>
-    <p class="small" style="margin-top:4px">Softening blends the A and C colors across that many degrees around a switch. With any softening on, each wedge of the wheel is split: the outer half is the softened wheel, the inner half is the same position with hard switches. <b>Mixed colors have not been printed yet</b>; they are marked with hatching and "mix, not yet printed".</p>
+    <p class="small" style="margin-top:4px">Each slider mixes A and C for the color sitting at that switch: 0 is all C, 100 is all A, 50 is half and half. It starts at the color's own row, which is no mix; "reset" goes back there. The wheel is then set again at equal printed steps, so the mixed color may move a few degrees and its neighbors may shift.</p>
+    <p class="small" style="margin-top:4px">With any slider moved, each swatch is split: the outer half (top half in the row and the pairs) is the mixed wheel, the inner half (bottom half) is the same position with no mixes. <b>Mixed colors have not been printed yet</b>; they are marked with hatching and "mix, not yet printed".</p>
+    <p id="oldw" class="small note" style="margin-top:4px" hidden>This link used the older softening; mixes are now set per color.</p>
     <h2>In a row</h2>
     <div id="chips" class="chips"></div>
     <h2>Opposite pairs</h2>
@@ -147,28 +151,35 @@ function rowsFromSwitches(sw) {
   for (let h = 0; h < 360; h++) { let r = S[S.length - 1].to; for (const s of S) if (s.h <= h) r = s.to; rows[h] = r; }
   return rows;
 }
-// cyclic distance between switches, to keep softening windows apart
+// cyclic distance a -> b going up
 function cdist(a, b) { return fmod(b - a, 360); }
-// fraction of row A at each H, with each switch softened over its width (window centered on the boundary at h - 0.5)
-function fracA(sw, widths) {
-  const rows = rowsFromSwitches(sw), f = rows.map(r => (r === "A" ? 1 : 0));
-  const S = sw.map((s, i) => ({ ...s, w: widths[i] || 0 })).sort((a, b) => a.h - b.h);
-  S.forEach(s => {
-    if (!(s.w > 0)) return;
-    const c = s.h - 0.5, lo = c - s.w / 2;
-    for (let d = Math.ceil(lo); d < c + s.w / 2; d++) {
-      const t = (d - lo) / s.w; if (t <= 0 || t >= 1) continue;
-      const h = fmod(d, 360), toA = s.to === "A";
-      f[h] = toA ? t : 1 - t;
-    }
+// Mixes (12/23, his "lerp 0 to 100 between A and C"): each switch has the color of the hard-switch wheel nearest it in sent
+// hue (distance to the boundary at h - 0.5; a tie goes to the color on the new row's side). A slider m (percent A) sets the
+// path's A share to m, constant, across that color's zone: from halfway back to the previous hard-wheel pick to halfway on
+// to the next one, in whole degrees of sent hue. m equal to the color's own row (100 for A, 0 for C) or null = no mix.
+function hardRows(sw) { return rowsFromSwitches(sw).map(r => (r === "A" ? 1 : 0)); }
+function switchColors(start, N, sw) {
+  const H = computeWheel(start, N, sw), P = H.picks, n = P.length, seen = {};
+  return sw.map(s => {
+    const b = s.h - 0.5; let bk = 0, bd = Infinity;
+    P.forEach((p, k) => { const d = Math.abs(fmod(p.h - b + 180, 360) - 180), side = fmod(p.h - s.h, 360) < 180 ? 0 : 1e-9;
+      if (d + side < bd) { bd = d + side; bk = k; } });
+    const p = P[bk], prev = P[(bk + n - 1) % n].h, next = P[(bk + 1) % n].h;
+    const back = Math.floor(cdist(prev, p.h) / 2), on = Math.floor(cdist(p.h, next) / 2), zone = [];
+    for (let o = -back; o <= on; o++) zone.push(fmod(p.h + o, 360));
+    const out = { k: bk, h: p.h, row: p.row, label: p.label, def: p.row === "A" ? 100 : 0, zone, dupOf: seen[bk] != null ? seen[bk] : null };
+    if (seen[bk] == null) seen[bk] = s.h;
+    return out;
   });
-  return f;
 }
-// largest width allowed per switch: windows of neighbors may not overlap
-function maxWidths(sw) {
-  const S = sw.map(s => s.h).sort((a, b) => a - b), n = S.length;
-  return sw.map(s => { const i = S.indexOf(s.h); if (n < 2) return 60; const prev = S[(i + n - 1) % n], next = S[(i + 1) % n];
-    return Math.min(cdist(prev, s.h), cdist(s.h, next)); });
+// a mix value is "on" when it is set and differs from its color's own row
+function mixOn(m, sc) { return m != null && sc && sc.dupOf == null && m !== sc.def; }
+function fracOf(start, N, sw, mixes) {
+  const f = hardRows(sw); if (!mixes || !mixes.some(m => m != null)) return f;
+  const SC = switchColors(start, N, sw), claimed = new Set();
+  SC.forEach((sc, i) => { const m = mixes[i]; if (!mixOn(m, sc)) return;
+    sc.zone.forEach(h => { if (claimed.has(h)) return; claimed.add(h); f[h] = m / 100; }); });
+  return f;
 }
 // CAM16-UCS -> float sRGB 0..255 (colour-science CAM16_to_XYZ, steps.py viewing conditions), mixes only
 function enc(L) { const a = Math.abs(L); return 255 * Math.sign(L) * (a <= 0.0031308 ? a * 12.92 : 1.055 * Math.pow(a, 1 / 2.4) - 0.055); }
@@ -208,8 +219,8 @@ function hsb2rgb(h, s, v) {
 }
 function screenHsb(rgb) { const c = rgb.map(v => Math.min(255, Math.max(0, v))); const a = rgb2hsb(c[0], c[1], c[2]); const hsb = [fmod(jsRound(a[0]), 360), jsRound(a[1]), jsRound(a[2])]; return { hsb, drawn: hsb2rgb(...hsb) }; }
 // the color at each whole sent H on the chosen path
-function pathColors(sw, widths) {
-  const f = fracA(sw, widths), out = [];
+function pathColors(f) {
+  const out = [];
   for (let h = 0; h < 360; h++) {
     const A = DATA.rows.A, C = DATA.rows.C, x = f[h];
     if (x === 1 || x === 0) { const r = x ? "A" : "C", R = DATA.rows[r]; out.push({ h, row: r, mix: false, fA: x, send: R.send[h], ucs: R.ucs[h], screen: R.screen[h] }); continue; }
@@ -241,11 +252,11 @@ function placeEqual(P, N) {
 }
 const wrap180 = d => fmod(d + 180, 360) - 180;
 const hueDeg = u => fmod(Math.atan2(u[2], u[1]) * 180 / Math.PI, 360);
-function labelOf(c) { return c.mix ? `${c.h} mix ${jsRound(100 * c.fA)}` : `${c.h} ${c.row}`; }
+function labelOf(c) { return c.mix ? `${c.h} mix ${Math.round(100 * c.fA)}` : `${c.h} ${c.row}`; }
 function sendTextOf(c) { return c.row === "A" ? `send ${c.h} 100 100 (rgb ${c.send.join(" ")})` : `send rgb ${c.send.join(" ")}`; }
 // the wheel: N picks at equal printed hue steps from the start hue
-function computeWheel(start, N, sw, widths) {
-  const path = pathColors(sw, widths), P = [], at = [];
+function computeWheel(start, N, sw, mixes) {
+  const path = pathColors(fracOf(start, N, sw, mixes)), P = [], at = [];
   for (let i = 0; i < 360; i++) { const c = path[(start + i) % 360]; P.push(c.ucs); at.push(c); }
   const idx = placeEqual(P, N), s = chordSteps(P, idx), mean = s.reduce((a, b) => a + b, 0) / N, half = Math.floor(N / 2);
   const hd = idx.map(i => hueDeg(P[i]));
@@ -260,7 +271,8 @@ function computeWheel(start, N, sw, widths) {
 const $ = id => document.getElementById(id);
 const DEF_ROWS = defaultRows(), DEF_SW = switchesOf(DEF_ROWS);
 const NS = [12, 24, 36, 48];
-const state = { start: 352, n: 24, sw: DEF_SW.map(s => ({ ...s })), w: DEF_SW.map(() => 0), bg: "white" };
+const state = { start: 352, n: 24, sw: DEF_SW.map(s => ({ ...s })), m: DEF_SW.map(() => null), bg: "white" };
+let SC = null;
 let W = null;
 let W0 = null;
 const css = c => `rgb(${c.map(v => Math.round(Math.min(255, Math.max(0, v)))).join(",")})`;
@@ -274,34 +286,37 @@ function readUrl() {
   const sw = q.get("sw");
   if (sw) { const L = sw.split(/[ ,]+/).filter(Boolean).map(t => t.match(/^(\d{1,3})([AC])$/i)).filter(Boolean).map(m => ({ h: +m[1] % 360, to: m[2].toUpperCase() }));
     const ok = L.length >= 2 && L.length % 2 === 0 && new Set(L.map(s => s.h)).size === L.length && L.slice().sort((a, b) => a.h - b.h).every((s, i, S) => s.to !== S[(i + 1) % S.length].to);
-    if (ok) { state.sw = L.sort((a, b) => a.h - b.h); state.w = L.map(() => 0); } else $("msg").textContent = "The link's switch list did not read, so your default A and C regions are used."; }
-  const w = q.get("w");
-  if (w) { const L = w.split(/[ ,]+/).map(Number); if (L.length === state.sw.length && L.every(x => Number.isInteger(x) && x >= 0)) state.w = L; }
-  clampW();
+    if (ok) { state.sw = L.sort((a, b) => a.h - b.h); state.m = L.map(() => null); } else $("msg").textContent = "The link's switch list did not read, so your default A and C regions are used."; }
+  const m = q.get("m");
+  if (m != null) { const L = m.split(","); if (L.length === state.sw.length) state.m = L.map(t => { t = t.trim(); const v = parseInt(t, 10); return t === "" || !Number.isFinite(v) ? null : Math.max(0, Math.min(100, v)); }); }
+  if (q.get("w") != null && m == null) $("oldw").hidden = false;
 }
 function stateQuery() {
-  const q = [`start=${state.start}`, `n=${state.n}`], dflt = JSON.stringify(state.sw) === JSON.stringify(DEF_SW), soft = state.w.some(x => x > 0);
+  const q = [`start=${state.start}`, `n=${state.n}`], dflt = JSON.stringify(state.sw) === JSON.stringify(DEF_SW), soft = state.m.some(x => x != null);
   if (!dflt || soft) q.push("sw=" + state.sw.map(s => s.h + s.to).join(","));
-  if (soft) q.push("w=" + state.w.join(","));
+  if (soft) q.push("m=" + state.m.map(x => (x == null ? "" : x)).join(","));
   if (state.bg === "paper") q.push("bg=paper");
   return q.join("&");
 }
 function writeUrl() { const u = location.pathname + "?" + stateQuery(); try { history.replaceState(null, "", u); } catch (e) {} }
-function clampW() { const mx = maxWidths(state.sw); state.w = state.w.map((x, i) => Math.max(0, Math.min(x | 0, mx[i]))); }
+// a value equal to its color's own row is no mix; keep a real mix when the color at its switch changes
+function tidyM() { SC = switchColors(state.start, state.n, state.sw); state.m = state.m.map((x, i) => (x == null || x === SC[i].def ? null : x)); }
 
 function nudge(i, d) {
   const S = state.sw, n = S.length, h = fmod(S[i].h + d, 360), j = fmod(i + d, n);
   if (n >= 2 && S[j].h === h) {        // ran into its neighbor: the run between them is gone, both switches go
     const keep = S.map((s, k) => k).filter(k => k !== i && k !== j);
     if (keep.length < 2) { $("msg").textContent = "That would leave only one row, so the switch stays."; return; }
-    state.sw = keep.map(k => S[k]); state.w = keep.map(k => state.w[k]);
-  } else { S[i].h = h; const o = S.map((s, k) => [s, state.w[k]]).sort((a, b) => a[0].h - b[0].h); state.sw = o.map(x => x[0]); state.w = o.map(x => x[1]); }
-  clampW(); render();
+    state.sw = keep.map(k => S[k]); state.m = keep.map(k => state.m[k]);
+  } else { S[i].h = h; const o = S.map((s, k) => [s, state.m[k]]).sort((a, b) => a[0].h - b[0].h); state.sw = o.map(x => x[0]); state.m = o.map(x => x[1]); }
+  render();
 }
 
 function render() {
-  W = computeWheel(state.start, state.n, state.sw, state.w);
-  W0 = state.w.some(x => x > 0) ? computeWheel(state.start, state.n, state.sw, state.w.map(() => 0)) : null;   // the same wheel with hard switches
+  tidyM();
+  const on = state.m.some((x, i) => mixOn(x, SC[i]));
+  W = computeWheel(state.start, state.n, state.sw, state.m);
+  W0 = on ? computeWheel(state.start, state.n, state.sw) : null;   // the same wheel with no mixes
   document.body.classList.toggle("paper", state.bg === "paper"); document.documentElement.classList.toggle("paper", state.bg === "paper");
   $("bgWhite").setAttribute("aria-pressed", state.bg === "white"); $("bgPaper").setAttribute("aria-pressed", state.bg === "paper");
   document.querySelectorAll("[data-n]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.n === state.n));
@@ -325,9 +340,9 @@ function drawWheel() {
   P.forEach((p, k) => {
     const a0 = (k - 0.5) / N * TAU, a1 = (k + 0.5) / N * TAU, [x0, y0] = pt(a0, R1), [x1, y1] = pt(a1, R1), [x2, y2] = pt(a1, R0), [x3, y3] = pt(a0, R0);
     s += `<path d="M${x0},${y0} A${R1},${R1} 0 0 1 ${x1},${y1} L${x2},${y2} A${R0},${R0} 0 0 0 ${x3},${y3} Z" fill="${css(p.drawn_rgb)}"/>`;
-    if (W0) {   // softening on: outer half = this wheel (softened), inner half = the same position with hard switches
+    if (W0) {   // a mix on: outer half = this wheel (mixed), inner half = the same position with no mixes
       const Rm = (R0 + R1) / 2, [m1x, m1y] = pt(a1, Rm), [m0x, m0y] = pt(a0, Rm), o = W0.picks[k];
-      s += `<path d="M${m0x},${m0y} A${Rm},${Rm} 0 0 1 ${m1x},${m1y} L${x2},${y2} A${R0},${R0} 0 0 0 ${x3},${y3} Z" fill="${css(o.drawn_rgb)}"><title>${esc(o.label)} with hard switches</title></path>`;
+      s += `<path d="M${m0x},${m0y} A${Rm},${Rm} 0 0 1 ${m1x},${m1y} L${x2},${y2} A${R0},${R0} 0 0 0 ${x3},${y3} Z" fill="${css(o.drawn_rgb)}"><title>${esc(o.label)} with no mixes</title></path>`;
     }
     const am = k / N * TAU;
     if (p.mix) { const [mx, my] = pt(am, W0 ? R0 + (R1 - R0) * 0.75 : (R0 + R1) / 2); s += `<circle cx="${mx}" cy="${my}" r="5" fill="#fff" stroke="#111" stroke-width="1.5"/><line x1="${mx - 3}" y1="${my + 3}" x2="${mx + 3}" y2="${my - 3}" stroke="#111" stroke-width="1.5"/>`; }
@@ -342,20 +357,23 @@ function drawWheel() {
 }
 let swKey = "";
 function drawSwitches() {
-  const mx = maxWidths(state.sw), key = JSON.stringify([state.sw, mx]);
-  if (key === swKey) { document.querySelectorAll("[data-w]").forEach(el => { if (el !== document.activeElement) el.value = state.w[+el.dataset.w]; }); }
-  else { swKey = key; $("sws").innerHTML = state.sw.map((w, i) => {
-    const prev = state.sw[(i + state.sw.length - 1) % state.sw.length].to;
-    return `<div class="swr"><span class="t">at ${w.h}: ${prev} to ${w.to}</span><button type="button" class="sm" data-sw="${i}" data-d="-1" title="One degree lower">&#8722;</button><button type="button" class="sm" data-sw="${i}" data-d="1" title="One degree higher">+</button>
-      <span class="small x">soften</span><input class="w" type="number" min="0" max="${mx[i]}" step="1" value="${state.w[i]}" data-w="${i}" aria-label="Soften the switch at ${w.h}"><span class="small x">degrees${mx[i] < 2 ? " (no room: the next switch is " + mx[i] + " away)" : ""}</span></div>`;
+  const key = JSON.stringify([state.sw, SC.map(c => [c.label, c.dupOf])]);
+  if (key !== swKey) { swKey = key; $("sws").innerHTML = state.sw.map((w, i) => {
+    const prev = state.sw[(i + state.sw.length - 1) % state.sw.length].to, c = SC[i], dis = c.dupOf != null ? " disabled" : "";
+    return `<div class="swr${dis ? " off" : ""}" data-row="${i}"><span class="t">at ${w.h}: ${prev} to ${w.to}, color ${c.label}</span><button type="button" class="sm" data-sw="${i}" data-d="-1" title="One degree lower">&#8722;</button><button type="button" class="sm" data-sw="${i}" data-d="1" title="One degree higher">+</button>
+      <span class="small x">C</span><input type="range" min="0" max="100" step="1" data-mr="${i}" aria-label="Mix at the switch at ${w.h}, percent A"${dis}><span class="small x">A</span><input class="w" type="number" min="0" max="100" step="1" data-mn="${i}" aria-label="Mix at the switch at ${w.h}, percent A, typed"${dis}><button type="button" class="sm" data-mreset="${i}"${dis}>reset</button>${dis ? `<span class="small x">same color as the switch at ${c.dupOf}</span>` : ""}</div>`;
   }).join(""); }
-  const all = state.w.every(x => x === state.w[0]); if (document.activeElement !== $("wall")) $("wall").value = all ? state.w[0] : "";
+  state.sw.forEach((w, i) => { const v = state.m[i] == null ? SC[i].def : state.m[i];
+    const r = document.querySelector(`[data-mr="${i}"]`), n = document.querySelector(`[data-mn="${i}"]`);
+    if (r && r !== document.activeElement) r.value = v; if (r && r === document.activeElement && +r.value !== v) r.value = v;
+    if (n && n !== document.activeElement) n.value = v; });
 }
-function drawChips() { $("chips").innerHTML = W.picks.map(p => `<div title="${esc(p.label)}"><i class="${p.mix ? "mix" : ""}" style="background:${css(p.drawn_rgb)}"></i>${esc(p.mix ? p.h + "mix" : p.label.replace(" ", ""))}</div>`).join(""); }
+const split = (p, o) => o ? `<b class="lo" style="background:${css(o.drawn_rgb)}" title="${esc(o.label)} with no mixes"></b>` : "";
+function drawChips() { $("chips").innerHTML = W.picks.map((p, k) => `<div title="${esc(p.label)}"><i class="${p.mix ? "mix" : ""}" style="background:${css(p.drawn_rgb)}">${split(p, W0 && W0.picks[k])}</i>${esc(p.mix ? p.h + "mix" : p.label.replace(" ", ""))}</div>`).join(""); }
 function drawPairs() {
   const N = state.n, h = N / 2;
   $("pairs").innerHTML = W.picks.slice(0, h).map((p, k) => { const q = W.picks[k + h];
-    return `<div class="pair"><div class="two"><i class="${p.mix ? "mix" : ""}" style="background:${css(p.drawn_rgb)}"></i><i class="${q.mix ? "mix" : ""}" style="background:${css(q.drawn_rgb)}"></i></div>${esc(p.label)} / ${esc(q.label)}</div>`; }).join("");
+    return `<div class="pair"><div class="two"><i class="${p.mix ? "mix" : ""}" style="background:${css(p.drawn_rgb)}">${split(p, W0 && W0.picks[k])}</i><i class="${q.mix ? "mix" : ""}" style="background:${css(q.drawn_rgb)}">${split(q, W0 && W0.picks[k + h])}</i></div>${esc(p.label)} / ${esc(q.label)}</div>`; }).join("");
 }
 function drawTable() {
   const rows = W.picks.map(p => `<tr><td class="num">${p.n}</td><td class="c"><i class="${p.mix ? "mix" : ""}" style="background:${css(p.drawn_rgb)}"></i></td><td>${esc(p.label)}</td><td>${esc(p.send.replace("send ", ""))}</td><td>${p.screen_hsb.join(" ")}</td><td class="num">${p.step.toFixed(2)}</td><td>${esc(p.opposite)}</td><td class="num">${(p.opp_off >= 0 ? "+" : "") + p.opp_off.toFixed(1)}</td><td class="note">${p.mix ? "mix, not yet printed" : ""}${p.screen_clipped ? '<span class="small"> clipped to screen</span>' : ""}</td></tr>`).join("");
@@ -380,10 +398,12 @@ document.addEventListener("keydown", e => {
 });
 document.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { state.n = +b.dataset.n; render(); });
 $("bgWhite").onclick = () => { state.bg = "white"; render(); }; $("bgPaper").onclick = () => { state.bg = "paper"; render(); };
-$("reset").onclick = () => { state.start = 352; state.n = 24; state.sw = DEF_SW.map(s => ({ ...s })); state.w = DEF_SW.map(() => 0); state.bg = "white"; $("msg").textContent = "Back to the start: red 352, 24 colors, your regions, no softening, white ground."; render(); };
-$("sws").addEventListener("click", e => { const b = e.target.closest("[data-sw]"); if (b) nudge(+b.dataset.sw, +b.dataset.d); });
-$("sws").addEventListener("input", e => { const t = e.target; if (t.dataset.w == null) return; const v = parseInt(t.value, 10); if (!Number.isFinite(v)) return; state.w[+t.dataset.w] = v; clampW(); render(); });
-$("wall").addEventListener("input", e => { const v = parseInt(e.target.value, 10); if (!Number.isFinite(v)) return; state.w = state.sw.map(() => v); clampW(); render(); });
+$("reset").onclick = () => { state.start = 352; state.n = 24; state.sw = DEF_SW.map(s => ({ ...s })); state.m = DEF_SW.map(() => null); state.bg = "white"; $("oldw").hidden = true; $("msg").textContent = "Back to the start: red 352, 24 colors, your regions, no mixes, white ground."; render(); };
+$("sws").addEventListener("click", e => { const b = e.target.closest("[data-sw]"); if (b) return nudge(+b.dataset.sw, +b.dataset.d);
+  const r = e.target.closest("[data-mreset]"); if (r) { state.m[+r.dataset.mreset] = null; render(); } });
+$("sws").addEventListener("input", e => { const t = e.target, i = t.dataset.mr != null ? +t.dataset.mr : t.dataset.mn != null ? +t.dataset.mn : null; if (i == null) return;
+  const v = parseInt(t.value, 10); if (!Number.isFinite(v) || v < 0 || v > 100) return; state.m[i] = v; render(); });
+$("sws").addEventListener("change", e => { if (e.target.dataset.mn != null) render(); });
 (() => {
   const el = $("strip"); let down = false;
   const at = e => { const r = el.getBoundingClientRect(); return Math.max(0, Math.min(359, Math.floor((e.clientX - r.left) / r.width * 360))); };
