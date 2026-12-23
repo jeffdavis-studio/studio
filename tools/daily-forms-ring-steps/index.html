@@ -224,11 +224,47 @@ const RC = (() => {
     const lin = mul(K.iS, mul(K.iM16, rgb).map(v => v / 100));
     return lin.map(L => { const a = Math.abs(L); return 255 * Math.sign(L) * (a <= 0.0031308 ? a * 12.92 : 1.055 * a ** (1 / 2.4) - 0.055); });
   }
-  function ring(D, S, M) {
-    const n = D.n, R = { n, pos: [], printed_hue: [], ucs: [], screen: [], send: [], row: [], label: [], M: [], J: [], factor: [] };
+  // The lightness limit on the purples: from printed hue D.lim[0] on, J' is held level at the height it had reached wherever the slider's
+  // full factor would take it back down, and rejoins the full-factor curve through a smooth blend (D.lim[2] wide each side of the level).
+  // Where the held J' is above the full-factor J', the factor is raised toward 1 until the ladder gives exactly that J' (bisection).
+  function dJpm(Z, t, f) {
+    if (f >= 1) return 0; const N = Z.nodes, L = N.length; let k, u;
+    if (t <= N[0].h) { k = 0; u = 0; } else if (t >= N[L - 1].h) { k = L - 2; u = 1; } else { k = 0; while (N[k + 1].h < t) k++; u = (t - N[k].h) / (N[k + 1].h - N[k].h); }
+    const d0 = polyval(N[k].cJ, Math.max(f, N[k].kmin)) - polyval(N[k].cJ, 1), d1 = polyval(N[k + 1].cJ, Math.max(f, N[k + 1].kmin)) - polyval(N[k + 1].cJ, 1);
+    return d0 + (d1 - d0) * u;
+  }
+  function limit(Z, K, ts, J0, f) {
+    const n = ts.length, Jf = ts.map((t, j) => J0[j] + (f[j] < 1 ? dJpm(Z, t, f[j]) : 0)), T = Jf.slice(); let P = Jf[0], i = 1;
+    while (i < n) {
+      if (Jf[i] >= P) { P = Jf[i]; i++; continue; }
+      let e = i; while (e < n && Jf[e] < P) e++;
+      let m = i; for (let j = i; j < e; j++) if (Jf[j] < Jf[m]) m = j;
+      const k = Math.min(K, P - Jf[m]); let run = P, j;
+      for (j = i; j <= m; j++) T[j] = P;
+      j = m + 1;
+      while (j < n && Jf[j] - P < k) { const x = Jf[j] - P, v = x <= -k ? P : P + (x + k) * (x + k) / (4 * k); if (v > run) run = v; T[j] = run; j++; }
+      P = run; i = j;
+    }
+    const out = f.slice();
+    for (let j = 0; j < n; j++) {
+      if (f[j] >= 1 || T[j] <= Jf[j] + 1e-9) continue;
+      const want = Math.min(T[j], J0[j]) - J0[j]; let lo = f[j], hi = 1;
+      for (let q = 0; q < 40; q++) { const mid = (lo + hi) / 2; if (dJpm(Z, ts[j], mid) < want) lo = mid; else hi = mid; }
+      out[j] = (lo + hi) / 2;
+    }
+    return out;
+  }
+  function ring(D, S, M, noLimit) {
+    const n = D.n, R = { n, pos: [], printed_hue: [], ucs: [], screen: [], send: [], row: [], label: [], M: [], J: [], factor: [] }, W = [], F = [];
+    for (let i = 0; i < n; i++) { const t = hueOf(D, i), z = zoneOf(D, t); W.push(S[2] / 100 * wc3(t) + S[0] / 100 * win1(D, t)); F.push(z ? fmap(D.zones[z], t, z === "gc" ? S[1] : S[3]) : 1); }
+    if (D.lim && !noLimit) {
+      const idx = []; for (let i = 0; i < n; i++) { const t = hueOf(D, i); if (t >= D.lim[0] && t <= D.lim[1]) idx.push(i); }
+      const g = limit(D.zones.pm, D.lim[2], idx.map(i => hueOf(D, i)), idx.map(i => D.A[i][1] + (D.C[i][1] - D.A[i][1]) * W[i]), idx.map(i => F[i]));
+      idx.forEach((i, j) => { F[i] = g[j]; });
+    }
     for (let i = 0; i < n; i++) {
-      const t = hueOf(D, i), a = D.A[i], c = D.C[i], w = S[2] / 100 * wc3(t) + S[0] / 100 * win1(D, t), z = zoneOf(D, t); let f = 1, d = [0, 0, 0];
-      if (z) { f = fmap(D.zones[z], t, z === "gc" ? S[1] : S[3]); if (f < 1) d = delta(D.zones[z], i, t, f); }
+      const t = hueOf(D, i), a = D.A[i], c = D.C[i], w = W[i], z = zoneOf(D, t), f = F[i]; let d = [0, 0, 0];
+      if (z && f < 1) d = delta(D.zones[z], i, t, f);
       const sh = (((a[2] + d[2]) % 360) + 360) % 360, Mi = a[0] + (c[0] - a[0]) * w + d[0], Ji = a[1] + (c[1] - a[1]) * w + d[1], sa = hsv255(sh), sc = D.sendC[i];
       const th = t * Math.PI / 180, U = [Ji, Mi * Math.cos(th), Mi * Math.sin(th)], row = w === 0 ? "A" : w === 1 ? "C" : "mix", x = f < 0.995 ? " x " + f.toFixed(2) : "";
       R.printed_hue.push(t); R.M.push(Mi); R.J.push(Ji); R.factor.push(f); R.ucs.push(U); R.screen.push(ucs2rgb(U, M).map(r6)); R.send.push([0, 1, 2].map(k => r6(((1 - w) * sa[k] + w * sc[k]) * f))); R.row.push(row);
@@ -361,7 +397,7 @@ state.S.forEach((_, r) => {
 });
 $("allStrong").onclick = () => { state.S = STRONG.slice(); setRing(); };
 $("allWas").onclick = () => { state.S = WAS.slice(); setRing(); };
-readUrl(); fetch("ringdata.json?v=d242c99c03").then(r => r.json()).then(d => { D = d; setRing(); });
+readUrl(); fetch("ringdata.json?v=95017e4ddd").then(r => r.json()).then(d => { D = d; setRing(); });
 </script>
 </body>
 </html>
