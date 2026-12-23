@@ -49,6 +49,7 @@
   <div class="row"><span class="lab k">Colors</span><input id="n" type="number" min="3" max="48" step="1" value="24" aria-label="Number of colors">
     <button type="button" data-n="6">6</button><button type="button" data-n="12">12</button><button type="button" data-n="18">18</button><button type="button" data-n="24">24</button><button type="button" data-n="36">36</button><button type="button" data-n="48">48</button></div>
   <div class="row"><span class="lab k">Lightness and strength</span><span class="end">hue steps only</span><input id="w" type="range" min="0" max="100" step="1" value="100" aria-label="Lightness and strength weight"><span class="end">full visual steps</span><span id="wLab" class="mono"></span></div>
+  <div class="row"><span class="lab k">Purples</span><button type="button" data-p="lighter">lighter</button><button type="button" data-p="darker">darker</button><span class="small">Lighter is your pick by eye. Darker measured slightly stronger on the scan.</span></div>
 </div>
 <p class="small">Tap the outer ring to set the start there too.</p>
 
@@ -70,7 +71,7 @@
 <h2>Copy lines</h2>
 <p><button id="copy" type="button">Copy</button> <span id="msg" class="small"></span></p>
 <div id="lines" class="lines"></div>
-<p class="small">Send numbers are predictions until the ring print check is read.</p>
+<p class="small">Send numbers come from the three scans of 12/22 and 12/23.</p>
 <p class="small" style="margin-top:14px">Step measure: the CAM16-UCS color difference between neighboring colors, with its lightness and strength parts scaled by the slider (0 leaves the hue part only).</p>
 
 <script>
@@ -150,17 +151,19 @@ function screen255(rgb) { return rgb.map(v => Math.min(255, Math.max(0, jsRound(
 const $ = id => document.getElementById(id);
 const QUICK = [6, 12, 18, 24, 36, 48];
 let R = null, VIS = null, HUE = null;
-const state = { start: 0, n: 24, w: 100 };
+const state = { start: 0, n: 24, w: 100, p: "lighter" };
+const RINGS = { lighter: null, darker: null }, FILES = { lighter: "ring.json?v=ee9494875b", darker: "ring-darker.json?v=10e5ce1185" };
 const css = c => `rgb(${screen255(c).join(",")})`;
 const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
 const pct = x => (x * 100).toFixed(1) + "%";
 function readUrl() {
-  const q = new URLSearchParams(location.search), n = R.pos.length;
+  const q = new URLSearchParams(location.search), n = 1439 + 1;
+  if (q.get("p") === "darker") state.p = "darker";
   const s = parseInt(q.get("start"), 10); if (Number.isFinite(s)) state.start = fmod(s, n);
   const c = parseInt(q.get("n"), 10); if (Number.isFinite(c) && c >= 3 && c <= 48) state.n = c;
   const w = parseInt(q.get("w"), 10); if (Number.isFinite(w) && w >= 0 && w <= 100) state.w = w;
 }
-function writeUrl() { try { history.replaceState(null, "", location.pathname + `?start=${state.start}&n=${state.n}&w=${state.w}`); } catch (e) {} }
+function writeUrl() { try { history.replaceState(null, "", location.pathname + `?start=${state.start}&n=${state.n}&w=${state.w}&p=${state.p}`); } catch (e) {} }
 const A0 = -Math.PI / 2, CX = 300, CY = 300;
 const xy = (r, a) => [CX + r * Math.cos(A0 + a * 2 * Math.PI), CY + r * Math.sin(A0 + a * 2 * Math.PI)];
 function wedge(r0, r1, a0, a1) {
@@ -189,6 +192,7 @@ function render() {
   $("startLab").innerHTML = `<i class="sw" style="background:${css(p0.screen)}"></i> ${esc(p0.label)}`;
   $("wLab").textContent = state.w;
   document.querySelectorAll("[data-n]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.n === state.n));
+  document.querySelectorAll("[data-p]").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === state.p));
   drawWheel();
   $("chips").innerHTML = VIS.pts.map(p => `<i style="background:${css(p.screen)}" title="${esc(p.label)}"></i>`).join("");
   const hv = spread(stepsBy(VIS.pts, 0));
@@ -202,7 +206,7 @@ function render() {
   $("lines").textContent = linesText(); writeUrl();
 }
 function linesText() {
-  const L = [`Ring at equal visual steps, ${state.n} from ${VIS.pts[0].label}, lightness and strength ${state.w}`];
+  const L = [`Ring at equal visual steps, ${state.n} from ${VIS.pts[0].label}, lightness and strength ${state.w}, purples ${state.p}`];
   VIS.pts.forEach(p => L.push(`${p.label} | send rgb ${p.send.join(" ")} | screen ${screenHsb(p.screen).join(" ")}`));
   L.push(`let palette = [${VIS.pts.map(p => "[" + screenHsb(p.screen).join(", ") + "]").join(", ")}];`);
   return L.join("\n");
@@ -226,7 +230,13 @@ $("copy").onclick = async () => {
   $("msg").textContent = ok ? "Copied. Text the lines to Morgan, or just this page's link." : "Copy did not go through here; select the lines below and copy them.";
 };
 window.__rs = { state, render, linesText, get VIS() { return VIS; }, get HUE() { return HUE; }, get R() { return R; } };
-fetch("ring.json?v=051e7be24a").then(r => r.json()).then(d => { R = d; $("start").max = R.pos.length - 1; readUrl(); render(); });
+function useRing() {   // the ring for the Purples choice; each is fetched once
+  const p = state.p;
+  if (RINGS[p]) { R = RINGS[p]; RINGSVG = ""; $("start").max = R.pos.length - 1; render(); return; }
+  fetch(FILES[p]).then(r => r.json()).then(d => { RINGS[p] = d; if (state.p === p) useRing(); });
+}
+document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { if (state.p === b.dataset.p) return; state.p = b.dataset.p; useRing(); });
+readUrl(); useRing();
 </script>
 </body>
 </html>
