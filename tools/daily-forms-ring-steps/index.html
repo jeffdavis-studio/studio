@@ -33,7 +33,7 @@
   .sw { display: inline-block; width: 18px; height: 14px; vertical-align: -2px; }
   .mono { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
   .main { display: flex; flex-wrap: nowrap; gap: 28px; align-items: flex-start; margin-top: 6px; }
-  .left { flex: 0 0 auto; width: min(46vw, 600px, max(360px, calc(100vh - 372px))); }
+  .left { flex: 0 0 auto; width: min(46vw, 600px, max(360px, calc(100vh - 404px))); }
   .right { flex: 1 1 0; min-width: 0; }
   #wsvg { display: block; width: 100%; height: auto; touch-action: manipulation; }
   .chips { display: flex; flex-wrap: nowrap; margin: 0 0 6px; }
@@ -70,6 +70,7 @@
   <div class="row"><span class="lab k">Colors</span><input id="n" type="number" min="3" max="48" step="1" value="24" aria-label="Number of colors">
     <button type="button" data-n="6">6</button><button type="button" data-n="12">12</button><button type="button" data-n="18">18</button><button type="button" data-n="24">24</button><button type="button" data-n="36">36</button><button type="button" data-n="48">48</button></div>
   <div class="row"><span class="lab k">Lightness and strength</span><span class="end">hue steps only</span><input id="w" type="range" min="0" max="100" step="1" value="100" aria-label="Lightness and strength weight"><span class="end">full visual steps</span><span id="wLab" class="mono"></span></div>
+  <div class="row"><span class="lab k">Measure</span><button type="button" id="mC">CAM16-UCS</button><input id="m" type="range" min="0" max="100" step="1" value="0" aria-label="Measure, CAM16-UCS to OKLab"><button type="button" id="mO">OKLab</button><span id="mLab" class="mono"></span></div>
 </div>
 <p class="small">Tap the outer ring to set the start there too.</p>
 
@@ -82,6 +83,7 @@
     <h2>In a row</h2>
     <div id="chips" class="chips"></div>
     <p id="nums"></p>
+    <p id="other"></p>
     <p id="gap" class="small note" hidden></p>
     <h2>Each color</h2>
     <table id="tbl"></table>
@@ -92,7 +94,7 @@
 <p><button id="copy" type="button">Copy</button> <span id="msg" class="small"></span></p>
 <div id="lines" class="lines"></div>
 <p class="small">Send numbers come from the three scans of 12/22 and 12/23; colors between two printed rows are mixes and have not been printed.</p>
-<p class="small" style="margin-top:14px">Step measure: the CAM16-UCS color difference between neighboring colors, with its lightness and strength parts scaled by the slider (0 leaves the hue part only).</p>
+<p class="small" style="margin-top:14px">Step measure: the color difference between neighboring colors. The Measure slider runs from one way of measuring it (CAM16-UCS, at 0) to another (OKLab, worked out from the screen colors, at 100); between them the step is a mix of the two, each first scaled to the same total round the ring. The lightness and strength parts are scaled by the slider above it (0 leaves the hue part only).</p>
 
 <script>
 // Ring steps page: the ring, the step measure and the placement. Shared by the page and node tests.
@@ -119,16 +121,38 @@ function stepParts(p, q) {
   return { dH: 2 * Math.sqrt(M1 * M2) * Math.sin(dh / 2), dJ: q[0] - p[0], dM: M2 - M1 };
 }
 function stepD(p, q, w) { const s = stepParts(p, q), k = w / 100; return Math.sqrt(s.dH * s.dH + k * k * (s.dJ * s.dJ + s.dM * s.dM)); }
+// Second measure: OKLab (x100) of the screen color at each ring point, straight between ring points like the CAM16-UCS point.
+function oklab(rgb) {
+  const l = rgb.map(v => { v = Math.min(255, Math.max(0, v)) / 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  const a = Math.cbrt(0.4122214708 * l[0] + 0.5363325363 * l[1] + 0.0514459929 * l[2]), b = Math.cbrt(0.2119034982 * l[0] + 0.6806995451 * l[1] + 0.1073969566 * l[2]), c = Math.cbrt(0.0883024619 * l[0] + 0.2817188376 * l[1] + 0.6299787005 * l[2]);
+  return [100 * (0.2104542553 * a + 0.7936177850 * b - 0.0040720468 * c), 100 * (1.9779984951 * a - 2.4285922050 * b + 0.4505937099 * c), 100 * (0.0259040371 * a + 0.7827717662 * b - 0.8086757660 * c)];
+}
+function sixOf(R) { if (!R.six) R.six = R.ucs.map((u, i) => [u[0], u[1], u[2]].concat(oklab(R.screen[i]))); return R.six; }
+function sixAt(R, u) { const s = segAt(R, u), A = sixOf(R)[s.i], B = sixOf(R)[s.j], t = s.t; return [0, 1, 2, 3, 4, 5].map(k => A[k] * (1 - t) + B[k] * t); }
+const ok3 = p => [p[3], p[4], p[5]];
+function stepO(p, q, w) { return stepD(ok3(p), ok3(q), w); }   // the same hue, lightness and strength split, on the OKLab point
+function totals(R, w) {   // each measure's length once round the ring, neighbor to neighbor, at this weight
+  R.tot = R.tot || {}; if (R.tot[w]) return R.tot[w]; const S = sixOf(R), n = S.length; let c = 0, o = 0;
+  for (let i = 0; i < n; i++) { c += stepD(S[i], S[(i + 1) % n], w); o += stepO(S[i], S[(i + 1) % n], w); }
+  return R.tot[w] = [c, o];
+}
+// the step length between two six-number points: m = 0 CAM16-UCS (as before), 100 OKLab, between them the blend of the two, each as a share of its own total round the ring
+function measure(R, w, m) {
+  if (!m) return (p, q) => stepD(p, q, w);
+  if (m >= 100) return (p, q) => stepO(p, q, w);
+  const T = totals(R, w), k = m / 100;
+  return (p, q) => (1 - k) * stepD(p, q, w) / T[0] + k * stepO(p, q, w) / T[1];
+}
 // first u' > u (searching up to lim) with step(u, u') >= s: scan the ring points, then bisect inside the segment
-function nextAt(R, u, s, w, lim) {
-  const p = ucsAt(R, u), n = R.pos.length; let a = u, k = segAt(R, u).i;
+function nextAt(R, u, s, F, lim) {
+  const p = sixAt(R, u), n = R.pos.length; let a = u, k = segAt(R, u).i;
   let base = Math.floor(u);
   for (let c = 0; c < 2 * n + 2; c++) {
     k++; if (k >= n) { k = 0; base += 1; }
     let b = base + R.pos[k]; if (b <= a) continue;
     if (b > lim) b = lim;
-    if (stepD(p, ucsAt(R, b), w) >= s) {
-      let lo = a, hi = b; for (let it = 0; it < 60; it++) { const m = (lo + hi) / 2; if (stepD(p, ucsAt(R, m), w) >= s) hi = m; else lo = m; }
+    if (F(p, sixAt(R, b)) >= s) {
+      let lo = a, hi = b; for (let it = 0; it < 60; it++) { const m = (lo + hi) / 2; if (F(p, sixAt(R, m)) >= s) hi = m; else lo = m; }
       return hi;
     }
     if (b >= lim) return Infinity;
@@ -136,24 +160,25 @@ function nextAt(R, u, s, w, lim) {
   }
   return Infinity;
 }
-function march(R, u0, N, s, w) { const U = [u0]; for (let k = 1; k <= N; k++) { const v = nextAt(R, U[k - 1], s, w, u0 + 1.5); if (!isFinite(v)) return null; U.push(v); } return U; }
+function march(R, u0, N, s, F) { const U = [u0]; for (let k = 1; k <= N; k++) { const v = nextAt(R, U[k - 1], s, F, u0 + 1.5); if (!isFinite(v)) return null; U.push(v); } return U; }
 // N picks from u0 with all N neighbor steps (last back to first) equal: bisect the step size until the N-th step lands on u0 + 1
-function place(R, u0, N, w) {
-  let lo = 0, hi = 0; const P0 = ucsAt(R, u0);
-  for (let k = 0; k < 720; k++) hi = Math.max(hi, stepD(P0, ucsAt(R, u0 + k / 720), w));
+function place(R, u0, N, w, m) {
+  const F = measure(R, w, m || 0);
+  let lo = 0, hi = 0; const P0 = sixAt(R, u0);
+  for (let k = 0; k < 720; k++) hi = Math.max(hi, F(P0, sixAt(R, u0 + k / 720)));
   hi *= 2;
   for (let it = 0; it < 70; it++) {
-    const s = (lo + hi) / 2, U = march(R, u0, N - 1, s, w);
+    const s = (lo + hi) / 2, U = march(R, u0, N - 1, s, F);
     if (!U) { hi = s; continue; }
     const last = U[N - 1]; if (last >= u0 + 1) { hi = s; continue; }
-    const close = stepD(ucsAt(R, last), ucsAt(R, u0 + 1), w);
+    const close = F(sixAt(R, last), sixAt(R, u0 + 1));
     if (close > s) lo = s; else hi = s;
   }
   // where the closing step jumps (a step's first crossing moves to a later part of the ring), no step size closes the
   // ring exactly: keep whichever side of the jump has the smaller spread, and show it
-  const res = [lo, hi].map(s => { const U = march(R, u0, N - 1, s, w); if (!U || U[N - 1] >= u0 + 1) return null;
-    const pts = U.map(u => colorAt(R, u)), steps = pts.map((p, k) => stepD(p.ucs, pts[(k + 1) % pts.length].ucs, w)), sp = spread(steps);
-    return { u: U.map(u => fmod(u, 1)), pts, steps, ...sp }; }).filter(Boolean);
+  const res = [lo, hi].map(s => { const U = march(R, u0, N - 1, s, F); if (!U || U[N - 1] >= u0 + 1) return null;
+    const pts = U.map(u => colorAt(R, u)), six = U.map(u => sixAt(R, u)), nx = k => six[(k + 1) % six.length], steps = six.map((p, k) => F(p, nx(k))), sp = spread(steps);
+    return { u: U.map(u => fmod(u, 1)), pts, six, steps, stepsC: six.map((p, k) => stepD(p, nx(k), w)), stepsO: six.map((p, k) => stepO(p, nx(k), w)), ...sp }; }).filter(Boolean);
   return res.length === 2 && res[1].max / res[1].min < res[0].max / res[0].min ? res[1] : res[0];
 }
 function spread(st) { const m = st.reduce((a, b) => a + b, 0) / st.length; return { mean: m, min: Math.min(...st) / m, max: Math.max(...st) / m }; }
@@ -294,7 +319,7 @@ const QUICK = [6, 12, 18, 24, 36, 48];
 let R = null, VIS = null, HUE = null, D = null, MET = null;
 const KEYS = ["yg", "gc", "bl", "pu"], NAMES = ["yellow-green", "green to cyan", "blues", "purples"];
 const DEF = [0, 45, 100, 0], STRONG = [0, 45, 100, 50], WAS = [0, 0, 100, 0];
-const state = { start: 0, n: 24, w: 100, S: DEF.slice() };
+const state = { start: 0, n: 24, w: 100, m: 0, S: DEF.slice() };
 const css = c => `rgb(${screen255(c).join(",")})`;
 const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
 const pct = x => (x * 100).toFixed(1) + "%";
@@ -305,8 +330,9 @@ function readUrl() {
   const s = parseInt(q.get("start"), 10); if (Number.isFinite(s)) state.start = fmod(s, n);
   const c = parseInt(q.get("n"), 10); if (Number.isFinite(c) && c >= 3 && c <= 48) state.n = c;
   const w = parseInt(q.get("w"), 10); if (Number.isFinite(w) && w >= 0 && w <= 100) state.w = w;
+  const m = q.get("m"); if (m !== null && /^\d{1,3}$/.test(m) && +m <= 100) state.m = +m;   // links without it open at CAM16-UCS
 }
-function writeUrl() { try { history.replaceState(null, "", location.pathname + `?start=${state.start}&n=${state.n}&w=${state.w}&${KEYS.map((k, r) => k + "=" + state.S[r]).join("&")}`); } catch (e) {} }
+function writeUrl() { try { history.replaceState(null, "", location.pathname + `?start=${state.start}&n=${state.n}&w=${state.w}${state.m ? "&m=" + state.m : ""}&${KEYS.map((k, r) => k + "=" + state.S[r]).join("&")}`); } catch (e) {} }
 const A0 = -Math.PI / 2, CX = 300, CY = 300;
 const xy = (r, a) => [CX + r * Math.cos(A0 + a * 2 * Math.PI), CY + r * Math.sin(A0 + a * 2 * Math.PI)];
 function wedge(r0, r1, a0, a1) {
@@ -329,18 +355,20 @@ function drawWheel() {
   $("wsvg").innerHTML = s;
 }
 function render() {
-  VIS = place(R, R.pos[state.start], state.n, state.w);
+  VIS = place(R, R.pos[state.start], state.n, state.w, state.m);
   HUE = place(R, R.pos[state.start], state.n, 0);
   const p0 = colorAt(R, R.pos[state.start]);
   $("start").value = state.start; $("w").value = state.w; if (document.activeElement !== $("n")) $("n").value = state.n;
   $("startLab").innerHTML = `<i class="sw" style="background:${css(p0.screen)}"></i> ${esc(p0.label)}`;
-  $("wLab").textContent = state.w;
+  $("wLab").textContent = state.w; $("m").value = state.m; $("mLab").textContent = state.m;
+  $("mC").setAttribute("aria-pressed", state.m === 0); $("mO").setAttribute("aria-pressed", state.m === 100);
   document.querySelectorAll("[data-n]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.n === state.n));
   ringPanel();
   drawWheel();
   $("chips").innerHTML = VIS.pts.map(p => `<i style="background:${css(p.screen)}" title="${esc(p.label)}"></i>`).join("");
   const hv = spread(stepsBy(VIS.pts, 0));
   $("nums").innerHTML = `Steps between neighbors, smallest and largest as a share of the average: <b>visual ${pct(VIS.min)} to ${pct(VIS.max)}</b>; hue only, same colors, ${pct(hv.min)} to ${pct(hv.max)}.`;
+  $("other").textContent = otherLine();
   const off = Math.max(1 - VIS.min, VIS.max - 1);
   $("gap").hidden = off <= 0.005;
   $("gap").textContent = `At this start and count the steps do not come out equal: the ring doubles back here, so this is as close as it gets (${pct(VIS.min)} to ${pct(VIS.max)}).`;
@@ -349,8 +377,22 @@ function render() {
   $("tbl").innerHTML = t;
   $("lines").textContent = linesText(); writeUrl();
 }
+const HUES = [[15, "red"], [45, "orange"], [70, "yellow"], [100, "yellow-green"], [160, "green"], [200, "cyan"], [255, "blue"], [285, "violet"], [315, "purple"], [345, "magenta"], [361, "red"]];
+const hueName = rgb => { const h = screenHsb(rgb)[0]; return HUES.find(x => h < x[0])[1]; };
+function where(k) {   // a step in his terms: the two colors' numbers in the table and their hue names
+  const N = VIS.pts.length, j = (k + 1) % N, a = hueName(VIS.pts[k].screen), b = hueName(VIS.pts[j].screen);
+  return `colors ${k + 1} to ${j + 1}, ${a === b ? a : a + " to " + b}`;
+}
+function ends(st) { const mean = st.reduce((a, b) => a + b, 0) / st.length; let lo = 0, hi = 0; st.forEach((v, k) => { if (v < st[lo]) lo = k; if (v > st[hi]) hi = k; });
+  return `smallest ${(st[lo] / mean * 100).toFixed(0)}% of the average (${where(lo)}), largest ${(st[hi] / mean * 100).toFixed(0)}% (${where(hi)})`; }
+function otherLine() {   // how the same colors' steps come out in the measure not in use (or in each alone, when blended)
+  if (state.m === 0) return `Steps by the other measure (OKLab): ${ends(VIS.stepsO)}.`;
+  if (state.m === 100) return `Steps by the other measure (CAM16-UCS): ${ends(VIS.stepsC)}.`;
+  return `Steps by each measure alone: CAM16-UCS ${ends(VIS.stepsC)}; OKLab ${ends(VIS.stepsO)}.`;
+}
+const measName = () => state.m === 0 ? "0 (CAM16-UCS)" : state.m === 100 ? "100 (OKLab)" : state.m + " (between CAM16-UCS at 0 and OKLab at 100)";
 function linesText() {
-  const L = [`Ring at equal visual steps, ${state.n} from ${VIS.pts[0].label}, lightness and strength ${state.w}, ring: ${NAMES.map((n, r) => n + " " + state.S[r]).join(", ")}`];
+  const L = [`Ring at equal visual steps, ${state.n} from ${VIS.pts[0].label}, lightness and strength ${state.w}, measure ${measName()}, ring: ${NAMES.map((n, r) => n + " " + state.S[r]).join(", ")}`];
   VIS.pts.forEach(p => L.push(`${p.label} | send rgb ${p.send.join(" ")} | screen ${screenHsb(p.screen).join(" ")}`));
   L.push(`let palette = [${VIS.pts.map(p => "[" + screenHsb(p.screen).join(", ") + "]").join(", ")}];`);
   return L.join("\n");
@@ -358,6 +400,8 @@ function linesText() {
 let pend = false; const later = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; render(); }); };
 $("start").addEventListener("input", e => { state.start = +e.target.value; later(); });
 $("w").addEventListener("input", e => { state.w = +e.target.value; later(); });
+$("m").addEventListener("input", e => { state.m = +e.target.value; later(); });
+$("mC").onclick = () => { state.m = 0; render(); }; $("mO").onclick = () => { state.m = 100; render(); };
 $("n").addEventListener("input", e => { const v = parseInt(e.target.value, 10); if (Number.isFinite(v) && v >= 3 && v <= 48) { state.n = v; later(); } });
 $("n").addEventListener("change", () => { $("n").value = state.n; });
 document.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { state.n = +b.dataset.n; $("n").value = state.n; render(); });
