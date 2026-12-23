@@ -175,10 +175,9 @@ const RC = (() => {
   const wc3 = t => t >= 216 && t < 240 ? sm((t - 216) / 24) : t >= 240 && t < 276 ? 1 : t >= 276 && t < 308 ? 1 - sm((t - 276) / 32) : 0;
   const win1 = (D, t) => { const [lo, hi, w] = D.r1; return t > lo && t < hi ? sm((t - lo) / w) * sm((hi - t) / w) : 0; };
   const zoneOf = (D, t) => t > D.zones.gc.lo && t < D.zones.gc.hi ? "gc" : t > D.zones.pm.lo && t < D.zones.pm.hi ? "pm" : null;
-  const wend = (Z, t) => sm((t - Z.lo) / Z.we) * sm((Z.hi - t) / Z.we);
-  const peak = (Z, t) => { const [a, b, w0, w1] = Z.p; return 1 - (a + b * (t - (Z.lo + Z.hi) / 2)) * sm((t - Z.lo) / w0) * sm((Z.hi - t) / w1); };
-  function fmap(Z, t, s) {
-    const F = peak(Z, t), m = Z.mark;
+  const wend = (Z, t) => t > Z.lo && t < Z.ehi ? sm((t - Z.lo) / Z.we) * sm((Z.ehi - t) / Z.we2) : 0;   // the darker end's window
+  function fmap(Z, i, t, s) {   // Z.F: the factor at the strongest mark, per ring point of the zone
+    const F = Z.F[i - Z.i0], m = Z.mark;
     if (s === m) return F;
     if (s < m) return 1 + (F - 1) * s / m;
     return F + ((1 - (1 - Z.kend) * wend(Z, t)) - F) * (s - m) / (100 - m);
@@ -228,10 +227,8 @@ const RC = (() => {
   // full factor would take it back down, and rejoins the full-factor curve through a smooth blend (D.lim[2] wide each side of the level).
   // Where the held J' is above the full-factor J', the factor is raised toward 1 until the ladder gives exactly that J' (bisection).
   function dJpm(Z, t, f) {
-    if (f >= 1) return 0; const N = Z.nodes, L = N.length; let k, u;
-    if (t <= N[0].h) { k = 0; u = 0; } else if (t >= N[L - 1].h) { k = L - 2; u = 1; } else { k = 0; while (N[k + 1].h < t) k++; u = (t - N[k].h) / (N[k + 1].h - N[k].h); }
-    const d0 = polyval(N[k].cJ, Math.max(f, N[k].kmin)) - polyval(N[k].cJ, 1), d1 = polyval(N[k + 1].cJ, Math.max(f, N[k + 1].kmin)) - polyval(N[k + 1].cJ, 1);
-    return d0 + (d1 - d0) * u;
+    if (f >= 1) return 0;
+    return interp(t, Z.nodes.map(n => n.h), Z.nodes.map(n => polyval(n.cJ, Math.max(f, n.kmin)) - polyval(n.cJ, 1)));
   }
   function limit(Z, K, ts, J0, f) {
     const n = ts.length, Jf = ts.map((t, j) => J0[j] + (f[j] < 1 ? dJpm(Z, t, f[j]) : 0)), T = Jf.slice(); let P = Jf[0], i = 1;
@@ -256,7 +253,7 @@ const RC = (() => {
   }
   function ring(D, S, M, noLimit) {
     const n = D.n, R = { n, pos: [], printed_hue: [], ucs: [], screen: [], send: [], row: [], label: [], M: [], J: [], factor: [] }, W = [], F = [];
-    for (let i = 0; i < n; i++) { const t = hueOf(D, i), z = zoneOf(D, t); W.push(S[2] / 100 * wc3(t) + S[0] / 100 * win1(D, t)); F.push(z ? fmap(D.zones[z], t, z === "gc" ? S[1] : S[3]) : 1); }
+    for (let i = 0; i < n; i++) { const t = hueOf(D, i), z = zoneOf(D, t); W.push(S[2] / 100 * wc3(t) + S[0] / 100 * win1(D, t)); F.push(z ? fmap(D.zones[z], i, t, z === "gc" ? S[1] : S[3]) : 1); }
     if (D.lim && !noLimit) {
       const idx = []; for (let i = 0; i < n; i++) { const t = hueOf(D, i); if (t >= D.lim[0] && t <= D.lim[1]) idx.push(i); }
       const g = limit(D.zones.pm, D.lim[2], idx.map(i => hueOf(D, i)), idx.map(i => D.A[i][1] + (D.C[i][1] - D.A[i][1]) * W[i]), idx.map(i => F[i]));
@@ -277,7 +274,7 @@ const RC = (() => {
   }
   function regionWeights(D) {
     const W = [[], [], [], []];
-    for (let i = 0; i < D.n; i++) { const t = hueOf(D, i), z = zoneOf(D, t); W[0].push(win1(D, t)); W[1].push(z === "gc" ? wend(D.zones.gc, t) : 0); W[2].push(wc3(t)); W[3].push(z === "pm" ? wend(D.zones.pm, t) : 0); }
+    for (let i = 0; i < D.n; i++) { const t = hueOf(D, i), z = zoneOf(D, t); W[0].push(win1(D, t)); W[1].push(wend(D.zones.gc, t)); W[2].push(wc3(t)); W[3].push(wend(D.zones.pm, t)); }
     return W;
   }
   // per region: percent of strength under the ring with that slider at its strongest mark (the other sliders as they are), and lightness against it (+ = lighter)
@@ -287,7 +284,7 @@ const RC = (() => {
       for (let i = 0; i < D.n; i++) { a += w[i] * R.M[i]; b += w[i] * Q.M[i]; c += w[i] * (R.J[i] - Q.J[i]); e += w[i]; } return [100 * (1 - a / b), c / e]; });
   }
   function maxJump(R) { let m = 0, at = 0; for (let i = 0; i < R.n; i++) { const d = Math.abs(R.J[(i + 1) % R.n] - R.J[i]); if (d > m) { m = d; at = R.printed_hue[i]; } } return [m, at]; }
-  return { ring, metrics, maxJump, ucs2rgb, fmap, peak };
+  return { ring, metrics, maxJump, ucs2rgb, fmap };
 })();
 
 </script>
@@ -319,8 +316,9 @@ function wedge(r0, r1, a0, a1) {
 let RINGSVG = "";
 function ringBand() {   // the continuous ring, fixed: his red at the top, by share of the way round
   const K = 720; let s = "";
-  for (let k = 0; k < K; k++) { const c = colorAt(R, (k + 0.5) / K).screen; s += `<path d="${wedge(268, 286, k / K, (k + 1.08) / K)}" fill="${css(c)}"/>`; }
-  return s;
+  // each wedge runs a whole wedge past its end, under the next one: with a thinner overlap the white page showed through as a hairline at every wedge
+  for (let k = 0; k < K; k++) { const c = colorAt(R, (k + 0.5) / K).screen; s += `<path d="${wedge(268, 286, k / K, (k + 2) / K)}" fill="${css(c)}"/>`; }
+  return s + `<path d="${wedge(268, 286, 0, 1 / K)}" fill="${css(colorAt(R, 0.5 / K).screen)}"/>`;   // the first wedge again, over the last one's overrun
 }
 function drawWheel() {
   if (!RINGSVG) RINGSVG = ringBand();
@@ -397,7 +395,7 @@ state.S.forEach((_, r) => {
 });
 $("allStrong").onclick = () => { state.S = STRONG.slice(); setRing(); };
 $("allWas").onclick = () => { state.S = WAS.slice(); setRing(); };
-readUrl(); fetch("ringdata.json?v=95017e4ddd").then(r => r.json()).then(d => { D = d; setRing(); });
+readUrl(); fetch("ringdata.json?v=862570d1b4").then(r => r.json()).then(d => { D = d; setRing(); });
 </script>
 </body>
 </html>
