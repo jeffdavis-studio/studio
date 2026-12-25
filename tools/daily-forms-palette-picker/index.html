@@ -68,6 +68,11 @@
   #close .two { display: flex; flex-wrap: nowrap; }
   #close .two i { flex: 0 0 52px; width: 52px; height: 60px; display: block; }
   #close .cap { margin-top: 3px; }
+  #nbr { display: flex; flex-wrap: wrap; gap: 12px 14px; }
+  #nbr .pair { flex: 0 0 104px; width: 104px; }
+  #nbr .two { display: flex; flex-wrap: nowrap; }
+  #nbr .two i { flex: 0 0 52px; width: 52px; height: 60px; display: block; }
+  #nbr .cap { margin-top: 3px; }
   .lines { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-word; margin: 6px 0; -webkit-user-select: all; user-select: all; background: rgba(0,0,0,0.04); padding: 6px 8px; }
   #msg { min-height: 15px; }
   @media (max-width: 360px) { .li .hsb, .hd .hsb { flex: 0 0 76px; width: 76px; } .li .tx, .hd .tx { padding-left: 4px; } }
@@ -125,6 +130,10 @@
 
 <h2>Closest pairs</h2>
 <div id="close"></div>
+
+<h2>Every neighbor pair, closest to farthest</h2>
+<div id="nbr"></div>
+<p class="small" style="margin-top:6px">Each color with the next one round the palette, the last with the first. Under each pair: the lightness gap, then the distance.</p>
 
 <h2>Copy</h2>
 <p class="row"><button id="copy" type="button">Copy</button> <span id="msg" class="small"></span></p>
@@ -393,6 +402,8 @@ const closest = (C, n) => pairs(C).slice(0, n === undefined ? 3 : n);
 const neighbors = C => C.slice(0, -1).map((c, k) => ({ i: k, j: k + 1, d: dist(c, C[k + 1]), g: jgap(c, C[k + 1]) }));
 // every run of len neighboring colors among n, in palette order; step 2 gives the runs that skip one (1 3 5)
 function runs(n, len, step) { step = step || 1; const out = []; for (let i = 0; i + (len - 1) * step < n; i++) { const r = []; for (let k = 0; k < len; k++) r.push(i + k * step); out.push(r); } return out; }
+// every color with the next one round the palette, the last with the first, closest first (ties as in pairs)
+function around(C) { const n = C.length, out = []; if (n > 1) for (let i = 0; i < (n === 2 ? 1 : n); i++) { const j = (i + 1) % n; out.push({ i, j, d: dist(C[i], C[j]), g: jgap(C[i], C[j]) }); } return out.sort((a, b) => r1(a.d) - r1(b.d) || a.g - b.g || a.i - b.i); }
 // the runs that go round the end of the palette and back to its start (for 15 colors and len 3: 14 15 1, 15 1 2); none unless there are more colors than len
 function wraps(n, len) { const out = []; if (n > len) for (let i = n - len + 1; i < n; i++) { const r = []; for (let k = 0; k < len; k++) r.push((i + k) % n); out.push(r); } return out; }
 // which way lightness as drawn goes along a run, on the numbers as shown: up, down, level, or turns
@@ -457,6 +468,7 @@ function render() {
   $("all").innerHTML = on && C.length > 1 ? `<div class="top" style="background:${css(C[si].form)}"></div><div class="cells">${C.map((c, k) => k === si ? "" : `<div><i style="background:${css(c.form)}"></i><span>${k + 1}</span></div>`).join("")}</div>` : "";
   $("list").innerHTML = C.map((c, k) => `<div class="li mono${k === si ? " sel" : ""}" data-q="${c.q}"><span class="sw" style="background:${css(c.form)}"></span><span class="tx"><span class="n">${k + 1}</span><span class="hsb">${c.hsb.join(" ")}</span><span class="j">${f1(c.J)}</span><span class="jd">${f1(c.Jd)}</span><span class="op">${c.op}</span></span>${k < N.length ? `<span class="pr">${f1(N[k].g)} &middot; ${f1(N[k].d)}</span>` : ""}</div>`).join("");
   $("close").innerHTML = closest(C).map(p => `<div class="pair"><div class="two"><i style="background:${css(C[p.i].form)}"></i><i style="background:${css(C[p.j].form)}"></i></div><p class="cap mono">${p.i + 1} and ${p.j + 1}</p><p class="mono">${f1(p.g)} &middot; ${f1(p.d)}</p></div>`).join("");
+  $("nbr").innerHTML = around(C).map(p => `<div class="pair"><div class="two"><i style="background:${css(C[p.i].form)}"></i><i style="background:${css(C[p.j].form)}"></i></div><p class="cap mono">${p.i + 1} and ${p.j + 1}</p><p class="mono">${f1(p.g)} &middot; ${f1(p.d)}</p></div>`).join("");
   const h = toHash(P, O); try { if (location.hash !== h) history.replaceState(null, "", location.pathname + location.search + h); } catch (e) {}
   $("lines").textContent = lines();
 }
