@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Unison, six whole songs</title>
+<!-- built 2026-12-26T22:33:57.491Z from unison-engine 0e58f6d; songs drawn as sha256("songcraft-round-1-2026-12-26:" + n), n = 1..6 -->
+<style>
+  :root{ --bg:#16161a; --panel:#1f1f25; --edge:#34343d; --ink:#e8e8ec; --dim:#9a9aa6;
+    --accent:#c9a15a; --ok:#6fae78; --bad:#c46a5a; }
+  *{box-sizing:border-box}
+  html,body{overflow-x:hidden}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.45 ui-sans-serif,-apple-system,"Segoe UI",Inter,sans-serif;-webkit-text-size-adjust:100%;}
+  .wrap{max-width:640px;margin:0 auto;padding:16px 14px 90px}
+  h1{font-size:22px;font-weight:600;margin:0 0 8px}
+  p{margin:0 0 10px}
+  .dim{color:var(--dim)}
+  button{font:inherit;color:var(--ink);background:#2a2a32;border:1px solid var(--edge);border-radius:8px;
+    min-height:44px;min-width:44px;padding:8px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .save{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:12px;margin:14px 0 18px}
+  .save button{display:block;width:100%;font-weight:600}
+  .save p{margin:8px 0 0;font-size:15px}
+  #savestate.ok{color:var(--ok)} #savestate.bad{color:var(--bad)}
+  .song{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:12px;margin-bottom:14px}
+  .song h2{font-size:18px;font-weight:600;margin:0 0 2px}
+  .song .facts{color:var(--dim);margin:0 0 10px;font-size:15px}
+  .play{display:flex;width:100%;align-items:center;gap:10px;text-align:left;font-weight:600}
+  .play .ic{flex:0 0 auto;width:1.2em;color:var(--accent)}
+  .play .tx{flex:1 1 0;min-width:0}
+  .play .tm{flex:0 0 auto;color:var(--dim);font-weight:400;font-variant-numeric:tabular-nums}
+  .play.on{border-color:var(--accent)}
+  .play.wait .ic{color:var(--dim)}
+  .lbl{font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--dim);margin:12px 0 6px}
+  .secs{display:flex;flex-wrap:wrap;gap:6px}
+  .secs button{flex:0 0 auto;padding:6px 10px;font-size:15px;line-height:1.15;text-align:left}
+  .secs button .t{display:block;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .secs button.on{background:var(--accent);border-color:var(--accent);color:#1a1a1a}
+  .secs button.on .t{color:#3a2f1a}
+  .q{margin:14px 0 6px;font-size:15px}
+  textarea.note{display:block;width:100%;min-height:110px;resize:vertical;font-family:inherit;font-size:16px;line-height:1.35;color:var(--ink);background:#111;border:1px solid var(--edge);border-radius:8px;padding:8px 10px}
+  .end{margin-top:22px}
+  #copy{display:block;width:100%;background:var(--accent);border-color:var(--accent);color:#1a1a1a;font-weight:600}
+  #status{min-height:1.4em;margin:8px 0 0;color:var(--dim);font-size:15px}
+  #status.ok{color:var(--ok)}
+  #fallback{display:none;width:100%;margin-top:8px;min-height:160px;font:14px ui-monospace,monospace;background:#111;color:var(--ink);border:1px solid var(--edge);border-radius:6px;padding:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Unison, six whole songs</h1>
+  
+  <p>These are six whole songs drawn at random from the engine as it is today.</p>
+  <p>The sounds are the set you have already heard. The new keyboard and drum machine from the band page are not in these yet, so listen to the writing and not the sounds.</p>
+  <p>Play them like records, and tell me what a producer would say. Tap a section to jump there. When you stop, done or not, tap Copy my notes at the bottom and text it to me.</p>
+  <p class="dim">About 27 minutes in all. Your notes stay on this phone if the page reloads.</p>
+  <div class="save">
+    <button id="save">Download for offline</button>
+    <p id="savestate" class="dim">Saves all six songs on this phone (19 MB), so they play without wifi.</p>
+  </div>
+  <div id="songs"></div>
+  <div class="end">
+    <button id="copy">Copy my notes</button>
+    <p id="status"></p>
+    <textarea id="fallback" readonly></textarea>
+  </div>
+</div>
+<audio id="player" preload="none" playsinline></audio>
+<script>
+(function(){
+  "use strict";
+  var D = {"engine":"0e58f6d","dir":"unison-songcraft-round-1-2026-12-26","sw":"unison-songcraft-round-1-sw.js","swScope":"./unison-songcraft-round-1-2026-12-26","songs":[{"hash":"4f60a5adc1352c49ef9e835740a45858917ade1ceadaff39b4642874b4b2ca35","style":"Synth pop","bpm":116,"dur":483.72,"file":"song-1.m4a","sections":[{"label":"intro","t":0.05},{"label":"verse 1","t":4.19},{"label":"chorus 1","t":14.53},{"label":"chorus 2","t":31.08},{"label":"break 1","t":60.05},{"label":"verse 2","t":64.19},{"label":"chorus 3","t":89.02},{"label":"break 2","t":113.84},{"label":"verse 3","t":122.12},{"label":"chorus 4","t":146.95},{"label":"chorus 5","t":163.5},{"label":"break 3","t":196.6},{"label":"verse 4","t":204.88},{"label":"chorus 6","t":213.15},{"label":"break 4","t":246.26},{"label":"verse 5","t":250.39},{"label":"chorus 7","t":266.95},{"label":"break 5","t":283.5},{"label":"bridge 1","t":291.77},{"label":"bridge 2","t":316.6},{"label":"verse 6","t":329.02},{"label":"chorus 8","t":362.12},{"label":"chorus 9","t":378.67},{"label":"chorus 10","t":395.22},{"label":"chorus 11","t":411.77},{"label":"chorus 12","t":428.33},{"label":"chorus 13","t":444.88},{"label":"chorus 14","t":461.43},{"label":"outro","t":477.98}]},{"hash":"2a5a83b65b6b80b614757c7093703bc7ce68adb5fc4d77dc676d74b3b0256d27","style":"Synth R&B","bpm":91,"dur":223.19,"file":"song-2.m4a","sections":[{"label":"intro","t":0.05},{"label":"verse 1","t":21.15},{"label":"verse 2","t":63.35},{"label":"verse 3","t":84.45},{"label":"verse 4","t":105.54},{"label":"verse 5","t":147.74},{"label":"verse 6","t":168.84},{"label":"chorus","t":189.94},{"label":"outro","t":211.04}]},{"hash":"6728220beedaaf558ee934702bb5a8571792268ddf9a30ecc0e483f7443ed3e3","style":"Synth pop","bpm":157,"dur":168.27,"file":"song-3.m4a","sections":[{"label":"intro","t":0.05},{"label":"verse 1","t":12.28},{"label":"pre 1","t":27.57},{"label":"chorus 1","t":33.68},{"label":"break 1","t":61.2},{"label":"verse 2","t":67.31},{"label":"chorus 2","t":104},{"label":"break 2","t":110.11},{"label":"bridge","t":116.23},{"label":"verse 3","t":122.34},{"label":"pre 2","t":146.8},{"label":"chorus 3","t":149.86},{"label":"outro","t":160.56}]},{"hash":"7460da6396f6d50c9d60e6889d35eca300d9558ff29526086b99b5a66dd70058","style":"New wave","bpm":127,"dur":353.15,"file":"song-4.m4a","sections":[{"label":"intro","t":0.05},{"label":"verse 1","t":7.61},{"label":"chorus 1","t":22.73},{"label":"chorus 2","t":41.62},{"label":"break 1","t":49.18},{"label":"verse 2","t":52.96},{"label":"chorus 3","t":68.08},{"label":"break 2","t":83.2},{"label":"verse 3","t":90.76},{"label":"chorus 4","t":120.99},{"label":"chorus 5","t":136.11},{"label":"break 3","t":166.35},{"label":"verse 4","t":173.91},{"label":"chorus 6","t":204.14},{"label":"chorus 7","t":219.26},{"label":"break 4","t":234.38},{"label":"break 5","t":241.94},{"label":"bridge","t":257.06},{"label":"verse 5","t":272.18},{"label":"chorus 8","t":279.74},{"label":"chorus 9","t":313.75},{"label":"chorus 10","t":321.31},{"label":"chorus 11","t":328.87},{"label":"chorus 12","t":336.43},{"label":"chorus 13","t":343.99}]},{"hash":"b6fc32bbb22036683051e9dedff2d9c656c09fb9668f8ad53cccdb83d3af948b","style":"Synth pop","bpm":117,"dur":212.93,"file":"song-5.m4a","sections":[{"label":"intro","t":0.05},{"label":"verse 1","t":65.69},{"label":"verse 2","t":69.79},{"label":"pre 1","t":96.46},{"label":"chorus 1","t":108.77},{"label":"bridge","t":116.97},{"label":"verse 3","t":125.18},{"label":"verse 4","t":133.38},{"label":"pre 2","t":149.79},{"label":"chorus 2","t":153.9},{"label":"outro","t":170.31}]},{"hash":"98f4cafe3b63e5ef46c149ed21523b71cccf87bc160a6907ec92e547ac9f5e54","style":"Synth pop","bpm":125,"dur":151.41,"file":"song-6.m4a","sections":[{"label":"intro","t":0.05},{"label":"verse 1","t":15.41},{"label":"chorus 1","t":30.77},{"label":"verse 2","t":34.61},{"label":"chorus 2","t":42.29},{"label":"verse 3","t":57.65},{"label":"chorus 3","t":80.69},{"label":"bridge","t":92.21},{"label":"verse 4","t":99.89},{"label":"chorus 4","t":115.25},{"label":"outro","t":119.09}]}]};
+  var KEY = "unison-songcraft-r1", CACHE = "unison-songcraft-r1";
+  var QUESTION = "What would a producer change in the writing here? Where it drags, where a part comes back the same, where a change needs a setup, where it should end.";
+  var audio = document.getElementById("player");
+  var statusEl = document.getElementById("status"), statusTimer = null;
+  function status(t, ok, hold){ statusEl.textContent = t; statusEl.className = ok ? "ok" : ""; clearTimeout(statusTimer); if (t && !hold) statusTimer = setTimeout(function(){ statusEl.textContent = ""; }, 5000); }
+  function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function mmss(s){ s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
+  function url(i){ return D.dir + "/" + D.songs[i].file; }
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+
+  // ---- notes: text per song, plus stamps {at, label} = where the song was when a note was started
+  var store = { notes: {}, stamps: {}, pos: {} };
+  try { var raw = JSON.parse(localStorage.getItem(KEY) || "null"); if (raw && raw.notes) store = { notes: raw.notes || {}, stamps: raw.stamps || {}, pos: raw.pos || {} }; } catch (e) {}
+  function persist(){ try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+
+  // ---- cards
+  var cards = [], cur = -1, wantAt = null;
+  D.songs.forEach(function(s, i){
+    var c = el("section", "song"); c.id = "song-" + (i + 1);
+    c.appendChild(el("h2", null, "Song " + (i + 1)));
+    c.appendChild(el("p", "facts", s.style + " · " + s.bpm + " bpm · " + mmss(s.dur)));
+    var pb = el("button", "play"); pb.type = "button";
+    pb.appendChild(el("span", "ic", "▶")); pb.appendChild(el("span", "tx", "Play")); pb.appendChild(el("span", "tm", "0:00 / " + mmss(s.dur)));
+    pb.addEventListener("click", function(){ tapPlay(i); });
+    c.appendChild(pb);
+    c.appendChild(el("p", "lbl", "Sections"));
+    var row = el("div", "secs"), chips = [];
+    s.sections.forEach(function(x){
+      var b = el("button"); b.type = "button"; b.dataset.t = x.t;
+      b.appendChild(document.createTextNode(x.label)); b.appendChild(el("span", "t", mmss(x.t)));
+      b.addEventListener("click", function(){ playAt(i, x.t); });
+      row.appendChild(b); chips.push(b);
+    });
+    c.appendChild(row);
+    var q = el("p", "q", QUESTION); c.appendChild(q);
+    var ta = el("textarea", "note"); ta.setAttribute("aria-label", "Notes for song " + (i + 1)); ta.value = store.notes[i] || "";
+    var prev = ta.value, fresh = true;
+    ta.addEventListener("focus", function(){ fresh = true; });
+    ta.addEventListener("input", function(){
+      var v = ta.value, a = 0; while (a < prev.length && a < v.length && prev[a] === v[a]) a++;
+      var delta = v.length - prev.length, st = store.stamps[i] || [];
+      st.forEach(function(m){ if (m.at > a) m.at = Math.max(a, m.at + delta); });
+      if (delta > 0 && /\S/.test(v.slice(a, a + delta))) {
+        var ls = v.lastIndexOf("\n", a - 1) + 1, le = v.indexOf("\n", ls); if (le < 0) le = v.length;
+        var newLine = le - ls <= delta + 1, p = posOf(i);
+        if ((fresh || newLine) && p != null && !st.some(function(m){ return m.at === ls; })) st.push({ at: ls, label: labelAt(i, p) });
+        fresh = false;
+      }
+      st = st.filter(function(m){ return m.at <= v.length; }).sort(function(x, y){ return x.at - y.at; });
+      store.stamps[i] = st; store.notes[i] = v; prev = v; persist();
+    });
+    c.appendChild(ta);
+    document.getElementById("songs").appendChild(c);
+    cards.push({ el: c, pb: pb, chips: chips, ta: ta });
+  });
+
+  function secIndex(i, p){ var ss = D.songs[i].sections, k = 0; for (var j = 0; j < ss.length; j++) if (ss[j].t <= p + 0.05) k = j; return k; }
+  function labelAt(i, p){ return D.songs[i].sections[secIndex(i, p)].label + ", " + mmss(p); }
+  function posOf(i){ if (i === cur && audio.currentTime > 0) return audio.currentTime; return store.pos[i] != null ? store.pos[i] : null; }
+
+  // ---- playback: one audio element; the saved copy is served by the page's service worker
+  function paint(){
+    cards.forEach(function(c, i){
+      var playing = i === cur && !audio.paused, here = i === cur;
+      c.pb.classList.toggle("on", playing);
+      c.pb.querySelector(".ic").textContent = playing ? "❚❚" : "▶";
+      c.pb.querySelector(".tx").textContent = playing ? "Pause" : "Play";
+      var p = here ? audio.currentTime : (store.pos[i] || 0);
+      c.pb.querySelector(".tm").textContent = mmss(p) + " / " + mmss(D.songs[i].dur);
+      var k = (here || store.pos[i] != null) ? secIndex(i, p) : -1;
+      c.chips.forEach(function(b, j){ b.classList.toggle("on", here && j === k); });
+    });
+  }
+  function load(i, t){
+    if (cur >= 0 && cur !== i) store.pos[cur] = audio.currentTime;
+    cur = i; wantAt = t;
+    audio.src = url(i) + (t > 0 ? "#t=" + t.toFixed(2) : "");
+    cards[i].pb.classList.add("wait");
+  }
+  function go(){ var pr = audio.play(); if (pr && pr.catch) pr.catch(function(e){ cards[cur] && cards[cur].pb.classList.remove("wait"); if (e && e.name !== "AbortError") status("That song did not start. Check the connection and tap again.", false); paint(); }); }
+  function tapPlay(i){
+    if (i === cur && !audio.paused) { audio.pause(); store.pos[i] = audio.currentTime; persist(); paint(); return; }
+    if (i !== cur) { var p = store.pos[i] || 0; if (p >= D.songs[i].dur - 1) p = 0; load(i, p); }
+    go(); paint();
+  }
+  function playAt(i, t){
+    if (i !== cur) load(i, t); else { audio.currentTime = t; wantAt = null; }
+    go(); paint();
+  }
+  audio.addEventListener("loadedmetadata", function(){ if (wantAt != null && Math.abs(audio.currentTime - wantAt) > 0.25) audio.currentTime = wantAt; wantAt = null; });
+  audio.addEventListener("playing", function(){ if (cards[cur]) cards[cur].pb.classList.remove("wait"); paint(); });
+  audio.addEventListener("pause", paint);
+  audio.addEventListener("ended", function(){ store.pos[cur] = 0; persist(); paint(); });
+  audio.addEventListener("error", function(){ if (cards[cur]) cards[cur].pb.classList.remove("wait"); if (audio.getAttribute("src")) status("That song did not load. Check the connection and tap again.", false); paint(); });
+  audio.addEventListener("timeupdate", function(){ if (cur >= 0) store.pos[cur] = audio.currentTime; paint(); });
+  (function tick(){ if (cur >= 0 && !audio.paused) paint(); requestAnimationFrame(tick); })();
+  setInterval(persist, 5000);
+  window.addEventListener("pagehide", function(){ if (cur >= 0) store.pos[cur] = audio.currentTime; persist(); });
+
+  // ---- Copy my notes
+  function block(){
+    var out = ["Unison six songs, my notes"], any = false;
+    D.songs.forEach(function(s, i){
+      var v = (store.notes[i] || "").replace(/\s+$/, ""); if (!v.trim()) return;
+      any = true; out.push("", "Song " + (i + 1));
+      var st = (store.stamps[i] || []).filter(function(m){ return m.at < v.length; }), parts = [], last = 0;
+      st.forEach(function(m){ if (m.at > last) parts.push({ text: v.slice(last, m.at) }); parts.push({ label: m.label }); last = m.at; });
+      parts.push({ text: v.slice(last) });
+      var txt = "", lab = null;
+      parts.forEach(function(p){ if (p.label) lab = p.label; else { var t = p.text.replace(/^\n+/, ""); if (!t.trim()) return; txt += (txt ? "\n" : "") + (lab ? "[" + lab + "] " : "") + t.replace(/\n+$/, ""); lab = null; } });
+      out.push(txt);
+    });
+    if (!any) out.push("", "(no notes yet)");
+    out.push("", "ref " + D.engine + " " + D.songs.map(function(s, i){ return (i + 1) + ":" + s.hash; }).join(" "));
+    return out.join("\n");
+  }
+  window.__notesBlock = block;
+  document.getElementById("copy").addEventListener("click", function(){
+    var b = block(), fb = document.getElementById("fallback");
+    function fallback(){ fb.style.display = "block"; fb.value = b; fb.focus(); fb.select(); status("Select all of this and copy it.", false, true); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(b).then(function(){ fb.style.display = "none"; status("Copied. Paste it into a text to me.", true); }, fallback);
+    else fallback();
+  });
+
+  // ---- Download for the flight: page + six songs into the cache; the service worker answers from it
+  var saveBtn = document.getElementById("save"), saveState = document.getElementById("savestate");
+  var PAGE = location.pathname, FILES = D.songs.map(function(s, i){ return new URL(url(i), location.href).pathname; });
+  function say(t, cls){ saveState.textContent = t; saveState.className = cls || "dim"; }
+  var canSave = !!(window.caches && navigator.serviceWorker && /^https?:$/.test(location.protocol));
+  if (!canSave) { saveBtn.disabled = true; say("This browser cannot save the songs for offline. They still play with wifi.", "bad"); }
+  else {
+    navigator.serviceWorker.register(D.sw, { scope: D.swScope }).catch(function(){});
+    caches.open(CACHE).then(function(c){ return Promise.all([PAGE].concat(FILES).map(function(u){ return c.match(u); })); }).then(function(rs){
+      if (rs.every(Boolean)) { saveBtn.textContent = "Download again"; say("Saved on this phone. All six songs play without wifi.", "ok"); }
+    }).catch(function(){});
+    saveBtn.addEventListener("click", function(){
+      saveBtn.disabled = true; var done = 0, bad = 0, all = [PAGE].concat(FILES);
+      say("Saving… 0 of " + FILES.length + " songs");
+      caches.open(CACHE).then(function(c){
+        function one(k){
+          if (k >= all.length) return Promise.resolve();
+          return fetch(all[k], { cache: "reload" }).then(function(r){ if (!r.ok) throw 0; return c.put(all[k], r); })
+            .then(function(){ if (k > 0) done++; }, function(){ bad++; })
+            .then(function(){ say("Saving… " + done + " of " + FILES.length + " songs"); return one(k + 1); });
+        }
+        return one(0).then(function(){ return Promise.all(all.map(function(u){ return c.match(u); })); });
+      }).then(function(rs){
+        saveBtn.disabled = false;
+        if (!bad && rs.every(Boolean)) { saveBtn.textContent = "Download again"; say("Saved on this phone. All six songs play without wifi. To be sure, switch to airplane mode and reload the page.", "ok"); }
+        else say("Only " + done + " of " + FILES.length + " songs saved. Tap again on better wifi.", "bad");
+      }, function(){ saveBtn.disabled = false; say("Could not save on this phone. The songs still play with wifi.", "bad"); });
+    });
+  }
+  paint();
+})();
+</script>
+</body>
+</html>
