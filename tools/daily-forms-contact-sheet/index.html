@@ -459,6 +459,1350 @@ if (want === 0 || shapes.length === want) {
 }
 return made;
 
+} },
+{ num: 2, line: "Rule v2. Yours: no run from 27 back to 1; two-color forms take a neighbor or the complement (your nine pairs, 1-15 to 9-23), even odds; four-color runs at one step, three-color runs at one or two, neighbors one or two away. Morgan's stand-in: even odds between one step and two; at most one blank piece, and with three colors only at an end.", run: function (tokenData, windowWidth, windowHeight, want) {
+let R, w, h, unit, size, du, dv, turn, flipu, flipv, opp, sl, bow, lines;
+let c, k, cx, cy, r, lpts, rpts, side, stepped, span, full, n, step, shapes, colors, opacities;
+let palette = [[0, 86, 93], [13, 100, 99], [21, 100, 99], [28, 100, 98], [34, 100, 99], [40, 100, 100], [45, 100, 100], [51, 100, 100], [56, 100, 100], [72, 100, 97], [81, 100, 92], [91, 100, 85], [130, 84, 80], [155, 80, 83], [182, 86, 88], [190, 100, 96], [195, 94, 94], [200, 93, 91], [203, 100, 86], [208, 100, 83], [213, 100, 78], [230, 73, 69], [249, 57, 70], [269, 57, 69], [286, 56, 68], [309, 64, 70], [324, 74, 83]];
+let paper = [249, 247, 244];
+let opacity = [0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9];
+let gw = 54;
+let gh = 54;
+let cap = 4;
+let marginx = 9;
+let marginy = 9;
+let rise = 2;
+let sizes = [[24, 24], [28, 20], [20, 28], [32, 18], [18, 32], [36, 16], [16, 36]];
+let grid = false;
+let saving = false;
+let mono = false;
+
+function setup() {
+  R = new Random(tokenData.hash);
+  w = min(windowWidth, windowHeight * gw / gh);
+  h = w * gh / gw;
+  unit = w / gw;
+  createCanvas(w, h);
+  noFill();
+  strokeCap(SQUARE);
+  strokeJoin(MITER);
+
+  // base rectangle; turned, the top and bottom are the sides that change
+  size = R.random_choice(sizes);
+  turn = R.random_bool(0.5);
+  du = size[0];
+  dv = size[1];
+  if (turn) {
+    [du, dv] = [dv, du];
+  }
+  flipu = R.random_bool(0.5);
+  flipv = R.random_bool(0.5);
+
+  // opposite side: 0 untouched, 1 parallel, 2 mirrored
+  opp = R.random_int(0, 2);
+
+  // largest slant: a third of the width or 8 units; with both sides slanted, (du - slant) * dv stays above 432
+  let most = min(4, floor(du / 6));
+  if (opp > 0) {
+    most = min(most, ceil((du - 432 / dv) / 2) - 1);
+  }
+
+  // dividing lines, bow and slant; drawn again while all three are absent
+  lines = 0;
+  bow = false;
+  sl = 0;
+  while (lines === 0 && !bow && sl === 0) {
+    if (R.random_bool(2 / 3)) {
+      lines = R.random_int(1, cap - 1);
+    }
+    bow = R.random_bool(0.4);
+    // no bow into the margin
+    if (du / 2 + rise > (turn ? gh / 2 - marginy : gw / 2 - marginx)) {
+      bow = false;
+    }
+    if (R.random_bool(0.5)) {
+      sl = 2 * R.random_int(1, most);
+    }
+  }
+
+  // changed side as points: the slant, or an arc that rises from it, its center k side lengths from the middle
+  lpts = [[0, 0], [sl, dv]];
+  if (bow) {
+    c = dist(0, 0, sl, dv);
+    k = (c * c / 4 - rise * rise) / (2 * rise * c);
+    cx = sl / 2 + k * dv;
+    cy = dv / 2 - k * sl;
+    r = dist(0, 0, cx, cy);
+    let a0 = atan2(0 - cy, 0 - cx);
+    let da = atan2(dv - cy, sl - cx) - a0;
+    if (da > PI) {
+      da -= TWO_PI;
+    }
+    lpts = [];
+    for (let i = 0; i <= 48; i++) {
+      lpts.push([cx + r * cos(a0 + da * i / 48), cy + r * sin(a0 + da * i / 48)]);
+    }
+  }
+
+  // opposite side, always a line: one curve at most
+  rpts = [[du, 0], [du, dv]];
+  if (opp === 1) {
+    rpts = [[du - sl, 0], [du, dv]];
+  }
+  if (opp === 2) {
+    rpts = [[du, 0], [du - sl, dv]];
+  }
+
+  // side that slides into the form: 0 changed, 1 opposite, 2 and 3 the other two; a bow does not slide
+  side = R.random_int(0, 3);
+  if (bow && side === 0) {
+    side = R.random_int(1, 3);
+  }
+  stepped = R.random_bool(0.5);
+
+  // sliding distance, along the short edge when the form slants
+  span = dv;
+  full = dv;
+  if (side < 2) {
+    full = du;
+    span = du - sl;
+    if (opp === 2) {
+      span = du - 2 * sl;
+    }
+  }
+
+  // equal pieces in whole units, 4 or more unless the side is 16: thirds try quarters, quarters try thirds, then halves
+  n = lines + 1;
+  if (n > 2 && (span % n !== 0 || (span / n < 4 && full > 16))) {
+    n = 7 - n;
+  }
+  if (span % n !== 0 || (span / n < 4 && full > 16)) {
+    n = 2;
+  }
+
+  // steps of 4 units, up to the halfway mark
+  step = 4;
+  if (lines > 0 && stepped) {
+    lines = min(lines, floor(span / step / 2));
+  }
+  if (lines > 0 && !stepped) {
+    step = span / n;
+    lines = n - 1;
+  }
+
+  // pieces as closed shapes; the first two points of each are its dividing line
+  shapes = [];
+  for (let j = 0; j <= lines; j++) {
+    let pts = [];
+    if (side === 0) {
+      pts.push([lpts[0][0] + j * step, 0]);
+      pts.push([lpts[1][0] + j * step, dv]);
+      if (j < lines) {
+        pts.push([lpts[1][0] + (j + 1) * step, dv]);
+        pts.push([lpts[0][0] + (j + 1) * step, 0]);
+      } else {
+        pts.push([rpts[1][0], dv]);
+        pts.push([rpts[0][0], 0]);
+      }
+    }
+    if (side === 1) {
+      pts.push([rpts[0][0] - j * step, 0]);
+      pts.push([rpts[1][0] - j * step, dv]);
+      if (j < lines) {
+        pts.push([rpts[1][0] - (j + 1) * step, dv]);
+        pts.push([rpts[0][0] - (j + 1) * step, 0]);
+      } else {
+        for (let i = lpts.length - 1; i >= 0; i--) {
+          pts.push(lpts[i]);
+        }
+      }
+    }
+    // a band from height v0 to v1
+    if (side > 1) {
+      let v0 = j * step;
+      let v1 = (j + 1) * step;
+      if (j === lines) {
+        v1 = dv;
+      }
+      if (side === 3) {
+        v0 = dv - v0;
+        v1 = dv - v1;
+      }
+      let x0 = rpts[0][0] + (rpts[1][0] - rpts[0][0]) * v0 / dv;
+      let x1 = rpts[0][0] + (rpts[1][0] - rpts[0][0]) * v1 / dv;
+      if (bow) {
+        let a0 = PI - asin((v0 - cy) / r);
+        let a1 = PI - asin((v1 - cy) / r);
+        pts.push([cx + r * cos(a0), v0]);
+        pts.push([x0, v0]);
+        pts.push([x1, v1]);
+        for (let i = 0; i < 48; i++) {
+          pts.push([cx + r * cos(a1 + (a0 - a1) * i / 48), cy + r * sin(a1 + (a0 - a1) * i / 48)]);
+        }
+      } else {
+        pts.push([sl * v0 / dv, v0]);
+        pts.push([x0, v0]);
+        pts.push([x1, v1]);
+        pts.push([sl * v1 / dv, v1]);
+      }
+    }
+    shapes.push(pts);
+  }
+
+  // a color for each piece, drawn from R after the form so a color rule can never move a form
+  // positions 1 to the palette's length along the strip, 0 a blank piece; the base is in every form
+  let base = R.random_int(1, palette.length);
+  let count = shapes.length;
+  let blank = false;
+  if (count === 2) {
+    blank = R.random_bool(1 / 3);
+  }
+  if (count > 2) {
+    blank = R.random_bool(0.5);
+  }
+  if (blank) {
+    count--;
+  }
+  // the base's complement, your nine pairs: the color 14 along, 1-15 to 9-23; 10 to 14 and 24 on have none
+  let comp = 0;
+  if (base <= 9) {
+    comp = base + 14;
+  }
+  if (base > 14 && base <= 9 + 14) {
+    comp = base - 14;
+  }
+  // two colors: the complement or a neighbor, even odds
+  let pair = false;
+  if (count === 2 && comp > 0) {
+    pair = R.random_bool(0.5);
+  }
+  // your step sizes: four colors at single steps, three at one or two, a neighbor one or two away (the 2 in the first line below is the neighbor range)
+  let apart = 1;
+  if (count === 2) {
+    apart = R.random_int(1, 2);
+  }
+  if (count === 3) {
+    apart = R.random_int(1, 2);
+  }
+  // the blank's piece: first or last; with two colors it can also sit between them
+  let place = 0;
+  if (blank) {
+    if (count === 2) {
+      place = R.random_int(0, count);
+    } else {
+      place = count * R.random_int(0, 1);
+    }
+  }
+  // a run at that step with the base at place spot in it; the strip has two ends, so the run stays between the first color and the last
+  let spot = R.random_int(max(0, ceil((base + (count - 1) * apart - palette.length) / apart)), min(count - 1, floor((base - 1) / apart)));
+  let picks = [];
+  for (let i = 0; i < count; i++) {
+    picks.push(base + (i - spot) * apart);
+  }
+  if (pair) {
+    picks = [base, comp];
+  }
+  // across the pieces in either direction, then the blank on its piece
+  if (R.random_bool(0.5)) {
+    picks.reverse();
+  }
+  if (picks.length < shapes.length) {
+    picks.splice(place, 0, 0);
+  }
+  // each piece its color and that color's opacity
+  colors = [];
+  opacities = [];
+  for (let j = 0; j < picks.length; j++) {
+    colors.push([]);
+    opacities.push(0);
+    if (picks[j] > 0) {
+      colors[j] = palette[picks[j] - 1];
+      opacities[j] = opacity[picks[j] - 1];
+    }
+  }
+  // mono: the base on every piece, each a step of 0.15 or 0.3 under the last, none under 0.3, in sequence either direction
+  if (mono && shapes.length > 1) {
+    let runs = [];
+    for (let d = 1; d <= 2; d++) {
+      for (let lo = 0; lo + (shapes.length - 1) * d <= 4; lo++) {
+        runs.push([lo, d]);
+      }
+    }
+    let run = R.random_choice(runs);
+    for (let j = 0; j < shapes.length; j++) {
+      colors[j] = palette[base - 1];
+      opacities[j] = opacity[base - 1] - 0.15 * (run[0] + j * run[1]);
+    }
+    if (R.random_bool(0.5)) {
+      opacities.reverse();
+    }
+  }
+  window.$features = {
+    'Date': new Date(Date.UTC(2027, 0, 1 + Number(tokenData.tokenId) % 1000000)).toLocaleDateString('en-US',
+      { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' })
+  };
+}
+
+function draw() {
+  // paper on screen, white in the print file
+  colorMode(RGB);
+  background(paper);
+  if (saving) {
+    background(255);
+  }
+  if (grid) {
+    stroke(225);
+    strokeWeight(1);
+    for (let i = 0; i <= gw; i++) {
+      line(i * unit, 0, i * unit, h);
+    }
+    for (let i = 0; i <= gh; i++) {
+      line(0, i * unit, w, i * unit);
+    }
+  }
+  colorMode(HSB);
+  stroke(0);
+  strokeWeight(unit / 2);
+  push();
+  translate(w / 2, w / 2);
+  if (turn) {
+    rotate(HALF_PI);
+  }
+  if (flipu) {
+    scale(-1, 1);
+  }
+  if (flipv) {
+    scale(1, -1);
+  }
+  translate(-du * unit / 2, -dv * unit / 2);
+  // pieces and dividing lines, held inside the form
+  push();
+  beginClip();
+  outline();
+  endClip();
+  noStroke();
+  for (let j = 0; j < shapes.length; j++) {
+    if (colors[j].length > 0) {
+      fill(colors[j][0], colors[j][1], colors[j][2], opacities[j]);
+      beginShape();
+      for (let i = 0; i < shapes[j].length; i++) {
+        vertex(shapes[j][i][0] * unit, shapes[j][i][1] * unit);
+      }
+      endShape(CLOSE);
+    }
+  }
+  stroke(0);
+  for (let j = 1; j < shapes.length; j++) {
+    line(shapes[j][0][0] * unit, shapes[j][0][1] * unit, shapes[j][1][0] * unit, shapes[j][1][1] * unit);
+  }
+  pop();
+  outline();
+  pop();
+  noLoop();
+}
+
+function outline() {
+  beginShape();
+  for (let i = 0; i < lpts.length; i++) {
+    vertex(lpts[i][0] * unit, lpts[i][1] * unit);
+  }
+  vertex(rpts[1][0] * unit, rpts[1][1] * unit);
+  vertex(rpts[0][0] * unit, rpts[0][1] * unit);
+  endShape(CLOSE);
+}
+
+function keyPressed() {
+  // the print file, the 8.5 in square at 360 pixels to the inch
+  if (key === 's') {
+    grid = false;
+    saving = true;
+    pixelDensity(1);
+    w = 3060;
+    h = 3060;
+    unit = w / gw;
+    resizeCanvas(w, h);
+    redraw();
+    saveCanvas(tokenData.hash, 'png');
+    saving = false;
+    pixelDensity(displayDensity());
+    w = min(windowWidth, windowHeight * gw / gh);
+    h = w * gh / gw;
+    unit = w / gw;
+    resizeCanvas(w, h);
+    redraw();
+  }
+  if (key === 'g') {
+    grid = !grid;
+    redraw();
+  }
+}
+
+class Random {
+  constructor(hash) {
+    this.useA = false;
+    let sfc32 = function (uint128Hex) {
+      let a = parseInt(uint128Hex.substr(0, 8), 16);
+      let b = parseInt(uint128Hex.substr(8, 8), 16);
+      let c = parseInt(uint128Hex.substr(16, 8), 16);
+      let d = parseInt(uint128Hex.substr(24, 8), 16);
+      return function () {
+        a |= 0;
+        b |= 0;
+        c |= 0;
+        d |= 0;
+        let t = (((a + b) | 0) + d) | 0;
+        d = (d + 1) | 0;
+        a = b ^ (b >>> 9);
+        b = (c + (c << 3)) | 0;
+        c = (c << 21) | (c >>> 11);
+        c = (c + t) | 0;
+        return (t >>> 0) / 4294967296;
+      };
+    };
+    this.prngA = new sfc32(hash.substr(2, 32));
+    this.prngB = new sfc32(hash.substr(34, 32));
+    for (let i = 0; i < 1e6; i += 2) {
+      this.prngA();
+      this.prngB();
+    }
+  }
+  random_dec() {
+    this.useA = !this.useA;
+    return this.useA ? this.prngA() : this.prngB();
+  }
+  random_num(a, b) {
+    return a + (b - a) * this.random_dec();
+  }
+  random_int(a, b) {
+    return Math.floor(this.random_num(a, b + 1));
+  }
+  random_bool(p) {
+    return this.random_dec() < p;
+  }
+  random_choice(list) {
+    return list[this.random_int(0, list.length - 1)];
+  }
+}
+
+setup();
+let made = { pieces: shapes.length, drawn: false };
+if (want === 0 || shapes.length === want) {
+  draw();
+  made = { pieces: shapes.length, drawn: true, shapes: shapes, colors: colors, palette: palette, opacity: opacity, turn: turn, flipu: flipu, flipv: flipv, du: du, dv: dv, unit: unit, w: w };
+}
+return made;
+
+} },
+{ num: 3, line: "Rule v3 (experiment). Yours: v2, plus three-color forms may take the base with the two colors either side of its complement (10 to 14 can be split colors; no split across 27 and 1, so base 15 has none). Morgan's stand-in: even odds against a run; the base on the middle piece.", run: function (tokenData, windowWidth, windowHeight, want) {
+let R, w, h, unit, size, du, dv, turn, flipu, flipv, opp, sl, bow, lines;
+let c, k, cx, cy, r, lpts, rpts, side, stepped, span, full, n, step, shapes, colors, opacities;
+let palette = [[0, 86, 93], [13, 100, 99], [21, 100, 99], [28, 100, 98], [34, 100, 99], [40, 100, 100], [45, 100, 100], [51, 100, 100], [56, 100, 100], [72, 100, 97], [81, 100, 92], [91, 100, 85], [130, 84, 80], [155, 80, 83], [182, 86, 88], [190, 100, 96], [195, 94, 94], [200, 93, 91], [203, 100, 86], [208, 100, 83], [213, 100, 78], [230, 73, 69], [249, 57, 70], [269, 57, 69], [286, 56, 68], [309, 64, 70], [324, 74, 83]];
+let paper = [249, 247, 244];
+let opacity = [0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9];
+let gw = 54;
+let gh = 54;
+let cap = 4;
+let marginx = 9;
+let marginy = 9;
+let rise = 2;
+let sizes = [[24, 24], [28, 20], [20, 28], [32, 18], [18, 32], [36, 16], [16, 36]];
+let grid = false;
+let saving = false;
+let mono = false;
+
+function setup() {
+  R = new Random(tokenData.hash);
+  w = min(windowWidth, windowHeight * gw / gh);
+  h = w * gh / gw;
+  unit = w / gw;
+  createCanvas(w, h);
+  noFill();
+  strokeCap(SQUARE);
+  strokeJoin(MITER);
+
+  // base rectangle; turned, the top and bottom are the sides that change
+  size = R.random_choice(sizes);
+  turn = R.random_bool(0.5);
+  du = size[0];
+  dv = size[1];
+  if (turn) {
+    [du, dv] = [dv, du];
+  }
+  flipu = R.random_bool(0.5);
+  flipv = R.random_bool(0.5);
+
+  // opposite side: 0 untouched, 1 parallel, 2 mirrored
+  opp = R.random_int(0, 2);
+
+  // largest slant: a third of the width or 8 units; with both sides slanted, (du - slant) * dv stays above 432
+  let most = min(4, floor(du / 6));
+  if (opp > 0) {
+    most = min(most, ceil((du - 432 / dv) / 2) - 1);
+  }
+
+  // dividing lines, bow and slant; drawn again while all three are absent
+  lines = 0;
+  bow = false;
+  sl = 0;
+  while (lines === 0 && !bow && sl === 0) {
+    if (R.random_bool(2 / 3)) {
+      lines = R.random_int(1, cap - 1);
+    }
+    bow = R.random_bool(0.4);
+    // no bow into the margin
+    if (du / 2 + rise > (turn ? gh / 2 - marginy : gw / 2 - marginx)) {
+      bow = false;
+    }
+    if (R.random_bool(0.5)) {
+      sl = 2 * R.random_int(1, most);
+    }
+  }
+
+  // changed side as points: the slant, or an arc that rises from it, its center k side lengths from the middle
+  lpts = [[0, 0], [sl, dv]];
+  if (bow) {
+    c = dist(0, 0, sl, dv);
+    k = (c * c / 4 - rise * rise) / (2 * rise * c);
+    cx = sl / 2 + k * dv;
+    cy = dv / 2 - k * sl;
+    r = dist(0, 0, cx, cy);
+    let a0 = atan2(0 - cy, 0 - cx);
+    let da = atan2(dv - cy, sl - cx) - a0;
+    if (da > PI) {
+      da -= TWO_PI;
+    }
+    lpts = [];
+    for (let i = 0; i <= 48; i++) {
+      lpts.push([cx + r * cos(a0 + da * i / 48), cy + r * sin(a0 + da * i / 48)]);
+    }
+  }
+
+  // opposite side, always a line: one curve at most
+  rpts = [[du, 0], [du, dv]];
+  if (opp === 1) {
+    rpts = [[du - sl, 0], [du, dv]];
+  }
+  if (opp === 2) {
+    rpts = [[du, 0], [du - sl, dv]];
+  }
+
+  // side that slides into the form: 0 changed, 1 opposite, 2 and 3 the other two; a bow does not slide
+  side = R.random_int(0, 3);
+  if (bow && side === 0) {
+    side = R.random_int(1, 3);
+  }
+  stepped = R.random_bool(0.5);
+
+  // sliding distance, along the short edge when the form slants
+  span = dv;
+  full = dv;
+  if (side < 2) {
+    full = du;
+    span = du - sl;
+    if (opp === 2) {
+      span = du - 2 * sl;
+    }
+  }
+
+  // equal pieces in whole units, 4 or more unless the side is 16: thirds try quarters, quarters try thirds, then halves
+  n = lines + 1;
+  if (n > 2 && (span % n !== 0 || (span / n < 4 && full > 16))) {
+    n = 7 - n;
+  }
+  if (span % n !== 0 || (span / n < 4 && full > 16)) {
+    n = 2;
+  }
+
+  // steps of 4 units, up to the halfway mark
+  step = 4;
+  if (lines > 0 && stepped) {
+    lines = min(lines, floor(span / step / 2));
+  }
+  if (lines > 0 && !stepped) {
+    step = span / n;
+    lines = n - 1;
+  }
+
+  // pieces as closed shapes; the first two points of each are its dividing line
+  shapes = [];
+  for (let j = 0; j <= lines; j++) {
+    let pts = [];
+    if (side === 0) {
+      pts.push([lpts[0][0] + j * step, 0]);
+      pts.push([lpts[1][0] + j * step, dv]);
+      if (j < lines) {
+        pts.push([lpts[1][0] + (j + 1) * step, dv]);
+        pts.push([lpts[0][0] + (j + 1) * step, 0]);
+      } else {
+        pts.push([rpts[1][0], dv]);
+        pts.push([rpts[0][0], 0]);
+      }
+    }
+    if (side === 1) {
+      pts.push([rpts[0][0] - j * step, 0]);
+      pts.push([rpts[1][0] - j * step, dv]);
+      if (j < lines) {
+        pts.push([rpts[1][0] - (j + 1) * step, dv]);
+        pts.push([rpts[0][0] - (j + 1) * step, 0]);
+      } else {
+        for (let i = lpts.length - 1; i >= 0; i--) {
+          pts.push(lpts[i]);
+        }
+      }
+    }
+    // a band from height v0 to v1
+    if (side > 1) {
+      let v0 = j * step;
+      let v1 = (j + 1) * step;
+      if (j === lines) {
+        v1 = dv;
+      }
+      if (side === 3) {
+        v0 = dv - v0;
+        v1 = dv - v1;
+      }
+      let x0 = rpts[0][0] + (rpts[1][0] - rpts[0][0]) * v0 / dv;
+      let x1 = rpts[0][0] + (rpts[1][0] - rpts[0][0]) * v1 / dv;
+      if (bow) {
+        let a0 = PI - asin((v0 - cy) / r);
+        let a1 = PI - asin((v1 - cy) / r);
+        pts.push([cx + r * cos(a0), v0]);
+        pts.push([x0, v0]);
+        pts.push([x1, v1]);
+        for (let i = 0; i < 48; i++) {
+          pts.push([cx + r * cos(a1 + (a0 - a1) * i / 48), cy + r * sin(a1 + (a0 - a1) * i / 48)]);
+        }
+      } else {
+        pts.push([sl * v0 / dv, v0]);
+        pts.push([x0, v0]);
+        pts.push([x1, v1]);
+        pts.push([sl * v1 / dv, v1]);
+      }
+    }
+    shapes.push(pts);
+  }
+
+  // a color for each piece, drawn from R after the form so a color rule can never move a form
+  // positions 1 to the palette's length along the strip, 0 a blank piece; the base is in every form
+  let base = R.random_int(1, palette.length);
+  let count = shapes.length;
+  let blank = false;
+  if (count === 2) {
+    blank = R.random_bool(1 / 3);
+  }
+  if (count > 2) {
+    blank = R.random_bool(0.5);
+  }
+  if (blank) {
+    count--;
+  }
+  // the base's complement, your nine pairs: the color 14 along, 1-15 to 9-23; 10 to 14 and 24 on have none
+  let comp = 0;
+  if (base <= 9) {
+    comp = base + 14;
+  }
+  if (base > 14 && base <= 9 + 14) {
+    comp = base - 14;
+  }
+  // two colors: the complement or a neighbor, even odds
+  let pair = false;
+  if (count === 2 && comp > 0) {
+    pair = R.random_bool(0.5);
+  }
+  // three colors: a run, or the split: the base with the two colors either side of its complement, even odds
+  // the color before the complement has to be on the strip, so base 15 (complement 1) has no split
+  let split = false;
+  if (count === 3 && comp > 1) {
+    split = R.random_bool(0.5);
+  }
+  // your step sizes: four colors at single steps, three at one or two, a neighbor one or two away (the 2 in the first line below is the neighbor range)
+  let apart = 1;
+  if (count === 2) {
+    apart = R.random_int(1, 2);
+  }
+  if (count === 3) {
+    apart = R.random_int(1, 2);
+  }
+  // the blank's piece: first or last; with two colors it can also sit between them
+  let place = 0;
+  if (blank) {
+    if (count === 2) {
+      place = R.random_int(0, count);
+    } else {
+      place = count * R.random_int(0, 1);
+    }
+  }
+  // a run at that step with the base at place spot in it; the strip has two ends, so the run stays between the first color and the last
+  let spot = R.random_int(max(0, ceil((base + (count - 1) * apart - palette.length) / apart)), min(count - 1, floor((base - 1) / apart)));
+  let picks = [];
+  for (let i = 0; i < count; i++) {
+    picks.push(base + (i - spot) * apart);
+  }
+  if (pair) {
+    picks = [base, comp];
+  }
+  if (split) {
+    picks = [comp - 1, base, comp + 1];
+  }
+  // across the pieces in either direction, then the blank on its piece
+  if (R.random_bool(0.5)) {
+    picks.reverse();
+  }
+  if (picks.length < shapes.length) {
+    picks.splice(place, 0, 0);
+  }
+  // each piece its color and that color's opacity
+  colors = [];
+  opacities = [];
+  for (let j = 0; j < picks.length; j++) {
+    colors.push([]);
+    opacities.push(0);
+    if (picks[j] > 0) {
+      colors[j] = palette[picks[j] - 1];
+      opacities[j] = opacity[picks[j] - 1];
+    }
+  }
+  // mono: the base on every piece, each a step of 0.15 or 0.3 under the last, none under 0.3, in sequence either direction
+  if (mono && shapes.length > 1) {
+    let runs = [];
+    for (let d = 1; d <= 2; d++) {
+      for (let lo = 0; lo + (shapes.length - 1) * d <= 4; lo++) {
+        runs.push([lo, d]);
+      }
+    }
+    let run = R.random_choice(runs);
+    for (let j = 0; j < shapes.length; j++) {
+      colors[j] = palette[base - 1];
+      opacities[j] = opacity[base - 1] - 0.15 * (run[0] + j * run[1]);
+    }
+    if (R.random_bool(0.5)) {
+      opacities.reverse();
+    }
+  }
+  window.$features = {
+    'Date': new Date(Date.UTC(2027, 0, 1 + Number(tokenData.tokenId) % 1000000)).toLocaleDateString('en-US',
+      { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' })
+  };
+}
+
+function draw() {
+  // paper on screen, white in the print file
+  colorMode(RGB);
+  background(paper);
+  if (saving) {
+    background(255);
+  }
+  if (grid) {
+    stroke(225);
+    strokeWeight(1);
+    for (let i = 0; i <= gw; i++) {
+      line(i * unit, 0, i * unit, h);
+    }
+    for (let i = 0; i <= gh; i++) {
+      line(0, i * unit, w, i * unit);
+    }
+  }
+  colorMode(HSB);
+  stroke(0);
+  strokeWeight(unit / 2);
+  push();
+  translate(w / 2, w / 2);
+  if (turn) {
+    rotate(HALF_PI);
+  }
+  if (flipu) {
+    scale(-1, 1);
+  }
+  if (flipv) {
+    scale(1, -1);
+  }
+  translate(-du * unit / 2, -dv * unit / 2);
+  // pieces and dividing lines, held inside the form
+  push();
+  beginClip();
+  outline();
+  endClip();
+  noStroke();
+  for (let j = 0; j < shapes.length; j++) {
+    if (colors[j].length > 0) {
+      fill(colors[j][0], colors[j][1], colors[j][2], opacities[j]);
+      beginShape();
+      for (let i = 0; i < shapes[j].length; i++) {
+        vertex(shapes[j][i][0] * unit, shapes[j][i][1] * unit);
+      }
+      endShape(CLOSE);
+    }
+  }
+  stroke(0);
+  for (let j = 1; j < shapes.length; j++) {
+    line(shapes[j][0][0] * unit, shapes[j][0][1] * unit, shapes[j][1][0] * unit, shapes[j][1][1] * unit);
+  }
+  pop();
+  outline();
+  pop();
+  noLoop();
+}
+
+function outline() {
+  beginShape();
+  for (let i = 0; i < lpts.length; i++) {
+    vertex(lpts[i][0] * unit, lpts[i][1] * unit);
+  }
+  vertex(rpts[1][0] * unit, rpts[1][1] * unit);
+  vertex(rpts[0][0] * unit, rpts[0][1] * unit);
+  endShape(CLOSE);
+}
+
+function keyPressed() {
+  // the print file, the 8.5 in square at 360 pixels to the inch
+  if (key === 's') {
+    grid = false;
+    saving = true;
+    pixelDensity(1);
+    w = 3060;
+    h = 3060;
+    unit = w / gw;
+    resizeCanvas(w, h);
+    redraw();
+    saveCanvas(tokenData.hash, 'png');
+    saving = false;
+    pixelDensity(displayDensity());
+    w = min(windowWidth, windowHeight * gw / gh);
+    h = w * gh / gw;
+    unit = w / gw;
+    resizeCanvas(w, h);
+    redraw();
+  }
+  if (key === 'g') {
+    grid = !grid;
+    redraw();
+  }
+}
+
+class Random {
+  constructor(hash) {
+    this.useA = false;
+    let sfc32 = function (uint128Hex) {
+      let a = parseInt(uint128Hex.substr(0, 8), 16);
+      let b = parseInt(uint128Hex.substr(8, 8), 16);
+      let c = parseInt(uint128Hex.substr(16, 8), 16);
+      let d = parseInt(uint128Hex.substr(24, 8), 16);
+      return function () {
+        a |= 0;
+        b |= 0;
+        c |= 0;
+        d |= 0;
+        let t = (((a + b) | 0) + d) | 0;
+        d = (d + 1) | 0;
+        a = b ^ (b >>> 9);
+        b = (c + (c << 3)) | 0;
+        c = (c << 21) | (c >>> 11);
+        c = (c + t) | 0;
+        return (t >>> 0) / 4294967296;
+      };
+    };
+    this.prngA = new sfc32(hash.substr(2, 32));
+    this.prngB = new sfc32(hash.substr(34, 32));
+    for (let i = 0; i < 1e6; i += 2) {
+      this.prngA();
+      this.prngB();
+    }
+  }
+  random_dec() {
+    this.useA = !this.useA;
+    return this.useA ? this.prngA() : this.prngB();
+  }
+  random_num(a, b) {
+    return a + (b - a) * this.random_dec();
+  }
+  random_int(a, b) {
+    return Math.floor(this.random_num(a, b + 1));
+  }
+  random_bool(p) {
+    return this.random_dec() < p;
+  }
+  random_choice(list) {
+    return list[this.random_int(0, list.length - 1)];
+  }
+}
+
+setup();
+let made = { pieces: shapes.length, drawn: false };
+if (want === 0 || shapes.length === want) {
+  draw();
+  made = { pieces: shapes.length, drawn: true, shapes: shapes, colors: colors, palette: palette, opacity: opacity, turn: turn, flipu: flipu, flipv: flipv, du: du, dv: dv, unit: unit, w: w };
+}
+return made;
+
+} },
+{ num: 4, line: "Rule v4 (experiment). Yours: v3, plus a form with a blank may drop an inside color of its run instead of shortening it; the blank sits where the dropped color was. Morgan's stand-in: even odds between the two; only single-step runs lose a color.", run: function (tokenData, windowWidth, windowHeight, want) {
+let R, w, h, unit, size, du, dv, turn, flipu, flipv, opp, sl, bow, lines;
+let c, k, cx, cy, r, lpts, rpts, side, stepped, span, full, n, step, shapes, colors, opacities;
+let palette = [[0, 86, 93], [13, 100, 99], [21, 100, 99], [28, 100, 98], [34, 100, 99], [40, 100, 100], [45, 100, 100], [51, 100, 100], [56, 100, 100], [72, 100, 97], [81, 100, 92], [91, 100, 85], [130, 84, 80], [155, 80, 83], [182, 86, 88], [190, 100, 96], [195, 94, 94], [200, 93, 91], [203, 100, 86], [208, 100, 83], [213, 100, 78], [230, 73, 69], [249, 57, 70], [269, 57, 69], [286, 56, 68], [309, 64, 70], [324, 74, 83]];
+let paper = [249, 247, 244];
+let opacity = [0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9];
+let gw = 54;
+let gh = 54;
+let cap = 4;
+let marginx = 9;
+let marginy = 9;
+let rise = 2;
+let sizes = [[24, 24], [28, 20], [20, 28], [32, 18], [18, 32], [36, 16], [16, 36]];
+let grid = false;
+let saving = false;
+let mono = false;
+
+function setup() {
+  R = new Random(tokenData.hash);
+  w = min(windowWidth, windowHeight * gw / gh);
+  h = w * gh / gw;
+  unit = w / gw;
+  createCanvas(w, h);
+  noFill();
+  strokeCap(SQUARE);
+  strokeJoin(MITER);
+
+  // base rectangle; turned, the top and bottom are the sides that change
+  size = R.random_choice(sizes);
+  turn = R.random_bool(0.5);
+  du = size[0];
+  dv = size[1];
+  if (turn) {
+    [du, dv] = [dv, du];
+  }
+  flipu = R.random_bool(0.5);
+  flipv = R.random_bool(0.5);
+
+  // opposite side: 0 untouched, 1 parallel, 2 mirrored
+  opp = R.random_int(0, 2);
+
+  // largest slant: a third of the width or 8 units; with both sides slanted, (du - slant) * dv stays above 432
+  let most = min(4, floor(du / 6));
+  if (opp > 0) {
+    most = min(most, ceil((du - 432 / dv) / 2) - 1);
+  }
+
+  // dividing lines, bow and slant; drawn again while all three are absent
+  lines = 0;
+  bow = false;
+  sl = 0;
+  while (lines === 0 && !bow && sl === 0) {
+    if (R.random_bool(2 / 3)) {
+      lines = R.random_int(1, cap - 1);
+    }
+    bow = R.random_bool(0.4);
+    // no bow into the margin
+    if (du / 2 + rise > (turn ? gh / 2 - marginy : gw / 2 - marginx)) {
+      bow = false;
+    }
+    if (R.random_bool(0.5)) {
+      sl = 2 * R.random_int(1, most);
+    }
+  }
+
+  // changed side as points: the slant, or an arc that rises from it, its center k side lengths from the middle
+  lpts = [[0, 0], [sl, dv]];
+  if (bow) {
+    c = dist(0, 0, sl, dv);
+    k = (c * c / 4 - rise * rise) / (2 * rise * c);
+    cx = sl / 2 + k * dv;
+    cy = dv / 2 - k * sl;
+    r = dist(0, 0, cx, cy);
+    let a0 = atan2(0 - cy, 0 - cx);
+    let da = atan2(dv - cy, sl - cx) - a0;
+    if (da > PI) {
+      da -= TWO_PI;
+    }
+    lpts = [];
+    for (let i = 0; i <= 48; i++) {
+      lpts.push([cx + r * cos(a0 + da * i / 48), cy + r * sin(a0 + da * i / 48)]);
+    }
+  }
+
+  // opposite side, always a line: one curve at most
+  rpts = [[du, 0], [du, dv]];
+  if (opp === 1) {
+    rpts = [[du - sl, 0], [du, dv]];
+  }
+  if (opp === 2) {
+    rpts = [[du, 0], [du - sl, dv]];
+  }
+
+  // side that slides into the form: 0 changed, 1 opposite, 2 and 3 the other two; a bow does not slide
+  side = R.random_int(0, 3);
+  if (bow && side === 0) {
+    side = R.random_int(1, 3);
+  }
+  stepped = R.random_bool(0.5);
+
+  // sliding distance, along the short edge when the form slants
+  span = dv;
+  full = dv;
+  if (side < 2) {
+    full = du;
+    span = du - sl;
+    if (opp === 2) {
+      span = du - 2 * sl;
+    }
+  }
+
+  // equal pieces in whole units, 4 or more unless the side is 16: thirds try quarters, quarters try thirds, then halves
+  n = lines + 1;
+  if (n > 2 && (span % n !== 0 || (span / n < 4 && full > 16))) {
+    n = 7 - n;
+  }
+  if (span % n !== 0 || (span / n < 4 && full > 16)) {
+    n = 2;
+  }
+
+  // steps of 4 units, up to the halfway mark
+  step = 4;
+  if (lines > 0 && stepped) {
+    lines = min(lines, floor(span / step / 2));
+  }
+  if (lines > 0 && !stepped) {
+    step = span / n;
+    lines = n - 1;
+  }
+
+  // pieces as closed shapes; the first two points of each are its dividing line
+  shapes = [];
+  for (let j = 0; j <= lines; j++) {
+    let pts = [];
+    if (side === 0) {
+      pts.push([lpts[0][0] + j * step, 0]);
+      pts.push([lpts[1][0] + j * step, dv]);
+      if (j < lines) {
+        pts.push([lpts[1][0] + (j + 1) * step, dv]);
+        pts.push([lpts[0][0] + (j + 1) * step, 0]);
+      } else {
+        pts.push([rpts[1][0], dv]);
+        pts.push([rpts[0][0], 0]);
+      }
+    }
+    if (side === 1) {
+      pts.push([rpts[0][0] - j * step, 0]);
+      pts.push([rpts[1][0] - j * step, dv]);
+      if (j < lines) {
+        pts.push([rpts[1][0] - (j + 1) * step, dv]);
+        pts.push([rpts[0][0] - (j + 1) * step, 0]);
+      } else {
+        for (let i = lpts.length - 1; i >= 0; i--) {
+          pts.push(lpts[i]);
+        }
+      }
+    }
+    // a band from height v0 to v1
+    if (side > 1) {
+      let v0 = j * step;
+      let v1 = (j + 1) * step;
+      if (j === lines) {
+        v1 = dv;
+      }
+      if (side === 3) {
+        v0 = dv - v0;
+        v1 = dv - v1;
+      }
+      let x0 = rpts[0][0] + (rpts[1][0] - rpts[0][0]) * v0 / dv;
+      let x1 = rpts[0][0] + (rpts[1][0] - rpts[0][0]) * v1 / dv;
+      if (bow) {
+        let a0 = PI - asin((v0 - cy) / r);
+        let a1 = PI - asin((v1 - cy) / r);
+        pts.push([cx + r * cos(a0), v0]);
+        pts.push([x0, v0]);
+        pts.push([x1, v1]);
+        for (let i = 0; i < 48; i++) {
+          pts.push([cx + r * cos(a1 + (a0 - a1) * i / 48), cy + r * sin(a1 + (a0 - a1) * i / 48)]);
+        }
+      } else {
+        pts.push([sl * v0 / dv, v0]);
+        pts.push([x0, v0]);
+        pts.push([x1, v1]);
+        pts.push([sl * v1 / dv, v1]);
+      }
+    }
+    shapes.push(pts);
+  }
+
+  // a color for each piece, drawn from R after the form so a color rule can never move a form
+  // positions 1 to the palette's length along the strip, 0 a blank piece; the base is in every form
+  let base = R.random_int(1, palette.length);
+  let count = shapes.length;
+  let blank = false;
+  if (count === 2) {
+    blank = R.random_bool(1 / 3);
+  }
+  if (count > 2) {
+    blank = R.random_bool(0.5);
+  }
+  if (blank) {
+    count--;
+  }
+  // the base's complement, your nine pairs: the color 14 along, 1-15 to 9-23; 10 to 14 and 24 on have none
+  let comp = 0;
+  if (base <= 9) {
+    comp = base + 14;
+  }
+  if (base > 14 && base <= 9 + 14) {
+    comp = base - 14;
+  }
+  // two colors: the complement or a neighbor, even odds; with a blank there is a third option below, so one in three
+  let pair = false;
+  if (count === 2 && comp > 0 && !blank) {
+    pair = R.random_bool(0.5);
+  }
+  if (count === 2 && comp > 0 && blank) {
+    pair = R.random_bool(1 / 3);
+  }
+  // three colors: a run, or the split: the base with the two colors either side of its complement, even odds
+  // the color before the complement has to be on the strip, so base 15 (complement 1) has no split
+  let split = false;
+  if (count === 3 && comp > 1) {
+    split = R.random_bool(0.5);
+  }
+  // a blank beside a run: the shortened run, or the run the form would have had with no blank, one inside color dropped, even odds
+  let dropped = false;
+  if (blank && count > 1 && !pair && !split) {
+    dropped = R.random_bool(0.5);
+  }
+  // your step sizes: four colors at single steps, three at one or two, a neighbor one or two away (the 2 in the first line below is the neighbor range)
+  let apart = 1;
+  if (count === 2) {
+    apart = R.random_int(1, 2);
+  }
+  if (count === 3) {
+    apart = R.random_int(1, 2);
+  }
+  // the blank's piece: first or last; with two colors it can also sit between them
+  let place = 0;
+  if (blank) {
+    if (count === 2) {
+      place = R.random_int(0, count);
+    } else {
+      place = count * R.random_int(0, 1);
+    }
+  }
+  // two colors and the dropped one between them: 5 6 7 becomes 5 7, two steps apart, the blank on the middle piece
+  if (dropped && count === 2) {
+    apart = 2;
+    place = 1;
+  }
+  // a run at that step with the base at place spot in it; the strip has two ends, so the run stays between the first color and the last
+  let spot = R.random_int(max(0, ceil((base + (count - 1) * apart - palette.length) / apart)), min(count - 1, floor((base - 1) / apart)));
+  let picks = [];
+  for (let i = 0; i < count; i++) {
+    picks.push(base + (i - spot) * apart);
+  }
+  if (pair) {
+    picks = [base, comp];
+  }
+  if (split) {
+    picks = [comp - 1, base, comp + 1];
+  }
+  // three colors and the dropped one inside: a run of four at single steps with the base at place spot, the second or third color dropped
+  // (never the base), and the blank on its piece: 5 6 7 8 becomes 5 _ 7 8 or 5 6 _ 8
+  if (dropped && count === 3) {
+    spot = R.random_int(max(0, base + count - palette.length), min(count, base - 1));
+    let drop = R.random_int(1, 2);
+    if (drop === spot) {
+      drop = count - drop;
+    }
+    picks = [];
+    for (let i = 0; i <= count; i++) {
+      picks.push(base - spot + i);
+    }
+    picks[drop] = 0;
+  }
+  // across the pieces in either direction, then the blank on its piece
+  if (R.random_bool(0.5)) {
+    picks.reverse();
+  }
+  if (picks.length < shapes.length) {
+    picks.splice(place, 0, 0);
+  }
+  // each piece its color and that color's opacity
+  colors = [];
+  opacities = [];
+  for (let j = 0; j < picks.length; j++) {
+    colors.push([]);
+    opacities.push(0);
+    if (picks[j] > 0) {
+      colors[j] = palette[picks[j] - 1];
+      opacities[j] = opacity[picks[j] - 1];
+    }
+  }
+  // mono: the base on every piece, each a step of 0.15 or 0.3 under the last, none under 0.3, in sequence either direction
+  if (mono && shapes.length > 1) {
+    let runs = [];
+    for (let d = 1; d <= 2; d++) {
+      for (let lo = 0; lo + (shapes.length - 1) * d <= 4; lo++) {
+        runs.push([lo, d]);
+      }
+    }
+    let run = R.random_choice(runs);
+    for (let j = 0; j < shapes.length; j++) {
+      colors[j] = palette[base - 1];
+      opacities[j] = opacity[base - 1] - 0.15 * (run[0] + j * run[1]);
+    }
+    if (R.random_bool(0.5)) {
+      opacities.reverse();
+    }
+  }
+  window.$features = {
+    'Date': new Date(Date.UTC(2027, 0, 1 + Number(tokenData.tokenId) % 1000000)).toLocaleDateString('en-US',
+      { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' })
+  };
+}
+
+function draw() {
+  // paper on screen, white in the print file
+  colorMode(RGB);
+  background(paper);
+  if (saving) {
+    background(255);
+  }
+  if (grid) {
+    stroke(225);
+    strokeWeight(1);
+    for (let i = 0; i <= gw; i++) {
+      line(i * unit, 0, i * unit, h);
+    }
+    for (let i = 0; i <= gh; i++) {
+      line(0, i * unit, w, i * unit);
+    }
+  }
+  colorMode(HSB);
+  stroke(0);
+  strokeWeight(unit / 2);
+  push();
+  translate(w / 2, w / 2);
+  if (turn) {
+    rotate(HALF_PI);
+  }
+  if (flipu) {
+    scale(-1, 1);
+  }
+  if (flipv) {
+    scale(1, -1);
+  }
+  translate(-du * unit / 2, -dv * unit / 2);
+  // pieces and dividing lines, held inside the form
+  push();
+  beginClip();
+  outline();
+  endClip();
+  noStroke();
+  for (let j = 0; j < shapes.length; j++) {
+    if (colors[j].length > 0) {
+      fill(colors[j][0], colors[j][1], colors[j][2], opacities[j]);
+      beginShape();
+      for (let i = 0; i < shapes[j].length; i++) {
+        vertex(shapes[j][i][0] * unit, shapes[j][i][1] * unit);
+      }
+      endShape(CLOSE);
+    }
+  }
+  stroke(0);
+  for (let j = 1; j < shapes.length; j++) {
+    line(shapes[j][0][0] * unit, shapes[j][0][1] * unit, shapes[j][1][0] * unit, shapes[j][1][1] * unit);
+  }
+  pop();
+  outline();
+  pop();
+  noLoop();
+}
+
+function outline() {
+  beginShape();
+  for (let i = 0; i < lpts.length; i++) {
+    vertex(lpts[i][0] * unit, lpts[i][1] * unit);
+  }
+  vertex(rpts[1][0] * unit, rpts[1][1] * unit);
+  vertex(rpts[0][0] * unit, rpts[0][1] * unit);
+  endShape(CLOSE);
+}
+
+function keyPressed() {
+  // the print file, the 8.5 in square at 360 pixels to the inch
+  if (key === 's') {
+    grid = false;
+    saving = true;
+    pixelDensity(1);
+    w = 3060;
+    h = 3060;
+    unit = w / gw;
+    resizeCanvas(w, h);
+    redraw();
+    saveCanvas(tokenData.hash, 'png');
+    saving = false;
+    pixelDensity(displayDensity());
+    w = min(windowWidth, windowHeight * gw / gh);
+    h = w * gh / gw;
+    unit = w / gw;
+    resizeCanvas(w, h);
+    redraw();
+  }
+  if (key === 'g') {
+    grid = !grid;
+    redraw();
+  }
+}
+
+class Random {
+  constructor(hash) {
+    this.useA = false;
+    let sfc32 = function (uint128Hex) {
+      let a = parseInt(uint128Hex.substr(0, 8), 16);
+      let b = parseInt(uint128Hex.substr(8, 8), 16);
+      let c = parseInt(uint128Hex.substr(16, 8), 16);
+      let d = parseInt(uint128Hex.substr(24, 8), 16);
+      return function () {
+        a |= 0;
+        b |= 0;
+        c |= 0;
+        d |= 0;
+        let t = (((a + b) | 0) + d) | 0;
+        d = (d + 1) | 0;
+        a = b ^ (b >>> 9);
+        b = (c + (c << 3)) | 0;
+        c = (c << 21) | (c >>> 11);
+        c = (c + t) | 0;
+        return (t >>> 0) / 4294967296;
+      };
+    };
+    this.prngA = new sfc32(hash.substr(2, 32));
+    this.prngB = new sfc32(hash.substr(34, 32));
+    for (let i = 0; i < 1e6; i += 2) {
+      this.prngA();
+      this.prngB();
+    }
+  }
+  random_dec() {
+    this.useA = !this.useA;
+    return this.useA ? this.prngA() : this.prngB();
+  }
+  random_num(a, b) {
+    return a + (b - a) * this.random_dec();
+  }
+  random_int(a, b) {
+    return Math.floor(this.random_num(a, b + 1));
+  }
+  random_bool(p) {
+    return this.random_dec() < p;
+  }
+  random_choice(list) {
+    return list[this.random_int(0, list.length - 1)];
+  }
+}
+
+setup();
+let made = { pieces: shapes.length, drawn: false };
+if (want === 0 || shapes.length === want) {
+  draw();
+  made = { pieces: shapes.length, drawn: true, shapes: shapes, colors: colors, palette: palette, opacity: opacity, turn: turn, flipu: flipu, flipv: flipv, du: du, dv: dv, unit: unit, w: w };
+}
+return made;
+
 } }];
 let PALETTE = [[0, 86, 93], [13, 100, 99], [21, 100, 99], [28, 100, 98], [34, 100, 99], [40, 100, 100], [45, 100, 100], [51, 100, 100], [56, 100, 100], [72, 100, 97], [81, 100, 92], [91, 100, 85], [130, 84, 80], [155, 80, 83], [182, 86, 88], [190, 100, 96], [195, 94, 94], [200, 93, 91], [203, 100, 86], [208, 100, 83], [213, 100, 78], [230, 73, 69], [249, 57, 70], [269, 57, 69], [286, 56, 68], [309, 64, 70], [324, 74, 83]];
 let OPACITY = [0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9];
@@ -467,10 +1811,18 @@ let CAP = 4;
 let GW = 54;
 let MARGIN = 9;
 let COUNTS = [12, 24, 48];
+// the rule a link opens on when it names none (the first rule if this one is not on the page)
+let OPENS = 2;
 // the part of the canvas shown for each form: the area inside the margins plus one unit, so the outline is whole
 let CROP = GW - 2 * MARGIN + 2;
 let OFF = MARGIN - 1;
 let st = { s: 0, n: 24, f: 0, r: RULES[0].num, c: 1 };
+for (let i = 0; i < RULES.length; i++) {
+  if (RULES[i].num === OPENS) {
+    st.r = OPENS;
+  }
+}
+let first = st.r;
 let turnid = 0;
 let timer = 0;
 let lastkey = '';
@@ -521,7 +1873,7 @@ function readHash() {
   }
   st.n = COUNTS.indexOf(got.n) >= 0 ? got.n : 24;
   st.f = got.f >= 1 && got.f <= CAP ? got.f : 0;
-  st.r = RULES[0].num;
+  st.r = first;
   for (let i = 0; i < RULES.length; i++) {
     if (RULES[i].num === got.r) {
       st.r = got.r;
