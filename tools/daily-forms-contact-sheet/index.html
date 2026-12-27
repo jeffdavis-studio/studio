@@ -58,7 +58,7 @@
   <div class="row" id="rulerow"><button id="only" type="button">Only these</button></div>
   <p id="short"></p>
   <div id="grid"></div>
-  <p class="note" style="margin-top: 16px">Under a form: its number on the sheet, then the palette numbers of its pieces, left to right or top to bottom. A dash is a blank piece, and it counts as a piece. A sheet number always draws the same sheet. Each square is the 8.5 inch sheet in the paper color, with the form at its size and place on it. Only these shows just the forms the switched-on ideas make; with Blank as base on, just the forms where the blank took the base color.</p>
+  <p class="note" style="margin-top: 16px">Under a form: its number on the sheet, then the palette numbers of its pieces, left to right or top to bottom. A dash is a blank piece, and it counts as a piece. A sheet number always draws the same sheet. Each square is the 8.5 inch sheet in the paper color, with the form at its size and place on it. Only these shows just the forms the switched-on ideas make; with either Blank as base switch on, just the forms where the blank took the base color.</p>
   <p class="note" id="yours"></p>
   <p class="note" id="mine"></p>
 </div>
@@ -262,6 +262,7 @@ function setup() {
   let splitside = on.indexOf('s') >= 0;
   let wide = on.indexOf('w') >= 0;
   let blankbase = on.indexOf('a') >= 0;
+  let blankbeside = on.indexOf('j') >= 0;
   base = R.random_int(1, palette.length);
   let count = shapes.length;
   let blank = false;
@@ -385,15 +386,21 @@ function setup() {
     }
   }
   // across the pieces in either direction, then the blank on its piece; with blank as base on, that piece takes the base color half the time
+  // with beside base on, the base-colored piece goes in next to the base piece instead, and the other colors keep their order
   if (R.random_bool(0.5)) {
     picks.reverse();
   }
   if (blank) {
-    picks.splice(place, 0, 0);
-    if (blankbase && R.random_bool(0.5)) {
-      picks[place] = base;
+    let piece = 0;
+    if ((blankbase || blankbeside) && R.random_bool(0.5)) {
+      piece = base;
       kind = 'blank-base';
+      if (blankbeside) {
+        place = picks.indexOf(base);
+        kind = 'blank-beside';
+      }
     }
+    picks.splice(place, 0, piece);
   }
   // each piece its color and that color's opacity
   colors = [];
@@ -2209,7 +2216,7 @@ return made;
 
 } };
 // the switches: link letter, the rule block's variable, the words on the page, whose idea, the kinds of form it makes
-let SWITCHES = [["c", "complements", "Complements", "his", ["complement"]], ["m", "splitbetween", "Split, base between", "his", ["split-between"]], ["s", "splitside", "Split, side by side", "his", ["split-side"]], ["w", "wide", "Wide neighbors", "his", ["wide"]], ["a", "blankbase", "Blank as base", "his", ["blank-base"]]];
+let SWITCHES = [["c", "complements", "Complements", "his", ["complement"]], ["m", "splitbetween", "Split, base between", "his", ["split-between"]], ["s", "splitside", "Split, side by side", "his", ["split-side"]], ["w", "wide", "Wide neighbors", "his", ["wide"]], ["a", "blankbase", "Blank as base", "his", ["blank-base"]], ["j", "blankbeside", "Blank as base, beside base", "his", ["blank-beside"]]];
 // the nine switches the page had before, for reading links from then
 let BEFORE = [["c", "complements", "Complements", "his", ["complement"]], ["m", "splitbetween", "Split, base between", "his", ["split-between"]], ["s", "splitside", "Split, side by side", "his", ["split-side"]], ["b", "splitblank", "Split, blank between", "his", ["split-blank"]], ["d", "dropblank", "Dropped blank", "his", ["dropped"]], ["w", "wide", "Wide neighbors", "his", ["wide"]], ["t", "thirds", "Thirds", "mine", ["thirds"]], ["n", "nearopposite", "Near-opposite", "mine", ["near-opposite"]], ["x", "warmcool", "Warm with cool", "mine", ["warm-cool"]]];
 let PALETTE = [[0, 86, 93], [13, 100, 99], [21, 100, 99], [28, 100, 98], [34, 100, 99], [40, 100, 100], [45, 100, 100], [51, 100, 100], [56, 100, 100], [72, 100, 97], [81, 100, 92], [91, 100, 85], [130, 84, 80], [155, 80, 83], [182, 86, 88], [190, 100, 96], [195, 94, 94], [200, 93, 91], [203, 100, 86], [208, 100, 83], [213, 100, 78], [230, 73, 69], [249, 57, 70], [269, 57, 69], [286, 56, 68], [309, 64, 70], [324, 74, 83]];
@@ -2222,7 +2229,7 @@ let COUNTS = [12, 24, 48];
 // the wall, his word 12/26, read from the rule block for the line under the title
 let WALL = 9;
 // the switches on when a link names none
-let OPENS = 'cmswa';
+let OPENS = 'cmswj';
 // the switches a link from before had on when it named none
 let OPENED = 'cmsbd';
 // what the old rule numbers in a link were, as switches (r=1 is the first rule itself)
@@ -2245,8 +2252,8 @@ function setup() {
   noLoop();
   buildStrip();
   buildControls();
-  document.getElementById('yours').textContent = 'Your base rules, 12/26: a neighbor is two steps away; three colors are two steps apart; four colors are one step apart; wide neighbors are three to seven steps away; no run or neighbor pair crosses ' + WALL + ', and ' + WALL + ' can end one on either side; nothing goes from ' + PALETTE.length + ' back to 1; complements are the eight pairs 1-15 to 8-22, without yellow. Blank as base, yours: a blank piece has the option to take the base color, so the base is on two pieces.';
-  document.getElementById('mine').textContent = "Morgan's stand-ins: even odds between kinds; the twelve splits left when both split colors must still have a complement (bases 2 to 7 and 16 to 21); the wall at " + WALL + " is not applied to complements or splits. For Blank as base: even odds between leaving the piece blank and filling it with the base color; it applies to every form that would have a blank, whatever its kind; the piece stays where the blank was.";
+  document.getElementById('yours').textContent = 'Your base rules, 12/26: a neighbor is two steps away; three colors are two steps apart; four colors are one step apart; wide neighbors are three to seven steps away; no run or neighbor pair crosses ' + WALL + ', and ' + WALL + ' can end one on either side; nothing goes from ' + PALETTE.length + ' back to 1; complements are the eight pairs 1-15 to 8-22, without yellow. Blank as base, yours: a blank piece has the option to take the base color, so the base is on two pieces. Blank as base, beside base, yours: the same option, and the piece that takes the base color is forced to sit next to the base piece.';
+  document.getElementById('mine').textContent = "Morgan's stand-ins: even odds between kinds; the twelve splits left when both split colors must still have a complement (bases 2 to 7 and 16 to 21); the wall at " + WALL + " is not applied to complements or splits. For Blank as base: even odds between leaving the piece blank and filling it with the base color; it applies to every form that would have a blank, whatever its kind; the piece stays where the blank was. For Blank as base, beside base: the same even odds; it applies to every form that would have a blank; the other pieces close up in their order; when both blank switches are on, beside base is the one that applies.";
   window.addEventListener('hashchange', function () {
     readHash();
     render();
@@ -2321,7 +2328,7 @@ function readHash() {
 function rulesNow() {
   let k = '';
   for (let i = 0; i < SWITCHES.length; i++) {
-    if (st.k.indexOf(SWITCHES[i][0]) >= 0 && (st.b === 3 || SWITCHES[i][0] !== 'a')) {
+    if (st.k.indexOf(SWITCHES[i][0]) >= 0 && (st.b === 3 || 'aj'.indexOf(SWITCHES[i][0]) < 0)) {
       k += SWITCHES[i][0];
     }
   }
@@ -2475,7 +2482,7 @@ function render() {
   let only = [];
   let sw = document.querySelectorAll('#rulerow button.sw');
   for (let i = 0; i < SWITCHES.length; i++) {
-    let on = st.k.indexOf(SWITCHES[i][0]) >= 0 && (st.b === 3 || SWITCHES[i][0] !== 'a');
+    let on = st.k.indexOf(SWITCHES[i][0]) >= 0 && (st.b === 3 || 'aj'.indexOf(SWITCHES[i][0]) < 0);
     sw[i].className = on ? 'sw on' : 'sw';
     sw[i].textContent = (on ? '\u2713 ' : '') + SWITCHES[i][2];
     sw[i].setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -2486,10 +2493,15 @@ function render() {
       only = only.concat(known[i][4]);
     }
   }
-  // blank as base is not a kind of its own but a change to the others, so Only these with it on shows the forms where the blank took the base
+  // blank as base is not a kind of its own but a change to the others, so Only these with it on shows the forms where the blank took the base;
+  // with beside base on, the forms where it took the base next to the base piece
   let filled = st.b === 3 && st.k.indexOf('a') >= 0;
+  let beside = st.b === 3 && st.k.indexOf('j') >= 0;
   if (filled) {
     only = ['blank-base'];
+  }
+  if (beside) {
+    only = ['blank-beside'];
   }
   if (only.length === 0) {
     only = ['plain'];
@@ -2506,10 +2518,13 @@ function render() {
     line += " Morgan's candidates on: " + mine.join('; ') + '.';
   }
   if (st.o) {
-    line += filled ? ' Showing only the forms where the blank took the base color.' : (his.length + mine.length ? ' Showing only the forms these make.' : ' Showing only the plain forms.');
+    line += beside ? ' Showing only the forms where the blank took the base color beside the base.' : filled ? ' Showing only the forms where the blank took the base color.' : (his.length + mine.length ? ' Showing only the forms these make.' : ' Showing only the plain forms.');
+  }
+  if (filled && beside) {
+    line += ' Both blank switches are on, so beside base applies.';
   }
   if (st.b === 3) {
-    line += " Base rules and the five switches: yours. Even odds between kinds, which twelve splits are left, and even odds for every blank to take the base color: Morgan's stand-ins. Both are spelled out under the sheet.";
+    line += " Base rules and the six switches: yours. Even odds between kinds, which twelve splits are left, and even odds for every blank to take the base color: Morgan's stand-ins. Both are spelled out under the sheet.";
   } else {
     line = 'This link is from an earlier set of rules, so it draws the sheet as it was. Tap New sheet or any switch for the rules now. ' + line + " Base rules: yours. Even odds between kinds: Morgan's stand-in.";
   }
