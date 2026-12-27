@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Daily Forms contact sheet</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<style>
+  html, body { margin: 0; padding: 0; background: rgb(249,247,244); color: #222; font: 14px/1.35 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; -webkit-text-size-adjust: 100%; }
+  .p5Canvas { display: none !important; }
+  main { display: none; }
+  #wrap { max-width: 1400px; margin: 0 auto; padding: 0 12px 40px 12px; }
+  #bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; height: 60px; background: rgb(249,247,244); border-bottom: 1px solid #d8d4cc; }
+  #bar #sheet { flex: 1 1 0; min-width: 0; font-weight: 600; font-size: 15px; line-height: 1.2; }
+  button { font: inherit; color: #222; background: #fff; border: 1px solid #b9b4aa; border-radius: 8px; min-width: 44px; height: 44px; padding: 0 10px; margin: 0; -webkit-appearance: none; appearance: none; touch-action: manipulation; }
+  button.on { background: #222; color: #fff; border-color: #222; }
+  #new { flex: 0 0 auto; font-weight: 600; padding: 0 14px; }
+  #copy { flex: 0 0 auto; width: 96px; }
+  h1 { font-size: 17px; margin: 12px 0 2px 0; }
+  p { margin: 0 0 8px 0; }
+  #rule { margin: 8px 0 10px 0; }
+  #strip { display: grid; gap: 2px; margin: 0 0 4px 0; }
+  #strip div { height: 44px; min-width: 0; }
+  #strip i { display: block; height: 28px; }
+  #strip span { display: block; height: 16px; font-size: 10px; line-height: 16px; text-align: center; color: #555; }
+  .note { font-size: 12px; color: #555; margin: 0 0 10px 0; }
+  .row { display: flex; align-items: center; gap: 6px; height: 44px; margin: 0 0 8px 0; }
+  .row label { flex: 0 0 50px; font-size: 13px; color: #555; }
+  .row button { flex: 0 0 auto; }
+  .row .gap { flex: 1 1 0; min-width: 0; }
+  #grid { display: grid; gap: 6px; margin-top: 12px; }
+  .cell { min-width: 0; text-align: center; }
+  .cell canvas { display: block; margin: 0 auto; }
+  .cap { height: 18px; font-size: 11px; line-height: 18px; color: #555; white-space: nowrap; }
+  .cap b { font-weight: 600; color: #222; margin-right: 6px; }
+  .hide .cap .pos { display: none; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="bar">
+    <button id="new" type="button">New sheet</button>
+    <div id="sheet"></div>
+    <button id="copy" type="button">Copy link</button>
+  </div>
+  <h1>Daily Forms contact sheet</h1>
+  <p>Forms from the Daily Forms program in the current palette, for working out the color rule.</p>
+  <p id="rule"></p>
+  <div id="strip"></div>
+  <p class="note">Under a form: its number on the sheet, then the palette numbers of its pieces, left to right or top to bottom. A dash is a blank piece, and it counts as a piece. A sheet number always draws the same sheet.</p>
+  <div class="row" id="rulerow"><label>Rule</label></div>
+  <div class="row" id="countrow"><label>Forms</label><div class="gap"></div><button id="caps" type="button"></button></div>
+  <div class="row" id="piecerow"><label>Pieces</label></div>
+  <div id="grid"></div>
+</div>
+<script src="p5.min.js"></script>
+<script>
+let RULES = [{ num: 1, line: "Rule v1. Yours: no run goes from 27 back to 1. Morgan's stand-in for the rest: neighbors in order, single steps, either direction; at most one blank piece, and with three colors only at an end.", run: function (tokenData, windowWidth, windowHeight, want) {
+let R, w, h, unit, size, du, dv, turn, flipu, flipv, opp, sl, bow, lines;
+let c, k, cx, cy, r, lpts, rpts, side, stepped, span, full, n, step, shapes, colors, opacities;
+let palette = [[0, 86, 93], [13, 100, 99], [21, 100, 99], [28, 100, 98], [34, 100, 99], [40, 100, 100], [45, 100, 100], [51, 100, 100], [56, 100, 100], [72, 100, 97], [81, 100, 92], [91, 100, 85], [130, 84, 80], [155, 80, 83], [182, 86, 88], [190, 100, 96], [195, 94, 94], [200, 93, 91], [203, 100, 86], [208, 100, 83], [213, 100, 78], [230, 73, 69], [249, 57, 70], [269, 57, 69], [286, 56, 68], [309, 64, 70], [324, 74, 83]];
+let paper = [249, 247, 244];
+let opacity = [0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9];
+let gw = 54;
+let gh = 54;
+let cap = 4;
+let marginx = 9;
+let marginy = 9;
+let rise = 2;
+let sizes = [[24, 24], [28, 20], [20, 28], [32, 18], [18, 32], [36, 16], [16, 36]];
+let grid = false;
+let saving = false;
+let mono = false;
+
+function setup() {
+  R = new Random(tokenData.hash);
+  w = min(windowWidth, windowHeight * gw / gh);
+  h = w * gh / gw;
+  unit = w / gw;
+  createCanvas(w, h);
+  noFill();
+  strokeCap(SQUARE);
+  strokeJoin(MITER);
+
+  // base rectangle; turned, the top and bottom are the sides that change
+  size = R.random_choice(sizes);
+  turn = R.random_bool(0.5);
+  du = size[0];
+  dv = size[1];
+  if (turn) {
+    [du, dv] = [dv, du];
+  }
+  flipu = R.random_bool(0.5);
+  flipv = R.random_bool(0.5);
+
+  // opposite side: 0 untouched, 1 parallel, 2 mirrored
+  opp = R.random_int(0, 2);
+
+  // largest slant: a third of the width or 8 units; with both sides slanted, (du - slant) * dv stays above 432
+  let most = min(4, floor(du / 6));
+  if (opp > 0) {
+    most = min(most, ceil((du - 432 / dv) / 2) - 1);
+  }
+
+  // dividing lines, bow and slant; drawn again while all three are absent
+  lines = 0;
+  bow = false;
+  sl = 0;
+  while (lines === 0 && !bow && sl === 0) {
+    if (R.random_bool(2 / 3)) {
+      lines = R.random_int(1, cap - 1);
+    }
+    bow = R.random_bool(0.4);
+    // no bow into the margin
+    if (du / 2 + rise > (turn ? gh / 2 - marginy : gw / 2 - marginx)) {
+      bow = false;
+    }
+    if (R.random_bool(0.5)) {
+      sl = 2 * R.random_int(1, most);
+    }
+  }
+
+  // changed side as points: the slant, or an arc that rises from it, its center k side lengths from the middle
+  lpts = [[0, 0], [sl, dv]];
+  if (bow) {
+    c = dist(0, 0, sl, dv);
+    k = (c * c / 4 - rise * rise) / (2 * rise * c);
+    cx = sl / 2 + k * dv;
+    cy = dv / 2 - k * sl;
+    r = dist(0, 0, cx, cy);
+    let a0 = atan2(0 - cy, 0 - cx);
+    let da = atan2(dv - cy, sl - cx) - a0;
+    if (da > PI) {
+      da -= TWO_PI;
+    }
+    lpts = [];
+    for (let i = 0; i <= 48; i++) {
+      lpts.push([cx + r * cos(a0 + da * i / 48), cy + r * sin(a0 + da * i / 48)]);
+    }
+  }
+
+  // opposite side, always a line: one curve at most
+  rpts = [[du, 0], [du, dv]];
+  if (opp === 1) {
+    rpts = [[du - sl, 0], [du, dv]];
+  }
+  if (opp === 2) {
+    rpts = [[du, 0], [du - sl, dv]];
+  }
+
+  // side that slides into the form: 0 changed, 1 opposite, 2 and 3 the other two; a bow does not slide
+  side = R.random_int(0, 3);
+  if (bow && side === 0) {
+    side = R.random_int(1, 3);
+  }
+  stepped = R.random_bool(0.5);
+
+  // sliding distance, along the short edge when the form slants
+  span = dv;
+  full = dv;
+  if (side < 2) {
+    full = du;
+    span = du - sl;
+    if (opp === 2) {
+      span = du - 2 * sl;
+    }
+  }
+
+  // equal pieces in whole units, 4 or more unless the side is 16: thirds try quarters, quarters try thirds, then halves
+  n = lines + 1;
+  if (n > 2 && (span % n !== 0 || (span / n < 4 && full > 16))) {
+    n = 7 - n;
+  }
+  if (span % n !== 0 || (span / n < 4 && full > 16)) {
+    n = 2;
+  }
+
+  // steps of 4 units, up to the halfway mark
+  step = 4;
+  if (lines > 0 && stepped) {
+    lines = min(lines, floor(span / step / 2));
+  }
+  if (lines > 0 && !stepped) {
+    step = span / n;
+    lines = n - 1;
+  }
+
+  // pieces as closed shapes; the first two points of each are its dividing line
+  shapes = [];
+  for (let j = 0; j <= lines; j++) {
+    let pts = [];
+    if (side === 0) {
+      pts.push([lpts[0][0] + j * step, 0]);
+      pts.push([lpts[1][0] + j * step, dv]);
+      if (j < lines) {
+        pts.push([lpts[1][0] + (j + 1) * step, dv]);
+        pts.push([lpts[0][0] + (j + 1) * step, 0]);
+      } else {
+        pts.push([rpts[1][0], dv]);
+        pts.push([rpts[0][0], 0]);
+      }
+    }
+    if (side === 1) {
+      pts.push([rpts[0][0] - j * step, 0]);
+      pts.push([rpts[1][0] - j * step, dv]);
+      if (j < lines) {
+        pts.push([rpts[1][0] - (j + 1) * step, dv]);
+        pts.push([rpts[0][0] - (j + 1) * step, 0]);
+      } else {
+        for (let i = lpts.length - 1; i >= 0; i--) {
+          pts.push(lpts[i]);
+        }
+      }
+    }
+    // a band from height v0 to v1
+    if (side > 1) {
+      let v0 = j * step;
+      let v1 = (j + 1) * step;
+      if (j === lines) {
+        v1 = dv;
+      }
+      if (side === 3) {
+        v0 = dv - v0;
+        v1 = dv - v1;
+      }
+      let x0 = rpts[0][0] + (rpts[1][0] - rpts[0][0]) * v0 / dv;
+      let x1 = rpts[0][0] + (rpts[1][0] - rpts[0][0]) * v1 / dv;
+      if (bow) {
+        let a0 = PI - asin((v0 - cy) / r);
+        let a1 = PI - asin((v1 - cy) / r);
+        pts.push([cx + r * cos(a0), v0]);
+        pts.push([x0, v0]);
+        pts.push([x1, v1]);
+        for (let i = 0; i < 48; i++) {
+          pts.push([cx + r * cos(a1 + (a0 - a1) * i / 48), cy + r * sin(a1 + (a0 - a1) * i / 48)]);
+        }
+      } else {
+        pts.push([sl * v0 / dv, v0]);
+        pts.push([x0, v0]);
+        pts.push([x1, v1]);
+        pts.push([sl * v1 / dv, v1]);
+      }
+    }
+    shapes.push(pts);
+  }
+
+  // a color for each piece, drawn from R after the form so a color rule can never move a form
+  // positions 1 to the palette's length along the strip, 0 a blank piece; the base is in every form
+  let base = R.random_int(1, palette.length);
+  let count = shapes.length;
+  let blank = false;
+  if (count === 2) {
+    blank = R.random_bool(1 / 3);
+  }
+  if (count > 2) {
+    blank = R.random_bool(0.5);
+  }
+  if (blank) {
+    count--;
+  }
+  // neighbors at single steps, the base anywhere in the run; the strip has two ends, so a run stays between the first color and the last
+  let start = R.random_int(max(1, base - count + 1), min(base, palette.length - count + 1));
+  let picks = [];
+  for (let i = 0; i < count; i++) {
+    picks.push(start + i);
+  }
+  // in sequence across the pieces, either direction
+  if (R.random_bool(0.5)) {
+    picks.reverse();
+  }
+  // a blank piece first or last; with two colors it can also sit between them
+  if (blank) {
+    if (count === 2) {
+      picks.splice(R.random_int(0, count), 0, 0);
+    } else {
+      picks.splice(count * R.random_int(0, 1), 0, 0);
+    }
+  }
+  // each piece its color and that color's opacity
+  colors = [];
+  opacities = [];
+  for (let j = 0; j < picks.length; j++) {
+    colors.push([]);
+    opacities.push(0);
+    if (picks[j] > 0) {
+      colors[j] = palette[picks[j] - 1];
+      opacities[j] = opacity[picks[j] - 1];
+    }
+  }
+  // mono: the base on every piece, each a step of 0.15 or 0.3 under the last, none under 0.3, in sequence either direction
+  if (mono && shapes.length > 1) {
+    let runs = [];
+    for (let d = 1; d <= 2; d++) {
+      for (let lo = 0; lo + (shapes.length - 1) * d <= 4; lo++) {
+        runs.push([lo, d]);
+      }
+    }
+    let run = R.random_choice(runs);
+    for (let j = 0; j < shapes.length; j++) {
+      colors[j] = palette[base - 1];
+      opacities[j] = opacity[base - 1] - 0.15 * (run[0] + j * run[1]);
+    }
+    if (R.random_bool(0.5)) {
+      opacities.reverse();
+    }
+  }
+  window.$features = {
+    'Date': new Date(Date.UTC(2027, 0, 1 + Number(tokenData.tokenId) % 1000000)).toLocaleDateString('en-US',
+      { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' })
+  };
+}
+
+function draw() {
+  // paper on screen, white in the print file
+  colorMode(RGB);
+  background(paper);
+  if (saving) {
+    background(255);
+  }
+  if (grid) {
+    stroke(225);
+    strokeWeight(1);
+    for (let i = 0; i <= gw; i++) {
+      line(i * unit, 0, i * unit, h);
+    }
+    for (let i = 0; i <= gh; i++) {
+      line(0, i * unit, w, i * unit);
+    }
+  }
+  colorMode(HSB);
+  stroke(0);
+  strokeWeight(unit / 2);
+  push();
+  translate(w / 2, w / 2);
+  if (turn) {
+    rotate(HALF_PI);
+  }
+  if (flipu) {
+    scale(-1, 1);
+  }
+  if (flipv) {
+    scale(1, -1);
+  }
+  translate(-du * unit / 2, -dv * unit / 2);
+  // pieces and dividing lines, held inside the form
+  push();
+  beginClip();
+  outline();
+  endClip();
+  noStroke();
+  for (let j = 0; j < shapes.length; j++) {
+    if (colors[j].length > 0) {
+      fill(colors[j][0], colors[j][1], colors[j][2], opacities[j]);
+      beginShape();
+      for (let i = 0; i < shapes[j].length; i++) {
+        vertex(shapes[j][i][0] * unit, shapes[j][i][1] * unit);
+      }
+      endShape(CLOSE);
+    }
+  }
+  stroke(0);
+  for (let j = 1; j < shapes.length; j++) {
+    line(shapes[j][0][0] * unit, shapes[j][0][1] * unit, shapes[j][1][0] * unit, shapes[j][1][1] * unit);
+  }
+  pop();
+  outline();
+  pop();
+  noLoop();
+}
+
+function outline() {
+  beginShape();
+  for (let i = 0; i < lpts.length; i++) {
+    vertex(lpts[i][0] * unit, lpts[i][1] * unit);
+  }
+  vertex(rpts[1][0] * unit, rpts[1][1] * unit);
+  vertex(rpts[0][0] * unit, rpts[0][1] * unit);
+  endShape(CLOSE);
+}
+
+function keyPressed() {
+  // the print file, the 8.5 in square at 360 pixels to the inch
+  if (key === 's') {
+    grid = false;
+    saving = true;
+    pixelDensity(1);
+    w = 3060;
+    h = 3060;
+    unit = w / gw;
+    resizeCanvas(w, h);
+    redraw();
+    saveCanvas(tokenData.hash, 'png');
+    saving = false;
+    pixelDensity(displayDensity());
+    w = min(windowWidth, windowHeight * gw / gh);
+    h = w * gh / gw;
+    unit = w / gw;
+    resizeCanvas(w, h);
+    redraw();
+  }
+  if (key === 'g') {
+    grid = !grid;
+    redraw();
+  }
+}
+
+class Random {
+  constructor(hash) {
+    this.useA = false;
+    let sfc32 = function (uint128Hex) {
+      let a = parseInt(uint128Hex.substr(0, 8), 16);
+      let b = parseInt(uint128Hex.substr(8, 8), 16);
+      let c = parseInt(uint128Hex.substr(16, 8), 16);
+      let d = parseInt(uint128Hex.substr(24, 8), 16);
+      return function () {
+        a |= 0;
+        b |= 0;
+        c |= 0;
+        d |= 0;
+        let t = (((a + b) | 0) + d) | 0;
+        d = (d + 1) | 0;
+        a = b ^ (b >>> 9);
+        b = (c + (c << 3)) | 0;
+        c = (c << 21) | (c >>> 11);
+        c = (c + t) | 0;
+        return (t >>> 0) / 4294967296;
+      };
+    };
+    this.prngA = new sfc32(hash.substr(2, 32));
+    this.prngB = new sfc32(hash.substr(34, 32));
+    for (let i = 0; i < 1e6; i += 2) {
+      this.prngA();
+      this.prngB();
+    }
+  }
+  random_dec() {
+    this.useA = !this.useA;
+    return this.useA ? this.prngA() : this.prngB();
+  }
+  random_num(a, b) {
+    return a + (b - a) * this.random_dec();
+  }
+  random_int(a, b) {
+    return Math.floor(this.random_num(a, b + 1));
+  }
+  random_bool(p) {
+    return this.random_dec() < p;
+  }
+  random_choice(list) {
+    return list[this.random_int(0, list.length - 1)];
+  }
+}
+
+setup();
+let made = { pieces: shapes.length, drawn: false };
+if (want === 0 || shapes.length === want) {
+  draw();
+  made = { pieces: shapes.length, drawn: true, shapes: shapes, colors: colors, palette: palette, opacity: opacity, turn: turn, flipu: flipu, flipv: flipv, du: du, dv: dv, unit: unit, w: w };
+}
+return made;
+
+} }];
+let PALETTE = [[0, 86, 93], [13, 100, 99], [21, 100, 99], [28, 100, 98], [34, 100, 99], [40, 100, 100], [45, 100, 100], [51, 100, 100], [56, 100, 100], [72, 100, 97], [81, 100, 92], [91, 100, 85], [130, 84, 80], [155, 80, 83], [182, 86, 88], [190, 100, 96], [195, 94, 94], [200, 93, 91], [203, 100, 86], [208, 100, 83], [213, 100, 78], [230, 73, 69], [249, 57, 70], [269, 57, 69], [286, 56, 68], [309, 64, 70], [324, 74, 83]];
+let OPACITY = [0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9];
+let PAPER = [249, 247, 244];
+let CAP = 4;
+let GW = 54;
+let MARGIN = 9;
+let COUNTS = [12, 24, 48];
+// the part of the canvas shown for each form: the area inside the margins plus one unit, so the outline is whole
+let CROP = GW - 2 * MARGIN + 2;
+let OFF = MARGIN - 1;
+let st = { s: 0, n: 24, f: 0, r: RULES[0].num, c: 1 };
+let turnid = 0;
+let timer = 0;
+let lastkey = '';
+window.__cs = { ready: false, forms: [], ms: 0, q: 0, cols: 0 };
+
+function setup() {
+  pixelDensity(1);
+  noLoop();
+  buildStrip();
+  buildControls();
+  window.addEventListener('hashchange', function () {
+    readHash();
+    render();
+  });
+  window.addEventListener('resize', function () {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      if (layoutKey() !== lastkey) {
+        render();
+      }
+    }, 200);
+  });
+  if (location.hash.indexOf('s=') < 0) {
+    st.s = newSeed();
+    history.replaceState(null, '', hashOf());
+  }
+  readHash();
+  render();
+}
+
+function newSeed() {
+  return 1000 + Math.floor(Math.random() * 9000);
+}
+
+function hashOf() {
+  return '#s=' + st.s + '&n=' + st.n + '&f=' + st.f + '&r=' + st.r + '&c=' + st.c;
+}
+
+function readHash() {
+  let parts = location.hash.replace('#', '').split('&');
+  let got = {};
+  for (let i = 0; i < parts.length; i++) {
+    let kv = parts[i].split('=');
+    got[kv[0]] = parseInt(kv[1], 10);
+  }
+  if (got.s >= 0) {
+    st.s = got.s;
+  }
+  st.n = COUNTS.indexOf(got.n) >= 0 ? got.n : 24;
+  st.f = got.f >= 1 && got.f <= CAP ? got.f : 0;
+  st.r = RULES[0].num;
+  for (let i = 0; i < RULES.length; i++) {
+    if (RULES[i].num === got.r) {
+      st.r = got.r;
+    }
+  }
+  st.c = got.c === 0 ? 0 : 1;
+}
+
+function go(key, value) {
+  st[key] = value;
+  location.hash = hashOf();
+}
+
+// the token hash of the i-th candidate of a sheet: the same sheet number gives the same hashes everywhere
+function tokenHash(seed, i) {
+  let a = (Math.imul(seed + 1, 2654435761) ^ Math.imul(i + 1, 2246822519)) >>> 0;
+  let h = '0x';
+  for (let k = 0; k < 8; k++) {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    h += ('0000000' + ((t ^ (t >>> 14)) >>> 0).toString(16)).slice(-8);
+  }
+  return h;
+}
+
+function buildStrip() {
+  // each swatch is read back from a canvas p5 painted the way the program paints a piece
+  resizeCanvas(PALETTE.length, 1);
+  colorMode(RGB);
+  background(PAPER);
+  colorMode(HSB);
+  noStroke();
+  for (let i = 0; i < PALETTE.length; i++) {
+    fill(PALETTE[i][0], PALETTE[i][1], PALETTE[i][2], OPACITY[i]);
+    rect(i, 0, 1, 1);
+  }
+  let px = drawingContext.getImageData(0, 0, PALETTE.length, 1).data;
+  colorMode(RGB);
+  let strip = document.getElementById('strip');
+  for (let i = 0; i < PALETTE.length; i++) {
+    let d = document.createElement('div');
+    let sw = document.createElement('i');
+    sw.style.background = 'rgb(' + px[4 * i] + ',' + px[4 * i + 1] + ',' + px[4 * i + 2] + ')';
+    let num = document.createElement('span');
+    num.textContent = String(i + 1);
+    d.appendChild(sw);
+    d.appendChild(num);
+    strip.appendChild(d);
+  }
+}
+
+function addButton(row, text, key, value, before) {
+  let b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = text;
+  b.dataset.key = key;
+  b.dataset.value = String(value);
+  b.addEventListener('click', function () {
+    go(key, value);
+  });
+  row.insertBefore(b, before);
+}
+
+function buildControls() {
+  let countrow = document.getElementById('countrow');
+  for (let i = 0; i < COUNTS.length; i++) {
+    addButton(countrow, String(COUNTS[i]), 'n', COUNTS[i], countrow.querySelector('.gap'));
+  }
+  let piecerow = document.getElementById('piecerow');
+  addButton(piecerow, 'All', 'f', 0, null);
+  for (let i = 1; i <= CAP; i++) {
+    addButton(piecerow, String(i), 'f', i, null);
+  }
+  let rulerow = document.getElementById('rulerow');
+  for (let i = 0; i < RULES.length; i++) {
+    addButton(rulerow, 'v' + RULES[i].num, 'r', RULES[i].num, null);
+  }
+  if (RULES.length < 2) {
+    rulerow.style.display = 'none';
+  }
+  document.getElementById('new').addEventListener('click', function () {
+    go('s', newSeed());
+  });
+  document.getElementById('caps').addEventListener('click', function () {
+    go('c', 1 - st.c);
+  });
+  document.getElementById('copy').addEventListener('click', function () {
+    let b = document.getElementById('copy');
+    let done = function () {
+      b.textContent = 'Copied';
+      setTimeout(function () {
+        b.textContent = 'Copy link';
+      }, 1500);
+    };
+    let old = function () {
+      let t = document.createElement('textarea');
+      t.value = location.href;
+      t.setAttribute('readonly', '');
+      t.style.position = 'fixed';
+      t.style.top = '0';
+      t.style.opacity = '0';
+      document.body.appendChild(t);
+      t.select();
+      t.setSelectionRange(0, t.value.length);
+      document.execCommand('copy');
+      document.body.removeChild(t);
+      done();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(location.href).then(done, old);
+    } else {
+      old();
+    }
+  });
+}
+
+function layoutKey() {
+  let width = document.getElementById('grid').clientWidth;
+  return width + 'x' + (window.devicePixelRatio || 1);
+}
+
+function render() {
+  turnid++;
+  let my = turnid;
+  let rule = RULES[0];
+  for (let i = 0; i < RULES.length; i++) {
+    if (RULES[i].num === st.r) {
+      rule = RULES[i];
+    }
+  }
+  let buttons = document.querySelectorAll('.row button[data-key]');
+  for (let i = 0; i < buttons.length; i++) {
+    buttons[i].className = String(st[buttons[i].dataset.key]) === buttons[i].dataset.value ? 'on' : '';
+  }
+  document.getElementById('caps').textContent = st.c ? 'Color numbers: on' : 'Color numbers: off';
+  document.getElementById('rule').textContent = rule.line;
+  let label = 'Sheet ' + st.s;
+  if (st.f > 0) {
+    label += ', ' + st.f + (st.f === 1 ? ' piece' : ' pieces');
+  }
+  if (RULES.length > 1) {
+    label += ', rule v' + rule.num;
+  }
+  document.getElementById('sheet').textContent = label;
+  document.title = 'Daily Forms contact sheet, ' + label.toLowerCase();
+
+  let strip = document.getElementById('strip');
+  let across = strip.clientWidth < 600 ? Math.ceil(PALETTE.length / 2) : PALETTE.length;
+  strip.style.gridTemplateColumns = 'repeat(' + across + ', minmax(0, 1fr))';
+
+  let grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  grid.className = st.c ? '' : 'hide';
+  let width = grid.clientWidth;
+  let cols = Math.max(3, Math.min(8, Math.floor(width / 170)));
+  let dpr = window.devicePixelRatio || 1;
+  let cell = Math.floor((width - 6 * (cols - 1)) / cols);
+  let q = Math.max(2, Math.floor(cell * dpr / CROP));
+  grid.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))';
+  lastkey = layoutKey();
+  window.__cs = { ready: false, forms: [], ms: 0, q: q, cols: cols, tried: 0 };
+  let i = 0;
+  let made = 0;
+  let t0 = performance.now();
+  let chunk = function () {
+    if (my === turnid) {
+      let t = performance.now();
+      while (made < st.n && performance.now() - t < 30) {
+        let hash = tokenHash(st.s, i);
+        i++;
+        let o = rule.run({ hash: hash, tokenId: '0' }, GW * q, GW * q, st.f);
+        if (o.drawn) {
+          made++;
+          addCell(grid, o, hash, made, q, dpr);
+        }
+      }
+      window.__cs.tried = i;
+      if (made < st.n) {
+        setTimeout(chunk, 0);
+      } else {
+        window.__cs.ms = performance.now() - t0;
+        window.__cs.ready = true;
+      }
+    }
+  };
+  chunk();
+}
+
+function addCell(grid, o, hash, num, q, dpr) {
+  let size = CROP * q;
+  let cv = document.createElement('canvas');
+  cv.width = size;
+  cv.height = size;
+  cv.style.width = (size / dpr) + 'px';
+  cv.style.height = (size / dpr) + 'px';
+  cv.getContext('2d').drawImage(drawingContext.canvas, OFF * q, OFF * q, size, size, 0, 0, size, size);
+
+  // where each piece sits on screen, so the numbers read left to right or top to bottom
+  let pieces = [];
+  for (let j = 0; j < o.shapes.length; j++) {
+    let s = o.shapes[j];
+    let area = 0;
+    let cx = 0;
+    let cy = 0;
+    for (let k = 0; k < s.length; k++) {
+      let a = s[k];
+      let b = s[(k + 1) % s.length];
+      let cross = a[0] * b[1] - b[0] * a[1];
+      area += cross;
+      cx += (a[0] + b[0]) * cross;
+      cy += (a[1] + b[1]) * cross;
+    }
+    let x = cx / (3 * area) - o.du / 2;
+    let y = cy / (3 * area) - o.dv / 2;
+    if (o.flipv) {
+      y = -y;
+    }
+    if (o.flipu) {
+      x = -x;
+    }
+    if (o.turn) {
+      let was = x;
+      x = -y;
+      y = was;
+    }
+    pieces.push({ pos: o.palette.indexOf(o.colors[j]) + 1, x: o.w / 2 + x * o.unit - OFF * q, y: o.w / 2 + y * o.unit - OFF * q });
+  }
+  let xs = [];
+  let ys = [];
+  for (let j = 0; j < pieces.length; j++) {
+    xs.push(pieces[j].x);
+    ys.push(pieces[j].y);
+  }
+  let wide = Math.max.apply(null, xs) - Math.min.apply(null, xs) >= Math.max.apply(null, ys) - Math.min.apply(null, ys);
+  pieces.sort(function (a, b) {
+    return wide ? a.x - b.x : a.y - b.y;
+  });
+  let text = [];
+  for (let j = 0; j < pieces.length; j++) {
+    text.push(pieces[j].pos > 0 ? String(pieces[j].pos) : '\u2013');
+  }
+
+  let cell = document.createElement('div');
+  cell.className = 'cell';
+  let cap = document.createElement('div');
+  cap.className = 'cap';
+  let b = document.createElement('b');
+  b.textContent = String(num);
+  let pos = document.createElement('span');
+  pos.className = 'pos';
+  pos.textContent = text.join(' ');
+  cap.appendChild(b);
+  cap.appendChild(pos);
+  cell.appendChild(cv);
+  cell.appendChild(cap);
+  grid.appendChild(cell);
+  window.__cs.forms.push({ num: num, hash: hash, pieces: pieces, across: wide, caption: text.join(' ') });
+}
+
+</script>
+</body>
+</html>
