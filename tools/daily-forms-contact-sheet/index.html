@@ -5392,7 +5392,7 @@ function render() {
     line += ' Wide, around the back does nothing while Wide neighbors is off.';
   }
   if (st.b === 7) {
-    line = 'The shape is your program. Then the number of pieces, a blank, and the color type for that number of pieces: mono (the base on every colored piece, only with a blank), similar (a neighbor two to seven steps away, three colors two steps apart, four at single steps) or contrast (the complement, or the split side by side). Runs and neighbors stay on one side of ' + WALL + ' and may go round the back past ' + PALETTE.length + ' to 1, but ' + PALETTE.length + ' and 1 are never in one form. A blank may take the base color; on three colors it sits next to the base piece.';
+    line = 'The shape is your program, then the number of pieces, a blank, and the color type for that number: mono (always with a blank), similar or contrast. Similar colors stay on one side of 9 and may go round the back past 27 to 1, but 27 and 1 are never in one form. A blank may take the base; on three colors it sits next to the base piece.';
   } else {
     line = 'This link is from an earlier set of rules, so it draws the sheet as it was. Tap New sheet or change an odd for the rules now. ' + line + " Base rules: yours. Even odds between kinds: Morgan's stand-in.";
   }
