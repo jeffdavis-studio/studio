@@ -45,22 +45,34 @@
   /* the panel stays under the bar and scrolls inside itself, so the forms redraw in view below it while a number is changed */
   #panel { position: sticky; top: 60px; z-index: 1; background: #ffffff; max-height: 46vh; overflow-y: auto; -webkit-overflow-scrolling: touch; box-sizing: border-box; border: 1px solid #b9b4aa; border-radius: 8px; padding: 10px 10px 4px 10px; margin: 0 0 10px 0; }
   #panel[hidden] { display: none; }
-  #panel h2 { flex: 1 1 0; min-width: 0; font-size: 15px; margin: 0; }
-  #panel .head { display: flex; align-items: center; gap: 6px; height: 44px; margin: 6px 0 6px 0; border-top: 1px solid #d8d4cc; padding-top: 6px; }
-  #panel .odd { display: flex; align-items: center; gap: 6px; min-height: 44px; margin: 0 0 6px 0; }
+  #panel .head { display: flex; align-items: center; gap: 6px; height: 44px; margin: 6px 0 6px 0; }
+  #panel button.grp { flex: 1 1 0; min-width: 0; text-align: left; font-size: 15px; font-weight: 600; }
+  #panel button.grp::after { content: " +"; color: #777; font-weight: 400; }
+  #panel button.grp[aria-expanded="true"]::after { content: " \2212"; }
+  #panel button.grp.on { background: #fff; color: #222; border-color: #222; }
+  #panel button.grp.more { display: block; width: 100%; font-size: 13px; margin: 0 0 6px 0; }
+  #panel .grpbox[hidden] { display: none; }
+  #panel .odd { display: flex; align-items: center; gap: 4px; min-height: 44px; margin: 0 0 6px 0; }
   #panel .odd .name { flex: 1 1 0; min-width: 0; font-size: 13px; line-height: 1.25; }
   #panel .odd .name small { display: block; font-size: 11px; color: #555; }
-  #panel .odd input { flex: 0 0 56px; width: 56px; height: 44px; box-sizing: border-box; margin: 0; padding: 0 2px; font: inherit; font-size: 16px; text-align: center; color: #222; background: #fff; border: 1px solid #b9b4aa; border-radius: 8px; -webkit-appearance: none; appearance: none; }
+  #panel .odd .name small:empty { display: none; }
+  #panel .odd .count { flex: 0 0 62px; width: 62px; font-size: 12px; text-align: right; color: #222; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #panel .odd input { flex: 0 0 52px; width: 52px; height: 44px; box-sizing: border-box; margin: 0; padding: 0 2px; font: inherit; font-size: 16px; text-align: center; color: #222; background: #fff; border: 1px solid #b9b4aa; border-radius: 8px; -webkit-appearance: none; appearance: none; }
   #panel .odd .unit { flex: 0 0 12px; width: 12px; font-size: 13px; color: #555; }
   #panel .odd button { flex: 0 0 44px; width: 44px; padding: 0; font-size: 20px; line-height: 1; }
   #panel .odd.off .name, #panel .odd.off input { color: #999; }
   #panel .odd.moved input { border-width: 2px; border-color: #222; font-weight: 600; }
   #panel button:disabled { color: #bbb; border-color: #ddd; }
-  #readout { font-size: 12px; color: #222; margin: 0 0 10px 0; white-space: pre-line; }
-  #movedrow { display: flex; align-items: center; gap: 8px; margin: 0 0 8px 0; }
-  #movedrow p { flex: 1 1 0; min-width: 0; margin: 0; }
+  #year { font-size: 13px; color: #222; margin: 0 0 4px 0; }
+  #moved:empty { display: none; }
+  #movedrow { display: flex; align-items: center; gap: 8px; margin: 8px 0 8px 0; }
   #copyodds { flex: 0 0 auto; }
-  #panel summary { min-height: 28px; line-height: 28px; color: #222; }
+  .year .cap { display: none; }
+  /* Forms has four choices since 12/28 (365 is the year), so its row is a little tighter to fit a 390 px phone */
+  #countrow { gap: 4px; }
+  #countrow label { flex: 0 0 42px; }
+  #countrow button[data-key='n'] { padding: 0 6px; }
+  #countrow #caps { padding: 0 6px; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -78,11 +90,11 @@
   <div class="row" id="piecerow"><label>Pieces</label><button id="odds" type="button" aria-expanded="false">Odds</button></div>
   <div class="row" id="rulerow"><button id="only" type="button">Only these</button></div>
   <div id="panel" hidden>
-    <p class="note" id="whose">Every Coloring number starts as Morgan's stand-in. The Shape and Dividers numbers start as yours, from your program.</p>
-    <details class="note"><summary>How this works</summary>Set the odds by hand and the sheet redraws with the same sheet number, so the same forms come back under new odds. Changing a Shape or Dividers number changes the forms themselves, on this page only. This box stays at the top and scrolls inside itself, so scroll the page until forms show under it and they redraw as you change a number. A percent is how often; a weight is how often against the others in its set, so 2 against 1 is twice as often. One weight in each Shape and Dividers set stays above 0. Copy my odds copies the changed numbers as a few lines to text to Morgan.</details>
-    <div id="movedrow"><p class="note" id="moved"></p><button id="copyodds" type="button">Copy my odds</button></div>
-    <p id="readout"></p>
+    <p id="year"></p>
+    <p class="note" id="whose">Coloring starts as Morgan's stand-ins, Shape and Dividers as yours.</p>
+    <p class="note" id="moved"></p>
     <div id="rows"></div>
+    <div id="movedrow"><button id="copyodds" type="button">Copy my odds</button></div>
   </div>
   <p id="short"></p>
   <div id="grid"></div>
@@ -93,7 +105,7 @@
 <script src="p5.min.js"></script>
 <script>
 let RULE = { run: function (tokenData, windowWidth, windowHeight, want, on, only, odds) {
-let kind, base;
+let kind, base, probe = [], lined = 0;
 let R, w, h, unit, size, du, dv, turn, flipu, flipv, opp, sl, bow, lines;
 let c, k, cx, cy, r, lpts, rpts, side, stepped, span, full, n, step, shapes, colors, opacities;
 let palette = [[0, 86, 93], [13, 100, 99], [21, 100, 99], [28, 100, 98], [34, 100, 99], [40, 100, 100], [45, 100, 100], [51, 100, 100], [56, 100, 100], [72, 100, 97], [81, 100, 92], [91, 100, 85], [130, 84, 80], [155, 80, 83], [182, 86, 88], [190, 100, 96], [195, 94, 94], [200, 93, 91], [203, 100, 86], [208, 100, 83], [213, 100, 78], [230, 73, 69], [249, 57, 70], [269, 57, 69], [286, 56, 68], [309, 64, 70], [324, 74, 83]];
@@ -237,6 +249,7 @@ function setup() {
     }
   }
 
+  lined = lines;
   // changed side as points: the slant, or an arc that rises from it, its center k side lengths from the middle
   lpts = [[0, 0], [sl, dv]];
   if (bow) {
@@ -474,6 +487,7 @@ function setup() {
       kind = 'split-side';
     }
   }
+  probe = [kind, count, blank];
   // your step sizes: a neighbor two steps away, three colors two steps apart, four colors at single steps
   let apart = 2;
   if (count === 4) {
@@ -743,12 +757,8 @@ class Random {
         return (t >>> 0) / 4294967296;
       };
     };
-    this.prngA = new sfc32(hash.substr(2, 32));
-    this.prngB = new sfc32(hash.substr(34, 32));
-    for (let i = 0; i < 1e6; i += 2) {
-      this.prngA();
-      this.prngB();
-    }
+    this.prngA = new sfc32(warmed(hash, 0));
+    this.prngB = new sfc32(warmed(hash, 1));
   }
   random_dec() {
     this.useA = !this.useA;
@@ -769,7 +779,7 @@ class Random {
 }
 
 setup();
-let made = { pieces: shapes.length, drawn: false, colors: colors, kind: kind, size: size, turn: turn, opp: opp, bow: bow, sl: sl, stepped: stepped };
+let made = { pieces: shapes.length, drawn: false, probe: probe, lined: lined, side: side, colors: colors, kind: kind, size: size, turn: turn, opp: opp, bow: bow, sl: sl, stepped: stepped };
 if ((want === '0' || want.indexOf(String(shapes.length)) >= 0) && (only.length === 0 || only.indexOf(kind) >= 0)) {
   draw();
   made = { pieces: shapes.length, drawn: true, shapes: shapes, colors: colors, palette: palette, opacity: opacity, turn: turn, flipu: flipu, flipv: flipv, du: du, dv: dv, unit: unit, w: w, kind: kind, base: base };
@@ -4057,7 +4067,9 @@ let PAPER = [249, 247, 244];
 let CAP = 4;
 let GW = 54;
 let MARGIN = 9;
-let COUNTS = [12, 24, 48];
+let COUNTS = [12, 24, 48, 365];
+// a year of forms, one a day: the counts in the Odds box are out of this many, the first forms of the sheet number shown
+let YEAR = 365;
 // the wall, his word 12/26, read from the rule block for the line under the title
 let WALL = 9;
 // the switches on when a link names none
@@ -4082,10 +4094,15 @@ let OFF = 0;
 // k: the letters of the switches that are on; o: Only these; r: 1 only for a first-rule link; b: 6 the rules now, 5, 4, 3, 2 and 1 links from before them
 // p: the odds changed in the panel, by the rule's variable, in the panel's units (a percent 0 to 100, a weight 0 to 20); the rest are today's
 let st = { s: 0, n: 24, f: '0', r: 0, c: 1, k: OPENS, o: 0, b: 6, p: {} };
-// the counted readout: this many forms of one fixed sheet number, counted from the rule itself
-let COUNTN = 1000;
-let COUNTSEED = 2027;
+// his Random class steps two generators 500,000 times from the hash before its first draw; the state after that is kept here per hash,
+// so a sheet redrawn under new odds starts each form from it (tools/year-check.mjs proves it gives the form a fresh Random gives)
+let WARMED = {};
 let panelopen = false;
+// the groups open in the Odds box, and More in Shape; all closed when the box opens
+let opened = {};
+// a row the page held at its floor, and why, until the next change
+let floored = '';
+let held = '';
 let turnid = 0;
 let timer = 0;
 let lastkey = '';
@@ -4121,6 +4138,34 @@ function setup() {
 
 function newSeed() {
   return 1000 + Math.floor(Math.random() * 9000);
+}
+
+// the state of one of his generators after its 500,000 warm-up steps, as the hex his sfc32 reads; the step is his, line for line
+function warmed(hash, which) {
+  if (WARMED[hash] === undefined) {
+    WARMED[hash] = [];
+    for (let g = 0; g < 2; g++) {
+      let x = hash.substr(2 + 32 * g, 32);
+      let a = parseInt(x.substr(0, 8), 16);
+      let b = parseInt(x.substr(8, 8), 16);
+      let c = parseInt(x.substr(16, 8), 16);
+      let d = parseInt(x.substr(24, 8), 16);
+      for (let i = 0; i < 5e5; i++) {
+        a |= 0;
+        b |= 0;
+        c |= 0;
+        d |= 0;
+        let t = (((a + b) | 0) + d) | 0;
+        d = (d + 1) | 0;
+        a = b ^ (b >>> 9);
+        b = (c + (c << 3)) | 0;
+        c = (c << 21) | (c >>> 11);
+        c = (c + t) | 0;
+      }
+      WARMED[hash].push(('0000000' + (a >>> 0).toString(16)).slice(-8) + ('0000000' + (b >>> 0).toString(16)).slice(-8) + ('0000000' + (c >>> 0).toString(16)).slice(-8) + ('0000000' + (d >>> 0).toString(16)).slice(-8));
+    }
+  }
+  return WARMED[hash][which];
 }
 
 function hashOf() {
@@ -4162,6 +4207,7 @@ function oddsNow() {
 
 // a typed or stepped value into range; a value equal to today's is not a change
 function setOdd(o, v) {
+  floored = '';
   if (!isFinite(v)) {
     syncPanel();
     return;
@@ -4176,6 +4222,8 @@ function setOdd(o, v) {
       }
     }
     if (others === 0) {
+      floored = o[1];
+      held = 'One in this set stays above 0.';
       syncPanel();
       return;
     }
@@ -4185,6 +4233,8 @@ function setOdd(o, v) {
     for (let i = 0; i < ODDS.length; i++) {
       if ((ODDS[i][1] === 'divided' || ODDS[i][1] === 'slanted') && ODDS[i] !== o && shown(ODDS[i]) === 0) {
         v = 1;
+        floored = o[1];
+        held = 'Held at 1: Slant and Has dividing lines cannot both be 0.';
       }
     }
   }
@@ -4212,33 +4262,58 @@ function rowOff(o) {
   return true;
 }
 
+// the box: a heading per group to tap open, a row per number (name, minus, the number, plus, how many forms of the year), and in
+// Shape the even sets of many rows (base rectangles, slant sizes, which side slides in) under one more tap, More
+let ROWS = [];
+
+function addHead(rows, text, key, reset) {
+  let head = document.createElement('div');
+  head.className = 'head';
+  let b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'grp';
+  b.dataset.open = key;
+  b.textContent = text;
+  b.addEventListener('click', function () {
+    opened[key] = !opened[key];
+    syncPanel();
+  });
+  head.appendChild(b);
+  if (reset) {
+    let r = document.createElement('button');
+    r.type = 'button';
+    r.textContent = 'Reset';
+    r.dataset.reset = key;
+    r.addEventListener('click', function () {
+      floored = '';
+      for (let j = 0; j < ODDS.length; j++) {
+        if (ODDS[j][2] === key) {
+          delete st.p[ODDS[j][1]];
+        }
+      }
+      location.hash = hashOf();
+      syncPanel();
+    });
+    head.appendChild(r);
+  }
+  rows.appendChild(head);
+  let box = document.createElement('div');
+  box.className = 'grpbox';
+  box.dataset.box = key;
+  rows.appendChild(box);
+  return box;
+}
+
 function buildPanel() {
   let rows = document.getElementById('rows');
-  let group = '';
+  let boxes = {};
   for (let i = 0; i < ODDS.length; i++) {
     let o = ODDS[i];
-    if (o[2] !== group) {
-      group = o[2];
-      let head = document.createElement('div');
-      head.className = 'head';
-      let h = document.createElement('h2');
-      h.textContent = group;
-      let reset = document.createElement('button');
-      reset.type = 'button';
-      reset.textContent = 'Reset';
-      reset.dataset.reset = group;
-      reset.addEventListener('click', function () {
-        for (let j = 0; j < ODDS.length; j++) {
-          if (ODDS[j][2] === o[2]) {
-            delete st.p[ODDS[j][1]];
-          }
-        }
-        location.hash = hashOf();
-        syncPanel();
-      });
-      head.appendChild(h);
-      head.appendChild(reset);
-      rows.appendChild(head);
+    if (boxes[o[2]] === undefined) {
+      boxes[o[2]] = addHead(rows, o[2], o[2], true);
+      if (o[2] === 'Shape') {
+        boxes.More = document.createElement('div');
+      }
     }
     let row = document.createElement('div');
     row.className = 'odd';
@@ -4263,6 +4338,8 @@ function buildPanel() {
     plus.type = 'button';
     plus.textContent = '+';
     plus.setAttribute('aria-label', o[3] + ', more');
+    let count = document.createElement('span');
+    count.className = 'count';
     // a percent steps to the next multiple of 5, a weight to the next whole number
     let by = o[4] === 'p' ? 5 : 1;
     minus.addEventListener('click', function () {
@@ -4279,10 +4356,28 @@ function buildPanel() {
     row.appendChild(input);
     row.appendChild(unit);
     row.appendChild(plus);
-    rows.appendChild(row);
+    row.appendChild(count);
+    ROWS.push(row);
+    (o[8] === 'base' || o[8] === 'slant' || o[8] === 'side' ? boxes.More : boxes[o[2]]).appendChild(row);
   }
+  // More goes at the end of Shape, its rows in the order they have
+  let more = document.createElement('button');
+  more.type = 'button';
+  more.className = 'grp more';
+  more.dataset.open = 'More';
+  more.textContent = 'More';
+  more.addEventListener('click', function () {
+    opened.More = !opened.More;
+    syncPanel();
+  });
+  boxes.More.className = 'grpbox';
+  boxes.More.dataset.box = 'More';
+  boxes.Shape.appendChild(more);
+  boxes.Shape.appendChild(boxes.More);
   document.getElementById('odds').addEventListener('click', function () {
     panelopen = !panelopen;
+    opened = {};
+    floored = '';
     syncPanel();
     if (panelopen && window.__cs.ready) {
       countOdds(turnid);
@@ -4336,7 +4431,6 @@ function oddsBlock() {
 
 function syncPanel() {
   let moved = 0;
-  let rows = document.querySelectorAll('#rows .odd');
   for (let i = 0; i < ODDS.length; i++) {
     let o = ODDS[i];
     let off = rowOff(o);
@@ -4344,61 +4438,50 @@ function syncPanel() {
     if (changed) {
       moved++;
     }
-    rows[i].className = 'odd' + (off ? ' off' : '') + (changed ? ' moved' : '');
-    let input = rows[i].querySelector('input');
+    ROWS[i].className = 'odd' + (off ? ' off' : '') + (changed ? ' moved' : '');
+    let input = ROWS[i].querySelector('input');
     if (document.activeElement !== input || String(parseFloat(input.value)) !== String(shown(o))) {
       input.value = String(shown(o));
     }
-    rows[i].querySelector('small').textContent = (off ? o[7] : (o[6] === '' ? o[7] : '')) + (changed ? (o[7] !== '' && (off || o[6] === '') ? ' ' : '') + 'Started at ' + today(o) + (o[4] === 'p' ? '%' : '') + '.' : '');
+    let why = off ? o[7] : (floored === o[1] ? held : '');
+    ROWS[i].querySelector('small').textContent = why + (changed ? (why !== '' ? ' ' : '') + 'Started at ' + today(o) + (o[4] === 'p' ? '%' : '') + '.' : '');
+  }
+  let heads = document.querySelectorAll('#rows button.grp');
+  for (let i = 0; i < heads.length; i++) {
+    let key = heads[i].dataset.open;
+    heads[i].setAttribute('aria-expanded', opened[key] ? 'true' : 'false');
+    heads[i].className = 'grp' + (key === 'More' ? ' more' : '') + (opened[key] ? ' on' : '');
+    document.querySelector("#rows .grpbox[data-box='" + key + "']").hidden = !opened[key];
   }
   let b = document.getElementById('odds');
   b.className = (panelopen ? 'on' : '') + (moved ? ' changed' : '');
   b.setAttribute('aria-expanded', panelopen ? 'true' : 'false');
   document.getElementById('panel').hidden = !panelopen;
-  document.getElementById('moved').textContent = st.b !== 6 || st.r === 1 ? 'This link is from an earlier set of rules, which had no odds to set. Changing a number here moves the sheet to the rules now.' : (moved === 0 ? 'Every number is where it started.' : moved + (moved === 1 ? ' number is' : ' numbers are') + ' changed from where they started; each is outlined. The link carries them.');
+  document.getElementById('moved').textContent = st.b !== 6 || st.r === 1 ? 'This link is from an earlier set of rules, which had no odds to set. Changing a number here moves the sheet to the rules now.' : '';
 }
 
-// the counted readout: the same fixed forms every time, run through the rule with the odds and switches as they are now
+// the counts: the first 365 forms of the sheet number shown, a year of them, run through the rule with the odds and switches as they
+// are now, whatever Pieces, Only these and Forms show
 function countOdds(my) {
   let rule = st.r === 1 ? FIRST : (st.b === 6 ? RULE : st.b === 5 ? EARLIER5 : st.b === 4 ? EARLIER4 : (st.b === 3 ? EARLIER3 : (st.b === 2 ? EARLIER2 : EARLIER)));
   let odds = oddsNow();
-  let c = { n: 0, pieces: [0, 0, 0, 0, 0], blank: 0, kinds: {}, turned: 0, bow: 0, slant: 0, stepped: 0, opp: [0, 0, 0], size: {} };
-  window.__odds = { ready: false, c: c, ms: 0 };
+  let c = { n: 0, forms: [] };
+  window.__odds = { ready: false, c: c, rows: {}, ms: 0 };
   let t0 = performance.now();
   let step = function () {
     if (my !== turnid || !panelopen) {
       return;
     }
     let t = performance.now();
-    while (c.n < COUNTN && performance.now() - t < 30) {
-      let o = rule.run({ hash: tokenHash(COUNTSEED, c.n), tokenId: '0' }, GW, GW, 'none', st.k, [], odds);
+    while (c.n < YEAR && performance.now() - t < 30) {
+      c.forms.push(rule.run({ hash: tokenHash(st.s, c.n), tokenId: '0' }, GW, GW, 'none', st.k, [], odds));
       c.n++;
-      c.pieces[o.pieces]++;
-      let colored = 0;
-      for (let j = 0; j < o.colors.length; j++) {
-        if (o.colors[j].length > 0) {
-          colored++;
-        }
-      }
-      if (colored < o.pieces) {
-        c.blank++;
-      }
-      let kind = o.kind;
-      if (kind === 'plain') {
-        kind = colored === 1 ? 'one' : (colored === 2 ? 'neighbor' : 'run');
-      }
-      c.kinds[kind] = (c.kinds[kind] || 0) + 1;
-      c.turned += o.turn ? 1 : 0;
-      c.bow += o.bow ? 1 : 0;
-      c.slant += o.sl > 0 ? 1 : 0;
-      c.stepped += o.stepped ? 1 : 0;
-      c.opp[o.opp]++;
-      c.size[o.size[0] + ' x ' + o.size[1]] = (c.size[o.size[0] + ' x ' + o.size[1]] || 0) + 1;
     }
-    showCount(c);
-    if (c.n < COUNTN) {
+    if (c.n < YEAR) {
+      document.getElementById('year').textContent = 'Counting the year, ' + c.n + ' of ' + YEAR;
       setTimeout(step, 0);
     } else {
+      showCount(c);
       window.__odds.ms = performance.now() - t0;
       window.__odds.ready = true;
     }
@@ -4406,39 +4489,96 @@ function countOdds(my) {
   step();
 }
 
+// a row's count: how many forms of the year took it, out of how many made that choice at all
+function rowCount(o, forms) {
+  let took = 0;
+  let of = 0;
+  for (let i = 0; i < forms.length; i++) {
+    let f = forms[i];
+    let kind = f.probe[0];
+    let colors = f.probe[1];
+    let blank = f.probe[2];
+    let v = o[1];
+    let all = true;
+    let yes = false;
+    if (o[8] === 'base') {
+      yes = o[3] === 'Base ' + f.size[0] + ' x ' + f.size[1];
+    }
+    if (v === 'turned') {
+      yes = f.turn;
+    }
+    if (o[8] === 'opposite') {
+      yes = f.opp === ['wuntouched', 'wparallel', 'wmirrored'].indexOf(v);
+    }
+    if (v === 'bowed') {
+      yes = f.bow;
+    }
+    if (v === 'slanted') {
+      yes = f.sl > 0;
+    }
+    if (o[8] === 'slant') {
+      all = f.sl > 0;
+      yes = f.sl === 2 * Number(v.slice(-1));
+    }
+    if (o[8] === 'side') {
+      yes = v === 'wchanged' ? f.side === 0 : (v === 'wopposite' ? f.side === 1 : f.side > 1);
+    }
+    if (v === 'stepping') {
+      yes = f.stepped;
+    }
+    if (v === 'divided') {
+      yes = f.lined > 0;
+    }
+    if (o[8] === 'lines') {
+      all = f.lined > 0;
+      yes = f.lined === ['wone', 'wtwo', 'wthree'].indexOf(v) + 1;
+    }
+    if (v === 'blanktwo' || v === 'blankthree' || v === 'blankfour') {
+      all = f.pieces === ['blanktwo', 'blankthree', 'blankfour'].indexOf(v) + 2;
+      yes = blank;
+    }
+    if (v === 'wneighbor' || v === 'wcomplement' || v === 'wwide') {
+      all = colors === 2;
+      yes = kind === ['plain', 'complement', 'wide'][['wneighbor', 'wcomplement', 'wwide'].indexOf(v)];
+    }
+    if (v === 'wrun' || v === 'wsplit') {
+      all = colors === 3;
+      yes = kind === (v === 'wrun' ? 'plain' : 'split-side');
+    }
+    if (v === 'wmono') {
+      all = blank;
+      yes = f.kind === 'monochrome';
+    }
+    if (v === 'takebase') {
+      all = blank && f.kind !== 'monochrome';
+      yes = f.kind === 'blank-base' || f.kind === 'blank-beside';
+    }
+    if (all) {
+      of++;
+      took += yes ? 1 : 0;
+    }
+  }
+  return [took, of];
+}
+
 function showCount(c) {
-  let pc = function (v) {
-    return Math.round(100 * (v || 0) / c.n) + '%';
-  };
-  let words = [['one', 'one piece, one color'], ['neighbor', 'neighbor'], ['complement', 'complement'], ['wide', 'wide neighbor'], ['wide-back', 'wide, around the back'], ['run', 'run'], ['run-back', 'run, around the back'], ['split-side', 'split'], ['monochrome', 'monochrome'], ['blank-base', 'blank took the base color'], ['blank-beside', 'blank took the base color, beside it']];
-  let kinds = [];
-  for (let i = 0; i < words.length; i++) {
-    if (c.kinds[words[i][0]]) {
-      kinds.push(words[i][1] + ' ' + pc(c.kinds[words[i][0]]));
+  let pieces = [0, 0, 0, 0, 0];
+  let blank = 0;
+  for (let i = 0; i < c.forms.length; i++) {
+    pieces[c.forms[i].pieces]++;
+    if (c.forms[i].colors.some(function (x) {
+      return x.length === 0;
+    })) {
+      blank++;
     }
   }
-  for (let k in c.kinds) {
-    let known = false;
-    for (let i = 0; i < words.length; i++) {
-      known = known || words[i][0] === k;
-    }
-    if (!known) {
-      kinds.push(k + ' ' + pc(c.kinds[k]));
-    }
-  }
-  let sizes = [];
+  document.getElementById('year').textContent = 'A year, ' + YEAR + ' forms: one piece ' + pieces[1] + ' \u00b7 two ' + pieces[2] + ' \u00b7 three ' + pieces[3] + ' \u00b7 four ' + pieces[4] + ' \u00b7 a blank showing ' + blank;
+  window.__odds.top = { pieces: pieces, blank: blank };
   for (let i = 0; i < ODDS.length; i++) {
-    if (ODDS[i][8] === 'base') {
-      let name = ODDS[i][3].replace('Base ', '');
-      sizes.push(name + ' ' + pc(c.size[name]));
-    }
+    let n = rowCount(ODDS[i], c.forms);
+    window.__odds.rows[ODDS[i][1]] = n;
+    ROWS[i].querySelector('.count').textContent = n[0] + ' of ' + n[1];
   }
-  document.getElementById('readout').textContent = 'Counted from the rule over ' + (c.n < COUNTN ? c.n + ' of ' : '') + COUNTN.toLocaleString('en-US') + ' forms (always the same ' + COUNTN.toLocaleString('en-US') + ', not this sheet), with the switches and odds as they are now' + (c.n < COUNTN ? ', still counting' : '') + '.\n'
-    + 'Pieces: one ' + pc(c.pieces[1]) + ', two ' + pc(c.pieces[2]) + ', three ' + pc(c.pieces[3]) + ', four ' + pc(c.pieces[4]) + '.\n'
-    + 'A blank piece showing: ' + pc(c.blank) + '.\n'
-    + 'Coloring: ' + kinds.join(', ') + '.\n'
-    + 'Shape: turned ' + pc(c.turned) + ', bow ' + pc(c.bow) + ', slant ' + pc(c.slant) + ', stepped ' + pc(c.stepped) + '. Opposite side: untouched ' + pc(c.opp[0]) + ', parallel ' + pc(c.opp[1]) + ', mirrored ' + pc(c.opp[2]) + '.\n'
-    + 'Base: ' + sizes.join(', ') + '.';
 }
 
 function readHash() {
@@ -4804,14 +4944,23 @@ function render() {
 
   let grid = document.getElementById('grid');
   grid.innerHTML = '';
-  grid.className = st.c ? '' : 'hide';
+  grid.className = (st.c ? '' : 'hide') + (st.n === YEAR ? ' year' : '');
   let width = grid.clientWidth;
   let cols = Math.max(3, Math.min(8, Math.floor(width / 170)));
   let dpr = window.devicePixelRatio || 1;
   // each square is a whole number of device pixels per unit; the white between squares is a tenth of a square
   let q = Math.max(1, Math.floor(width * dpr / (cols + (cols - 1) / 10) / CROP));
   let gap = Math.round(CROP * q / dpr / 10);
-  grid.style.gridTemplateColumns = 'repeat(' + cols + ', ' + (CROP * q / dpr) + 'px)';
+  let px = CROP * q / dpr;
+  // the year: small, no captions, 7 across on a phone and more on a wide screen; drawn at the next whole number of pixels per unit
+  // above the square's size and shown at the square's size
+  if (st.n === YEAR) {
+    cols = Math.max(7, Math.floor(width / 64));
+    px = Math.floor(width / (cols + (cols - 1) / 10));
+    q = Math.max(1, Math.ceil(px * dpr / CROP));
+    gap = Math.max(2, Math.round(px / 10));
+  }
+  grid.style.gridTemplateColumns = 'repeat(' + cols + ', ' + px + 'px)';
   grid.style.columnGap = gap + 'px';
   grid.style.rowGap = Math.round(gap / 2) + 'px';
   lastkey = layoutKey();
@@ -4830,13 +4979,17 @@ function render() {
         let o = rule.run({ hash: hash, tokenId: '0' }, GW * q, GW * q, st.f, st.k, only, odds);
         if (o.drawn) {
           made++;
-          addCell(grid, o, hash, made, q, dpr);
+          addCell(grid, o, hash, made, q, dpr, px);
         }
       }
       window.__cs.tried = i;
       if (made < st.n && i < (only.length ? (made === 0 ? NONE : LOOK) : 1e9)) {
+        if (st.n === YEAR) {
+          document.getElementById('short').textContent = 'Drawing the year, ' + made + ' of ' + YEAR;
+        }
         setTimeout(chunk, 0);
       } else {
+        document.getElementById('short').textContent = '';
         if (made < st.n) {
           document.getElementById('short').textContent = (made === 0 ? 'No forms' : 'Only ' + made + (made === 1 ? ' form' : ' forms')) + ' of this kind in the first ' + i + ' looked at. Try Pieces: All.';
         }
@@ -4851,13 +5004,13 @@ function render() {
   chunk();
 }
 
-function addCell(grid, o, hash, num, q, dpr) {
+function addCell(grid, o, hash, num, q, dpr, px) {
   let size = CROP * q;
   let cv = document.createElement('canvas');
   cv.width = size;
   cv.height = size;
-  cv.style.width = (size / dpr) + 'px';
-  cv.style.height = (size / dpr) + 'px';
+  cv.style.width = px + 'px';
+  cv.style.height = px + 'px';
   cv.getContext('2d').drawImage(drawingContext.canvas, OFF * q, OFF * q, size, size, 0, 0, size, size);
 
   // where each piece sits on screen, so the numbers read left to right or top to bottom
