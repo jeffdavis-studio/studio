@@ -310,6 +310,550 @@ function setup() {
 
   // a color for each piece, drawn from R after the form so a color rule can never move a form
   // positions 1 to the palette's length along the strip, 0 a blank piece; the base is in every form
+  // the odds, each written once: the color type for each number of pieces, a weight for mono, similar and contrast
+  let monotwo = odds.monotwo;
+  let similartwo = odds.similartwo;
+  let contrasttwo = odds.contrasttwo;
+  let monothree = odds.monothree;
+  let similarthree = odds.similarthree;
+  let contrastthree = odds.contrastthree;
+  let monofour = odds.monofour;
+  let similarfour = odds.similarfour;
+  let contrastfour = odds.contrastfour;
+  // how often a similar or contrast form of three or four pieces has a blank piece; mono always has one
+  let blanks = odds.blanks;
+  // how often a blank piece takes the base color
+  let takebase = odds.takebase;
+  base = R.random_int(1, palette.length);
+  // the color type, one pick by the weights for the number of pieces
+  let wmono = monotwo;
+  let wsimilar = similartwo;
+  let wcontrast = contrasttwo;
+  if (shapes.length === 3) {
+    wmono = monothree;
+    wsimilar = similarthree;
+    wcontrast = contrastthree;
+  }
+  if (shapes.length === 4) {
+    wmono = monofour;
+    wsimilar = similarfour;
+    wcontrast = contrastfour;
+  }
+  kind = 'one';
+  if (shapes.length > 1) {
+    let type = R.random_num(0, wmono + wsimilar + wcontrast);
+    kind = 'similar';
+    if (type < wmono) {
+      kind = 'mono';
+    }
+    if (type >= wmono + wsimilar && wcontrast > 0) {
+      kind = 'contrast';
+    }
+  }
+  // a blank piece: mono always has one; similar and contrast have one that often on three or four pieces, never on two
+  let blank = kind === 'mono';
+  if (kind !== 'mono' && shapes.length > 2) {
+    blank = R.random_bool(blanks);
+  }
+  // the pieces left to color
+  let count = shapes.length;
+  if (blank) {
+    count--;
+  }
+  // the wall: a run or a neighbor stays on one side of it, and the wall color itself can end one on either side
+  let wall = 9;
+  let first = 1;
+  let last = palette.length;
+  if (base < wall) {
+    last = wall;
+  }
+  if (base > wall) {
+    first = wall;
+  }
+  if (base === wall) {
+    if (R.random_bool(0.5)) {
+      last = wall;
+    } else {
+      first = wall;
+    }
+  }
+  // round the back: the open end of the base's side carries on past the end of the strip as far as the wall again, counted as if 1 followed 27
+  let before = first;
+  let after = last;
+  if (first === 1) {
+    before = wall - palette.length;
+  }
+  if (last === palette.length) {
+    after = wall + palette.length;
+  }
+  // the complement, your eight pairs: the color 14 along, 1-15 to 8-22; yellow and its old partner, 10 to 14 and 24 on, have none
+  let comp = 0;
+  if (base <= 8) {
+    comp = base + 14;
+  }
+  if (base > 14 && base <= 8 + 14) {
+    comp = base - 14;
+  }
+  // a split takes the colors either side of the complement, and both must still have a complement themselves: bases 2 to 7 and 16 to 21
+  let split = (base > 1 && base < 8) || (base > 15 && base < 8 + 14);
+  // contrast is the complement on two colors and the split on three, where the base has one; a form that cannot have it is similar
+  if (kind === 'contrast' && ((count === 2 && comp === 0) || (count === 3 && !split) || count === 4)) {
+    kind = 'similar';
+  }
+  probe = [kind, count, blank];
+  // the colors: mono and one color are the base on every colored piece
+  let picks = [];
+  for (let i = 0; i < count; i++) {
+    picks.push(base);
+  }
+  // similar, two colors: a neighbor two to seven steps from the base on its side of the wall, round the back too; one even draw across the places there (up to six below, six above)
+  if (kind === 'similar' && count === 2) {
+    let below = min(6, max(0, base - before - 1));
+    let above = min(6, max(0, after - base - 1));
+    let far = R.random_int(1, below + above);
+    picks = [base, base - 1 - far];
+    if (far > below) {
+      picks = [base, base + 1 + far - below];
+    }
+  }
+  // similar, three colors two steps apart, round the back too; four colors at single steps, never round the back, so 27 and 1 are never in one form
+  if (kind === 'similar' && count > 2) {
+    let apart = 2;
+    let low = before;
+    let high = after;
+    if (count === 4) {
+      apart = 1;
+      low = first;
+      high = last;
+    }
+    let spot = R.random_int(max(0, ceil((base + (count - 1) * apart - high) / apart)), min(count - 1, floor((base - low) / apart)));
+    picks = [];
+    for (let i = 0; i < count; i++) {
+      picks.push(base + (i - spot) * apart);
+    }
+  }
+  // contrast: the complement, or the split side by side with the base at either end
+  if (kind === 'contrast' && count === 2) {
+    picks = [base, comp];
+  }
+  if (kind === 'contrast' && count === 3) {
+    picks = [base, comp - 1, comp + 1];
+    if (R.random_bool(0.5)) {
+      picks = [comp - 1, comp + 1, base];
+    }
+  }
+  // past the end each color is the one it is: 28 is 1, 0 is 27
+  for (let i = 0; i < count; i++) {
+    picks[i] = (picks[i] + palette.length - 1) % palette.length + 1;
+  }
+  // across the pieces in either direction
+  if (R.random_bool(0.5)) {
+    picks.reverse();
+  }
+  // the blank: first or last, and with two colors also between them
+  // blank or base: unless the form is mono its piece takes the base color that often; with three colors it goes in next to the base piece
+  if (blank) {
+    let place = 0;
+    if (count === 2) {
+      place = R.random_int(0, count);
+    } else {
+      place = count * R.random_int(0, 1);
+    }
+    let piece = 0;
+    if (kind !== 'mono' && R.random_bool(takebase)) {
+      piece = base;
+      if (count === 3) {
+        place = picks.indexOf(base);
+      }
+    }
+    picks.splice(place, 0, piece);
+  }
+  // each piece its color and that color's opacity
+  colors = [];
+  opacities = [];
+  for (let j = 0; j < picks.length; j++) {
+    colors.push([]);
+    opacities.push(0);
+    if (picks[j] > 0) {
+      colors[j] = palette[picks[j] - 1];
+      opacities[j] = opacity[picks[j] - 1];
+    }
+  }
+  // mono: the base on every piece, each a step of 0.15 or 0.3 under the last, none under 0.3, in sequence either direction
+  if (mono && shapes.length > 1) {
+    let runs = [];
+    for (let d = 1; d <= 2; d++) {
+      for (let lo = 0; lo + (shapes.length - 1) * d <= 4; lo++) {
+        runs.push([lo, d]);
+      }
+    }
+    let run = R.random_choice(runs);
+    for (let j = 0; j < shapes.length; j++) {
+      colors[j] = palette[base - 1];
+      opacities[j] = opacity[base - 1] - 0.15 * (run[0] + j * run[1]);
+    }
+    if (R.random_bool(0.5)) {
+      opacities.reverse();
+    }
+  }
+  window.$features = {
+    'Date': new Date(Date.UTC(2027, 0, 1 + Number(tokenData.tokenId) % 1000000)).toLocaleDateString('en-US',
+      { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' })
+  };
+}
+
+function draw() {
+  // paper on screen, white in the print file
+  colorMode(RGB);
+  background(paper);
+  if (saving) {
+    background(255);
+  }
+  if (grid) {
+    stroke(225);
+    strokeWeight(1);
+    for (let i = 0; i <= gw; i++) {
+      line(i * unit, 0, i * unit, h);
+    }
+    for (let i = 0; i <= gh; i++) {
+      line(0, i * unit, w, i * unit);
+    }
+  }
+  colorMode(HSB);
+  stroke(0);
+  strokeWeight(unit / 2);
+  push();
+  translate(w / 2, w / 2);
+  if (turn) {
+    rotate(HALF_PI);
+  }
+  if (flipu) {
+    scale(-1, 1);
+  }
+  if (flipv) {
+    scale(1, -1);
+  }
+  translate(-du * unit / 2, -dv * unit / 2);
+  // pieces and dividing lines, held inside the form
+  push();
+  beginClip();
+  outline();
+  endClip();
+  noStroke();
+  for (let j = 0; j < shapes.length; j++) {
+    if (colors[j].length > 0) {
+      fill(colors[j][0], colors[j][1], colors[j][2], opacities[j]);
+      beginShape();
+      for (let i = 0; i < shapes[j].length; i++) {
+        vertex(shapes[j][i][0] * unit, shapes[j][i][1] * unit);
+      }
+      endShape(CLOSE);
+    }
+  }
+  stroke(0);
+  for (let j = 1; j < shapes.length; j++) {
+    line(shapes[j][0][0] * unit, shapes[j][0][1] * unit, shapes[j][1][0] * unit, shapes[j][1][1] * unit);
+  }
+  pop();
+  outline();
+  pop();
+  noLoop();
+}
+
+function outline() {
+  beginShape();
+  for (let i = 0; i < lpts.length; i++) {
+    vertex(lpts[i][0] * unit, lpts[i][1] * unit);
+  }
+  vertex(rpts[1][0] * unit, rpts[1][1] * unit);
+  vertex(rpts[0][0] * unit, rpts[0][1] * unit);
+  endShape(CLOSE);
+}
+
+function keyPressed() {
+  // the print file, the 8.5 in square at 360 pixels to the inch
+  if (key === 's') {
+    grid = false;
+    saving = true;
+    pixelDensity(1);
+    w = 3060;
+    h = 3060;
+    unit = w / gw;
+    resizeCanvas(w, h);
+    redraw();
+    saveCanvas(tokenData.hash, 'png');
+    saving = false;
+    pixelDensity(displayDensity());
+    w = min(windowWidth, windowHeight * gw / gh);
+    h = w * gh / gw;
+    unit = w / gw;
+    resizeCanvas(w, h);
+    redraw();
+  }
+  if (key === 'g') {
+    grid = !grid;
+    redraw();
+  }
+}
+
+class Random {
+  constructor(hash) {
+    this.useA = false;
+    let sfc32 = function (uint128Hex) {
+      let a = parseInt(uint128Hex.substr(0, 8), 16);
+      let b = parseInt(uint128Hex.substr(8, 8), 16);
+      let c = parseInt(uint128Hex.substr(16, 8), 16);
+      let d = parseInt(uint128Hex.substr(24, 8), 16);
+      return function () {
+        a |= 0;
+        b |= 0;
+        c |= 0;
+        d |= 0;
+        let t = (((a + b) | 0) + d) | 0;
+        d = (d + 1) | 0;
+        a = b ^ (b >>> 9);
+        b = (c + (c << 3)) | 0;
+        c = (c << 21) | (c >>> 11);
+        c = (c + t) | 0;
+        return (t >>> 0) / 4294967296;
+      };
+    };
+    this.prngA = new sfc32(warmed(hash, 0));
+    this.prngB = new sfc32(warmed(hash, 1));
+  }
+  random_dec() {
+    this.useA = !this.useA;
+    return this.useA ? this.prngA() : this.prngB();
+  }
+  random_num(a, b) {
+    return a + (b - a) * this.random_dec();
+  }
+  random_int(a, b) {
+    return Math.floor(this.random_num(a, b + 1));
+  }
+  random_bool(p) {
+    return this.random_dec() < p;
+  }
+  random_choice(list) {
+    return list[this.random_int(0, list.length - 1)];
+  }
+}
+
+setup();
+let made = { pieces: shapes.length, drawn: false, probe: probe, lined: lined, side: side, colors: colors, kind: kind, size: size, turn: turn, opp: opp, bow: bow, sl: sl, stepped: stepped };
+if ((want === '0' || want.indexOf(String(shapes.length)) >= 0) && (only.length === 0 || only.indexOf(kind) >= 0)) {
+  draw();
+  made = { pieces: shapes.length, drawn: true, shapes: shapes, colors: colors, palette: palette, opacity: opacity, turn: turn, flipu: flipu, flipv: flipv, du: du, dv: dv, unit: unit, w: w, kind: kind, base: base };
+}
+return made;
+
+} };
+// the rules and odds as published 12/28 11:25 (the tree, blank before the color type), kept so links made then (b=7) still draw their sheet
+let EARLIER7 = { run: function (tokenData, windowWidth, windowHeight, want, on, only, odds) {
+let kind, base, probe = [], lined = 0;
+let R, w, h, unit, size, du, dv, turn, flipu, flipv, opp, sl, bow, lines;
+let c, k, cx, cy, r, lpts, rpts, side, stepped, span, full, n, step, shapes, colors, opacities;
+let palette = [[0, 86, 93], [13, 100, 99], [21, 100, 99], [28, 100, 98], [34, 100, 99], [40, 100, 100], [45, 100, 100], [51, 100, 100], [56, 100, 100], [72, 100, 97], [81, 100, 92], [91, 100, 85], [130, 84, 80], [155, 80, 83], [182, 86, 88], [190, 100, 96], [195, 94, 94], [200, 93, 91], [203, 100, 86], [208, 100, 83], [213, 100, 78], [230, 73, 69], [249, 57, 70], [269, 57, 69], [286, 56, 68], [309, 64, 70], [324, 74, 83]];
+let paper = [249, 247, 244];
+let opacity = [0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9];
+let gw = 54;
+let gh = 54;
+let cap = 4;
+let marginx = 9;
+let marginy = 9;
+let rise = 2;
+let sizes = [[24, 24], [28, 20], [20, 28], [32, 18], [18, 32], [36, 16], [16, 36]];
+let grid = false;
+let saving = false;
+let mono = false;
+// the number of pieces, a weight for one, two, three and four
+let pone = odds.pone;
+let ptwo = odds.ptwo;
+let pthree = odds.pthree;
+let pfour = odds.pfour;
+
+function setup() {
+  R = new Random(tokenData.hash);
+  w = min(windowWidth, windowHeight * gw / gh);
+  h = w * gh / gw;
+  unit = w / gw;
+  createCanvas(w, h);
+  noFill();
+  strokeCap(SQUARE);
+  strokeJoin(MITER);
+
+  // base rectangle; turned, the top and bottom are the sides that change
+  size = R.random_choice(sizes);
+  turn = R.random_bool(0.5);
+  du = size[0];
+  dv = size[1];
+  if (turn) {
+    [du, dv] = [dv, du];
+  }
+  flipu = R.random_bool(0.5);
+  flipv = R.random_bool(0.5);
+
+  // opposite side: 0 untouched, 1 parallel, 2 mirrored
+  opp = R.random_int(0, 2);
+
+  // largest slant: a third of the width or 8 units; with both sides slanted, (du - slant) * dv stays above 432
+  let most = min(4, floor(du / 6));
+  if (opp > 0) {
+    most = min(most, ceil((du - 432 / dv) / 2) - 1);
+  }
+
+  // dividing lines, bow and slant; drawn again while all three are absent
+  lines = 0;
+  bow = false;
+  sl = 0;
+  while (lines === 0 && !bow && sl === 0) {
+    let pick = R.random_num(0, pone + ptwo + pthree + pfour);
+    if (pick >= pone) {
+      lines = 1;
+    }
+    if (pick >= pone + ptwo) {
+      lines = 2;
+    }
+    if (pick >= pone + ptwo + pthree) {
+      lines = 3;
+    }
+    bow = R.random_bool(0.4);
+    // no bow into the margin
+    if (du / 2 + rise > (turn ? gh / 2 - marginy : gw / 2 - marginx)) {
+      bow = false;
+    }
+    if (R.random_bool(0.5)) {
+      sl = 2 * R.random_int(1, most);
+    }
+  }
+
+  lined = lines;
+  // changed side as points: the slant, or an arc that rises from it, its center k side lengths from the middle
+  lpts = [[0, 0], [sl, dv]];
+  if (bow) {
+    c = dist(0, 0, sl, dv);
+    k = (c * c / 4 - rise * rise) / (2 * rise * c);
+    cx = sl / 2 + k * dv;
+    cy = dv / 2 - k * sl;
+    r = dist(0, 0, cx, cy);
+    let a0 = atan2(0 - cy, 0 - cx);
+    let da = atan2(dv - cy, sl - cx) - a0;
+    if (da > PI) {
+      da -= TWO_PI;
+    }
+    lpts = [];
+    for (let i = 0; i <= 48; i++) {
+      lpts.push([cx + r * cos(a0 + da * i / 48), cy + r * sin(a0 + da * i / 48)]);
+    }
+  }
+
+  // opposite side, always a line: one curve at most
+  rpts = [[du, 0], [du, dv]];
+  if (opp === 1) {
+    rpts = [[du - sl, 0], [du, dv]];
+  }
+  if (opp === 2) {
+    rpts = [[du, 0], [du - sl, dv]];
+  }
+
+  // side that slides into the form: 0 changed, 1 opposite, 2 and 3 the other two; a bow does not slide
+  side = R.random_int(0, 3);
+  if (bow && side === 0) {
+    side = R.random_int(1, 3);
+  }
+  stepped = R.random_bool(0.5);
+
+  // sliding distance, along the short edge when the form slants
+  span = dv;
+  full = dv;
+  if (side < 2) {
+    full = du;
+    span = du - sl;
+    if (opp === 2) {
+      span = du - 2 * sl;
+    }
+  }
+
+  // equal pieces in whole units, 4 or more unless the side is 16: thirds try quarters, quarters try thirds, then halves
+  n = lines + 1;
+  if (n > 2 && (span % n !== 0 || (span / n < 4 && full > 16))) {
+    n = 7 - n;
+  }
+  if (span % n !== 0 || (span / n < 4 && full > 16)) {
+    n = 2;
+  }
+
+  // steps of 4 units, up to the halfway mark
+  step = 4;
+  if (lines > 0 && stepped) {
+    lines = min(lines, floor(span / step / 2));
+  }
+  if (lines > 0 && !stepped) {
+    step = span / n;
+    lines = n - 1;
+  }
+
+  // pieces as closed shapes; the first two points of each are its dividing line
+  shapes = [];
+  for (let j = 0; j <= lines; j++) {
+    let pts = [];
+    if (side === 0) {
+      pts.push([lpts[0][0] + j * step, 0]);
+      pts.push([lpts[1][0] + j * step, dv]);
+      if (j < lines) {
+        pts.push([lpts[1][0] + (j + 1) * step, dv]);
+        pts.push([lpts[0][0] + (j + 1) * step, 0]);
+      } else {
+        pts.push([rpts[1][0], dv]);
+        pts.push([rpts[0][0], 0]);
+      }
+    }
+    if (side === 1) {
+      pts.push([rpts[0][0] - j * step, 0]);
+      pts.push([rpts[1][0] - j * step, dv]);
+      if (j < lines) {
+        pts.push([rpts[1][0] - (j + 1) * step, dv]);
+        pts.push([rpts[0][0] - (j + 1) * step, 0]);
+      } else {
+        for (let i = lpts.length - 1; i >= 0; i--) {
+          pts.push(lpts[i]);
+        }
+      }
+    }
+    // a band from height v0 to v1
+    if (side > 1) {
+      let v0 = j * step;
+      let v1 = (j + 1) * step;
+      if (j === lines) {
+        v1 = dv;
+      }
+      if (side === 3) {
+        v0 = dv - v0;
+        v1 = dv - v1;
+      }
+      let x0 = rpts[0][0] + (rpts[1][0] - rpts[0][0]) * v0 / dv;
+      let x1 = rpts[0][0] + (rpts[1][0] - rpts[0][0]) * v1 / dv;
+      if (bow) {
+        let a0 = PI - asin((v0 - cy) / r);
+        let a1 = PI - asin((v1 - cy) / r);
+        pts.push([cx + r * cos(a0), v0]);
+        pts.push([x0, v0]);
+        pts.push([x1, v1]);
+        for (let i = 0; i < 48; i++) {
+          pts.push([cx + r * cos(a1 + (a0 - a1) * i / 48), cy + r * sin(a1 + (a0 - a1) * i / 48)]);
+        }
+      } else {
+        pts.push([sl * v0 / dv, v0]);
+        pts.push([x0, v0]);
+        pts.push([x1, v1]);
+        pts.push([sl * v1 / dv, v1]);
+      }
+    }
+    shapes.push(pts);
+  }
+
+  // a color for each piece, drawn from R after the form so a color rule can never move a form
+  // positions 1 to the palette's length along the strip, 0 a blank piece; the base is in every form
   // the odds, each written once: how often a form of two pieces or more has a blank piece
   let blanks = odds.blanks;
   // the color type for each number of pieces, a weight for mono, similar and contrast; two pieces have no mono, since with a blank they are one color
@@ -653,6 +1197,7 @@ if ((want === '0' || want.indexOf(String(shapes.length)) >= 0) && (only.length =
 return made;
 
 } };
+let ODDS7 = [["p1", "pone", "Pieces", "One", "w", 3, "", "", "pieces"], ["p2", "ptwo", "Pieces", "Two", "w", 2, "", "", "pieces"], ["p3", "pthree", "Pieces", "Three", "w", 2, "", "", "pieces"], ["p4", "pfour", "Pieces", "Four", "w", 2, "", "", "pieces"], ["bk", "blanks", "Blank", "Blank", "p", 0.5, "", "", ""], ["s2", "similartwo", "Two pieces", "Similar", "w", 2, "", "", "two"], ["c2", "contrasttwo", "Two pieces", "Contrast", "w", 1, "", "", "two"], ["m3", "monothree", "Three pieces", "Mono", "w", 1, "", "", "three"], ["s3", "similarthree", "Three pieces", "Similar", "w", 2, "", "", "three"], ["c3", "contrastthree", "Three pieces", "Contrast", "w", 1, "", "", "three"], ["m4", "monofour", "Four pieces", "Mono", "w", 1, "", "", "four"], ["s4", "similarfour", "Four pieces", "Similar", "w", 2, "", "", "four"], ["c4", "contrastfour", "Four pieces", "Contrast", "w", 1, "", "", "four"], ["tb", "takebase", "Blank or base", "Blank takes the base", "p", 0.5, "", "", ""]];
 // the rules and odds as published 12/28 morning (Shape, Dividers and Coloring groups), kept so links made then (b=6) still draw their sheet
 let EARLIER6 = { run: function (tokenData, windowWidth, windowHeight, want, on, only, odds) {
 let kind, base, probe = [], lined = 0;
@@ -4612,7 +5157,7 @@ let THEN4 = [["c", "complements", "Complements", "his", ["complement"]], ["m", "
 let THEN5 = [["c", "complements", "Complements", "his", ["complement"]], ["m", "splitbetween", "Split, base between", "his", ["split-between"]], ["s", "splitside", "Split, side by side", "his", ["split-side"]], ["w", "wide", "Wide neighbors", "his", ["wide"]], ["a", "blankbase", "Blank as base", "his", ["blank-base"]], ["j", "blankbeside", "Beside base on runs and splits", "his", ["blank-beside"]], ["e", "monochrome", "Monochrome", "his", ["monochrome"]]];
 // the odds, the decision tree in order: link code, the rule's variable, its step, the words, p a percent or w a weight, the start value,
 // the switches it needs, a note when greyed, the set of weights that are one pick
-let ODDS = [["p1", "pone", "Pieces", "One", "w", 3, "", "", "pieces"], ["p2", "ptwo", "Pieces", "Two", "w", 2, "", "", "pieces"], ["p3", "pthree", "Pieces", "Three", "w", 2, "", "", "pieces"], ["p4", "pfour", "Pieces", "Four", "w", 2, "", "", "pieces"], ["bk", "blanks", "Blank", "Blank", "p", 0.5, "", "", ""], ["s2", "similartwo", "Two pieces", "Similar", "w", 2, "", "", "two"], ["c2", "contrasttwo", "Two pieces", "Contrast", "w", 1, "", "", "two"], ["m3", "monothree", "Three pieces", "Mono", "w", 1, "", "", "three"], ["s3", "similarthree", "Three pieces", "Similar", "w", 2, "", "", "three"], ["c3", "contrastthree", "Three pieces", "Contrast", "w", 1, "", "", "three"], ["m4", "monofour", "Four pieces", "Mono", "w", 1, "", "", "four"], ["s4", "similarfour", "Four pieces", "Similar", "w", 2, "", "", "four"], ["c4", "contrastfour", "Four pieces", "Contrast", "w", 1, "", "", "four"], ["tb", "takebase", "Blank or base", "Blank takes the base", "p", 0.5, "", "", ""]];
+let ODDS = [["p1", "pone", "Pieces", "One", "w", 3, "", "", "pieces"], ["p2", "ptwo", "Pieces", "Two", "w", 2, "", "", "pieces"], ["p3", "pthree", "Pieces", "Three", "w", 2, "", "", "pieces"], ["p4", "pfour", "Pieces", "Four", "w", 2, "", "", "pieces"], ["m2", "monotwo", "Two pieces", "Mono", "w", 1, "", "", "two"], ["s2", "similartwo", "Two pieces", "Similar", "w", 2, "", "", "two"], ["c2", "contrasttwo", "Two pieces", "Contrast", "w", 1, "", "", "two"], ["m3", "monothree", "Three pieces", "Mono", "w", 1, "", "", "three"], ["s3", "similarthree", "Three pieces", "Similar", "w", 2, "", "", "three"], ["c3", "contrastthree", "Three pieces", "Contrast", "w", 1, "", "", "three"], ["m4", "monofour", "Four pieces", "Mono", "w", 1, "", "", "four"], ["s4", "similarfour", "Four pieces", "Similar", "w", 2, "", "", "four"], ["c4", "contrastfour", "Four pieces", "Contrast", "w", 1, "", "", "four"], ["bk", "blanks", "Blank on 3 or 4 pieces, not mono", "Blank on 3 or 4 pieces, not mono", "p", 0.5, "", "", ""], ["tb", "takebase", "Blank or base", "Blank takes the base", "p", 0.5, "", "", ""]];
 let PALETTE = [[0, 86, 93], [13, 100, 99], [21, 100, 99], [28, 100, 98], [34, 100, 99], [40, 100, 100], [45, 100, 100], [51, 100, 100], [56, 100, 100], [72, 100, 97], [81, 100, 92], [91, 100, 85], [130, 84, 80], [155, 80, 83], [182, 86, 88], [190, 100, 96], [195, 94, 94], [200, 93, 91], [203, 100, 86], [208, 100, 83], [213, 100, 78], [230, 73, 69], [249, 57, 70], [269, 57, 69], [286, 56, 68], [309, 64, 70], [324, 74, 83]];
 let OPACITY = [0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9];
 let PAPER = [249, 247, 244];
@@ -4643,10 +5188,10 @@ let NONE = 800;
 let CROP = GW;
 let OFF = 0;
 // f: the piece counts shown, digits together (24 is two and four pieces), 0 for all
-// k: the letters of the switches that are on; o: Only these; r: 1 only for a first-rule link; b: 7 the rules now, 6, 5, 4, 3, 2 and 1 links from before them
+// k: the letters of the switches that are on; o: Only these; r: 1 only for a first-rule link; b: 8 the rules now, 7, 6, 5, 4, 3, 2 and 1 links from before them
 // p: the odds changed in the panel, by the rule's variable, in the panel's units (a percent 0 to 100, a weight 0 to 20); the rest are today's
 // p6: the odds of a b=6 link, by that page's variables, kept only so the link draws what it drew
-let st = { s: 0, n: 24, f: '0', r: 0, c: 1, k: OPENS, o: 0, b: 7, p: {}, p6: {} };
+let st = { s: 0, n: 24, f: '0', r: 0, c: 1, k: OPENS, o: 0, b: 8, p: {}, p6: {}, p7: {} };
 // his Random class steps two generators 500,000 times from the hash before its first draw; the state after that is kept here per hash,
 // so a sheet redrawn under new odds starts each form from it (tools/year-check.mjs proves it gives the form a fresh Random gives)
 let WARMED = {};
@@ -4722,16 +5267,16 @@ function hashOf() {
   if (st.r === 1) {
     return '#s=' + st.s + '&n=' + st.n + '&f=' + st.f + '&r=1&c=' + st.c;
   }
-  if (st.b === 7) {
-    return '#s=' + st.s + '&n=' + st.n + '&f=' + st.f + '&c=' + st.c + '&b=7' + (oddsLink() === '' ? '' : '&p=' + oddsLink());
+  if (st.b >= 7) {
+    return '#s=' + st.s + '&n=' + st.n + '&f=' + st.f + '&c=' + st.c + '&b=' + st.b + (oddsLink() === '' ? '' : '&p=' + oddsLink());
   }
   return '#s=' + st.s + '&n=' + st.n + '&f=' + st.f + '&c=' + st.c + '&k=' + (st.k === '' ? '0' : st.k) + (st.o ? 'o' : '') + (st.b > 1 ? '&b=' + st.b : '') + (oddsLink() === '' ? '' : '&p=' + oddsLink());
 }
 
 // the changed odds as the link carries them: code-value, joined by _ ; today's values are left out
 function oddsLink() {
-  let list = st.b === 6 ? ODDS6 : ODDS;
-  let p = st.b === 6 ? st.p6 : st.p;
+  let list = st.b === 6 ? ODDS6 : (st.b === 7 ? ODDS7 : ODDS);
+  let p = st.b === 6 ? st.p6 : (st.b === 7 ? st.p7 : st.p);
   let a = [];
   for (let i = 0; i < list.length; i++) {
     if (p[list[i][1]] !== undefined) {
@@ -4752,8 +5297,8 @@ function shown(o) {
 
 // the numbers the rule reads: today's value exactly as the code has it unless the panel changed it
 function oddsNow() {
-  let list = st.b === 6 ? ODDS6 : ODDS;
-  let p = st.b === 6 ? st.p6 : st.p;
+  let list = st.b === 6 ? ODDS6 : (st.b === 7 ? ODDS7 : ODDS);
+  let p = st.b === 6 ? st.p6 : (st.b === 7 ? st.p7 : st.p);
   let odds = {};
   for (let i = 0; i < list.length; i++) {
     let o = list[i];
@@ -4785,7 +5330,7 @@ function setOdd(o, v) {
       return;
     }
   }
-  if (st.r === 1 || st.b !== 7) {
+  if (st.r === 1 || st.b !== 8) {
     rulesNow();
   }
   if (v === today(o) || (o[4] === 'p' && Math.abs(v / 100 - o[5]) < 1e-9)) {
@@ -4809,8 +5354,8 @@ function rowOff(o) {
   return true;
 }
 
-// the box, the decision tree in order: Pieces (four rows), Blank, then a section per number of pieces with its color rows, closed
-// to one line of its counts until tapped, then Blank takes the base, then the year's totals. A row is name, minus, the number, plus,
+// the box, the decision tree in order: Pieces (four rows), then a section per number of pieces with its color rows, closed to one
+// line of its counts until tapped, then Blank (the similar and contrast forms of three or four pieces), Blank takes the base, the year's totals. A row is name, minus, the number, plus,
 // and its count out of the year
 let ROWS = [];
 // each section's counts for its closed line, from the last count of the year
@@ -4993,7 +5538,7 @@ function syncPanel() {
   b.className = (panelopen ? 'on' : '') + (moved ? ' changed' : '');
   b.setAttribute('aria-expanded', panelopen ? 'true' : 'false');
   document.getElementById('panel').hidden = !panelopen;
-  document.getElementById('moved').textContent = st.b !== 7 || st.r === 1 ? 'This link is from an earlier set of rules, so the box shows the rules now and counts nothing. Changing a number here moves the sheet to the rules now.' : '';
+  document.getElementById('moved').textContent = st.b !== 8 || st.r === 1 ? 'This link is from an earlier set of rules, so the box shows the rules now and counts nothing. Changing a number here moves the sheet to the rules now.' : '';
 }
 
 // the counts: the first 365 forms of the sheet number shown, a year of them, run through the rule with the odds and switches as they
@@ -5004,7 +5549,7 @@ function countOdds(my) {
   window.__odds = { ready: false, c: c, rows: {}, ms: 0 };
   let t0 = performance.now();
   // a link from an earlier set of rules: the box shows the numbers of the rules now and counts nothing
-  if (st.b !== 7 || st.r === 1) {
+  if (st.b !== 8 || st.r === 1) {
     for (let i = 0; i < ROWS.length; i++) {
       ROWS[i].querySelector('.count').textContent = '\u2013';
     }
@@ -5037,9 +5582,9 @@ function countOdds(my) {
   step();
 }
 
-// a row's count: how many forms of the year took it, out of how many made that choice at all. Pieces are out of the year; Blank out of
-// the forms of two pieces or more; a color row out of the forms of its number of pieces; Blank takes the base out of the blanks that
-// could (a form that is not mono)
+// a row's count: how many forms of the year took it, out of how many made that choice at all. Pieces are out of the year; a color row
+// out of the forms of its number of pieces; Blank out of the similar and contrast forms of three or four pieces; Blank takes the base
+// out of the blanks that could (a form that is not mono)
 function rowCount(o, forms) {
   let took = 0;
   let of = 0;
@@ -5054,7 +5599,7 @@ function rowCount(o, forms) {
       yes = f.pieces === ['pone', 'ptwo', 'pthree', 'pfour'].indexOf(o[1]) + 1;
     }
     if (o[1] === 'blanks') {
-      all = f.pieces > 1;
+      all = f.pieces > 2 && kind !== 'mono';
       yes = blank;
     }
     if (n > 1) {
@@ -5076,24 +5621,28 @@ function rowCount(o, forms) {
 }
 
 // the year's totals, which add to 365: one piece, then mono, similar and contrast as drawn (a blank that took the base counts under
-// the kind it was drawn as; mono includes two pieces with a blank); and each section's closed line
+// the kind it was drawn as), and the forms with a piece left blank; and each section's closed line
 function showCount(c) {
   let t = { one: 0, mono: 0, similar: 0, contrast: 0 };
+  let left = 0;
   let per = {};
   for (let i = 0; i < c.forms.length; i++) {
     let f = c.forms[i];
     t[f.probe[0]]++;
+    left += f.colors.some(function (c) {
+      return c.length === 0;
+    }) ? 1 : 0;
     per[f.pieces + ' ' + f.probe[0]] = (per[f.pieces + ' ' + f.probe[0]] || 0) + 1;
     per[f.pieces] = (per[f.pieces] || 0) + 1;
   }
   document.getElementById('year').textContent = '';
-  document.getElementById('rollup').textContent = 'The year: one piece ' + t.one + ' \u00b7 mono ' + t.mono + ' \u00b7 similar ' + t.similar + ' \u00b7 contrast ' + t.contrast + ', of ' + c.forms.length;
+  document.getElementById('rollup').textContent = 'The year: one piece ' + t.one + ' \u00b7 mono ' + t.mono + ' \u00b7 similar ' + t.similar + ' \u00b7 contrast ' + t.contrast + ', of ' + c.forms.length + '; ' + left + ' with a blank piece';
+  t.left = left;
   window.__odds.total = t;
   SUMS = {};
   for (let n = 2; n <= CAP; n++) {
     let key = ['Two', 'Three', 'Four'][n - 2] + ' pieces';
-    // two pieces have no mono to set: their mono forms are the ones the blank made one color, shown last so the line adds up
-    SUMS[key] = (n > 2 ? 'mono ' + (per[n + ' mono'] || 0) + ' \u00b7 ' : '') + 'similar ' + (per[n + ' similar'] || 0) + ' \u00b7 contrast ' + (per[n + ' contrast'] || 0) + (n === 2 ? ' \u00b7 mono ' + (per['2 mono'] || 0) : '') + ' of ' + (per[n] || 0);
+    SUMS[key] = 'mono ' + (per[n + ' mono'] || 0) + ' \u00b7 similar ' + (per[n + ' similar'] || 0) + ' \u00b7 contrast ' + (per[n + ' contrast'] || 0) + ' of ' + (per[n] || 0);
   }
   for (let i = 0; i < ODDS.length; i++) {
     let n = rowCount(ODDS[i], c.forms);
@@ -5133,7 +5682,7 @@ function readHash() {
     st.f = '0';
   }
   // the switches: k in the link, or an old rule number, or the opening set; a link from before reads the nine switches of then
-  st.b = got.b === 7 || got.b === 6 || got.b === 5 || got.b === 4 || got.b === 3 || got.b === 2 ? got.b : 1;
+  st.b = got.b === 8 || got.b === 7 || got.b === 6 || got.b === 5 || got.b === 4 || got.b === 3 || got.b === 2 ? got.b : 1;
   let known = st.b >= 6 ? SWITCHES : (st.b === 5 ? THEN5 : (st.b === 4 ? THEN4 : (st.b === 3 ? THEN3 : BEFORE)));
   let letters = st.b >= 6 ? OPENS : (st.b === 5 ? OPENED5 : (st.b === 4 ? OPENED4 : (st.b === 3 ? OPENED3 : OPENED)));
   st.r = 0;
@@ -5153,18 +5702,19 @@ function readHash() {
       st.k += known[i][0];
     }
   }
-  if (st.b === 7) {
+  if (st.b >= 7) {
     st.k = '';
     st.o = 0;
   }
   st.c = got.c === 0 ? 0 : 1;
-  // the odds: the rules now (b=7) read the tree's codes; a b=6 link reads the codes of its own page, so it draws what it drew; a
+  // the odds: the rules now (b=8) read their own codes; a b=6 or b=7 link reads the codes of its own page, so it draws what it drew; a
   // number out of range or a set of weights all at 0 is left at its start, and a code the rules do not have is ignored
   st.p = {};
   st.p6 = {};
+  st.p7 = {};
   if (typeof got.p === 'string' && st.b >= 6 && st.r === 0) {
-    let list = st.b === 6 ? ODDS6 : ODDS;
-    let p = st.b === 6 ? st.p6 : st.p;
+    let list = st.b === 6 ? ODDS6 : (st.b === 7 ? ODDS7 : ODDS);
+    let p = st.b === 6 ? st.p6 : (st.b === 7 ? st.p7 : st.p);
     let pairs = got.p.split('_');
     for (let i = 0; i < pairs.length; i++) {
       let at = pairs[i].indexOf('-');
@@ -5196,8 +5746,9 @@ function rulesNow() {
   st.k = '';
   st.o = 0;
   st.r = 0;
-  st.b = 7;
+  st.b = 8;
   st.p6 = {};
+  st.p7 = {};
 }
 
 function go(key, value) {
@@ -5327,7 +5878,7 @@ function layoutKey() {
 function render() {
   turnid++;
   let my = turnid;
-  let rule = st.r === 1 ? FIRST : (st.b === 7 ? RULE : st.b === 6 ? EARLIER6 : st.b === 5 ? EARLIER5 : st.b === 4 ? EARLIER4 : (st.b === 3 ? EARLIER3 : (st.b === 2 ? EARLIER2 : EARLIER)));
+  let rule = st.r === 1 ? FIRST : (st.b === 8 ? RULE : st.b === 7 ? EARLIER7 : st.b === 6 ? EARLIER6 : st.b === 5 ? EARLIER5 : st.b === 4 ? EARLIER4 : (st.b === 3 ? EARLIER3 : (st.b === 2 ? EARLIER2 : EARLIER)));
   // the line under the title, built from the switches (for a link from before, the nine of then: his ideas and Morgan's candidates apart)
   let known = st.b >= 6 ? SWITCHES : (st.b === 5 ? THEN5 : (st.b === 4 ? THEN4 : (st.b === 3 ? THEN3 : BEFORE)));
   let his = [];
@@ -5392,7 +5943,9 @@ function render() {
     line += ' Wide, around the back does nothing while Wide neighbors is off.';
   }
   if (st.b === 7) {
-    line = 'The shape is your program, then the number of pieces, a blank, and the color type for that number: mono (always with a blank), similar or contrast. Similar colors stay on one side of 9 and may go round the back past 27 to 1, but 27 and 1 are never in one form. A blank may take the base; on three colors it sits next to the base piece.';
+    line = 'This link is from an earlier set of rules, so it draws the sheet as it was. Tap New sheet or change an odd for the rules now.';
+  } else if (st.b === 8) {
+    line = 'The shape is your program, then the number of pieces and the color type for that number: mono, similar or contrast. Mono always has a blank; other forms of three or four pieces may have one. Similar colors stay on one side of 9 and may go round the back past 27 to 1, but 27 and 1 are never in one form. A blank may take the base; on three colors it sits next to the base piece.';
   } else {
     line = 'This link is from an earlier set of rules, so it draws the sheet as it was. Tap New sheet or change an odd for the rules now. ' + line + " Base rules: yours. Even odds between kinds: Morgan's stand-in.";
   }
