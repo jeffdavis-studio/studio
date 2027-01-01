@@ -1,4 +1,4 @@
-let R, w, unit, dx, dy, turn, flipx, flipy, oppstyle, sl, bow, maxslant, shape;
+let R, w, unit, dx, dy, turn, flip, oppstyle, sl, bow, maxslant, shape;
 let c, k, cx, cy, r, a0, a1, da, lpts, rpts, pts, x0, x1, y0, y1, divside, stepped, span, n, step, shapes;
 let basecol, kind, type, split, blank, numcolors, comp;
 let colors, lowcol, highcol, fills;
@@ -21,16 +21,16 @@ function setup() {
   w = min(windowWidth, windowHeight);
   unit = w / grid;
   createCanvas(windowWidth, windowHeight);
+  angleMode(DEGREES);
   noFill();
   strokeCap(SQUARE);
   strokeJoin(MITER);
   [dx, dy] = R.random_choice(sizes);
-  turn = R.random_bool(0.5);
-  if (turn) {
+  turn = R.random_int(0, 3);
+  if (turn % 2 === 1) {
     [dx, dy] = [dy, dx];
   }
-  flipx = R.random_bool(0.5);
-  flipy = R.random_bool(0.5);
+  flip = R.random_bool(0.5);
   oppstyle = R.random_int(0, 2);
   maxslant = min(4, floor(dx / 6));
   if (oppstyle > 0) {
@@ -67,8 +67,8 @@ function setup() {
     r = dist(0, 0, cx, cy);
     a0 = atan2(0 - cy, 0 - cx);
     da = atan2(dy - cy, sl - cx) - a0;
-    if (da > PI) {
-      da = da - TWO_PI;
+    if (da > 180) {
+      da = da - 360;
     }
     lpts = [];
     for (let i = 0; i <= 48; i++) {
@@ -146,8 +146,8 @@ function setup() {
       x0 = rpts[0][0] + (rpts[1][0] - rpts[0][0]) * y0 / dy;
       x1 = rpts[0][0] + (rpts[1][0] - rpts[0][0]) * y1 / dy;
       if (bow) {
-        a0 = PI - asin((y0 - cy) / r);
-        a1 = PI - asin((y1 - cy) / r);
+        a0 = 180 - asin((y0 - cy) / r);
+        a1 = 180 - asin((y1 - cy) / r);
         pts.push([cx + r * cos(a0), y0]);
         pts.push([x0, y0]);
         pts.push([x1, y1]);
@@ -272,14 +272,9 @@ function draw() {
   translate(floor((width - w) / 2), floor((height - w) / 2));
   strokeWeight(unit / 2);
   translate(w / 2, w / 2);
-  if (turn) {
-    rotate(HALF_PI);
-  }
-  if (flipx) {
+  rotate(turn * 90);
+  if (flip) {
     scale(-1, 1);
-  }
-  if (flipy) {
-    scale(1, -1);
   }
   translate(-dx * unit / 2, -dy * unit / 2);
   noStroke();
