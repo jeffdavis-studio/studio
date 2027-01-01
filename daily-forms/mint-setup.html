@@ -157,12 +157,12 @@ async function readConfig() {
 
 // One string returned by a call, as hex bytes (no 0x): the offset word, the length word, then the bytes.
 function abiBytes(hex) { const off = Number(at(hex, 0)) / 32, len = Number(at(hex, off)); return hex.slice(2 + 64 * (off + 1), 2 + 64 * (off + 1) + len * 2); }
-// The script on project 7 (all its parts, joined) against DailyForms_v2.js beside this page in the studio repo, byte for byte.
+// The script on project 7 (all its parts, joined) against DailyForms_v3.js beside this page in the studio repo, byte for byte.
 // A line of text only: it never holds a button, since the file may still change up to the lock.
 async function compareScript(pid, n) {
   try {
     const parts = await Promise.all(Array.from({ length: n }, (_, i) => call(P.core, SEL.scriptByIndex + pid + word(i))));
-    const r = await fetch('DailyForms_v2.js?t=' + Date.now(), { cache: 'no-store' });
+    const r = await fetch('DailyForms_v3.js?t=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) return 'unread';
     const file = Array.from(new Uint8Array(await r.arrayBuffer()), (b) => b.toString(16).padStart(2, '0')).join(''), chain = parts.map(abiBytes).join('');
     if (chain === file) return 'same';
@@ -325,9 +325,9 @@ function render(s) {
     row.querySelector('.state').textContent = !s.chainOk ? '' : stepBlock(s, i);
   });
   const sn = s.cfg ? s.cfg.project : '';
-  $('script-line').textContent = !s.chainOk || !s.scripts ? '' : s.scriptMatch === 'same' ? 'The script on project ' + sn + ' is the same, byte for byte, as DailyForms_v2.js in the studio repo.'
-    : s.scriptMatch === 'end' ? 'The script on project ' + sn + ' is the same as DailyForms_v2.js in the studio repo, apart from blank space at the very end.'
-    : s.scriptMatch === 'differs' ? 'The script on project ' + sn + ' differs from DailyForms_v2.js in the studio repo. That does not hold this button.' : 'Could not compare the script on project ' + sn + ' with DailyForms_v2.js.';
+  $('script-line').textContent = !s.chainOk || !s.scripts ? '' : s.scriptMatch === 'same' ? 'The script on project ' + sn + ' is the same, byte for byte, as DailyForms_v3.js in the studio repo.'
+    : s.scriptMatch === 'end' ? 'The script on project ' + sn + ' is the same as DailyForms_v3.js in the studio repo, apart from blank space at the very end.'
+    : s.scriptMatch === 'differs' ? 'The script on project ' + sn + ' differs from DailyForms_v3.js in the studio repo. That does not hold this button.' : 'Could not compare the script on project ' + sn + ' with DailyForms_v3.js.';
 }
 
 async function refresh() {

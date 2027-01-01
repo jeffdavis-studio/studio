@@ -1,20 +1,20 @@
-let R, w, unit, dx, dy, turn, flip, oppstyle, maxslant, n, bow, sl, shapepick;
-let lpts, c, k, cx, cy, r, a0, da, rpts;
-let divside, stepped, span, step, shapes, pts, y0, y1, x0, x1, a1;
-let basecol, colorpick, colortype, split, blank, numcolors, lowcol, highcol, comp, colors;
+let R, w, unit, dx, dy, turn, flip, oppstyle, sl, bow, maxslant, shape;
+let c, k, cx, cy, r, a0, a1, da, lpts, rpts, pts, x0, x1, y0, y1, divside, stepped, span, n, step, shapes;
+let basecol, kind, type, split, blank, numcolors, comp;
+let colors, lowcol, highcol, fills;
+let palette = [[2, 89, 94], [13, 100, 99], [21, 100, 99], [28, 100, 98], [34, 100, 99], [40, 100, 100], [45, 100, 100], [51, 100, 100], [56, 100, 100], [72, 100, 97], [81, 100, 92], [91, 100, 85], [130, 84, 80], [155, 80, 83], [182, 86, 88], [190, 100, 96], [195, 94, 94], [200, 93, 91], [203, 100, 86], [208, 100, 83], [213, 100, 78], [230, 73, 69], [249, 57, 70], [269, 57, 69], [286, 56, 68], [309, 64, 70], [324, 74, 83]];
+let paper = [36, 2, 98];
+let opacity = 0.9;
 let grid = 54;
+let margin = 9;
+let rise = 2;
 let sizes = [[24, 24], [28, 20], [20, 28], [32, 18], [18, 32], [36, 16], [16, 36]];
 let shapeweights = [3, 8, 9, 10];
-let rise = 2;
-let margin = 9;
-let palette = [[2, 89, 94], [13, 100, 99], [21, 100, 99], [28, 100, 98], [34, 100, 99], [40, 100, 100], [45, 100, 100], [51, 100, 100], [56, 100, 100], [72, 100, 97], [81, 100, 92], [91, 100, 85], [130, 84, 80], [155, 80, 83], [182, 86, 88], [190, 100, 96], [195, 94, 94], [200, 93, 91], [203, 100, 86], [208, 100, 83], [213, 100, 78], [230, 73, 69], [249, 57, 70], [269, 57, 69], [286, 56, 68], [309, 64, 70], [324, 74, 83]];
 let monoweights = [1, 6, 5, 3];
 let similarweights = [0, 5, 1, 5];
 let contrastweights = [0, 20, 20, 7];
 let blankprob = 0.2;
 let baseprob = 0.7;
-let paper = [36, 2, 98];
-let opacity = 0.9;
 
 function setup() {
   R = new Random(tokenData.hash);
@@ -22,8 +22,7 @@ function setup() {
   unit = w / grid;
   createCanvas(windowWidth, windowHeight);
   angleMode(DEGREES);
-  colorMode(HSB);
-  strokeWeight(unit / 2);
+  noFill();
   strokeCap(SQUARE);
   strokeJoin(MITER);
   [dx, dy] = R.random_choice(sizes);
@@ -41,14 +40,14 @@ function setup() {
   bow = false;
   sl = 0;
   while (n === 1 && !bow && sl === 0) {
-    shapepick = R.random_num(0, shapeweights[0] + shapeweights[1] + shapeweights[2] + shapeweights[3]);
-    if (shapepick >= shapeweights[0]) {
+    shape = R.random_num(0, shapeweights[0] + shapeweights[1] + shapeweights[2] + shapeweights[3]);
+    if (shape >= shapeweights[0]) {
       n = 2;
     }
-    if (shapepick >= shapeweights[0] + shapeweights[1]) {
+    if (shape >= shapeweights[0] + shapeweights[1]) {
       n = 3;
     }
-    if (shapepick >= shapeweights[0] + shapeweights[1] + shapeweights[2]) {
+    if (shape >= shapeweights[0] + shapeweights[1] + shapeweights[2]) {
       n = 4;
     }
     bow = R.random_bool(0.4);
@@ -66,7 +65,7 @@ function setup() {
     cx = sl / 2 + k * dy;
     cy = dy / 2 - k * sl;
     r = dist(0, 0, cx, cy);
-    a0 = atan2(-cy, -cx);
+    a0 = atan2(0 - cy, 0 - cx);
     da = atan2(dy - cy, sl - cx) - a0;
     if (da > 180) {
       da = da - 360;
@@ -165,16 +164,16 @@ function setup() {
     shapes.push(pts);
   }
   basecol = R.random_int(1, palette.length);
-  colorpick = R.random_num(0, monoweights[n - 1] + similarweights[n - 1] + contrastweights[n - 1]);
-  colortype = 'similar';
-  if (colorpick < monoweights[n - 1]) {
-    colortype = 'mono';
+  type = R.random_num(0, monoweights[n - 1] + similarweights[n - 1] + contrastweights[n - 1]);
+  kind = 'similar';
+  if (type < monoweights[n - 1]) {
+    kind = 'mono';
   }
-  if (colorpick >= monoweights[n - 1] + similarweights[n - 1]) {
-    colortype = 'contrast';
+  if (type >= monoweights[n - 1] + similarweights[n - 1]) {
+    kind = 'contrast';
   }
-  split = (basecol > 1 && basecol < 8) || (basecol > 15 && basecol < 22);
-  blank = (colortype === 'mono' && n > 1) || (colortype === 'contrast' && n === 4 && split);
+  split = (basecol > 1 && basecol < 8) || (basecol > 15 && basecol < 8 + 14);
+  blank = (kind === 'mono' && n > 1) || (kind === 'contrast' && n === 4 && split);
   if (!blank && n > 2) {
     blank = R.random_bool(blankprob);
   }
@@ -192,17 +191,17 @@ function setup() {
   if (basecol <= 8) {
     comp = basecol + 14;
   }
-  if (basecol > 14 && basecol <= 22) {
+  if (basecol > 14 && basecol <= 8 + 14) {
     comp = basecol - 14;
   }
-  if (colortype === 'contrast' && ((numcolors === 2 && comp === 0) || (numcolors > 2 && !split))) {
-    colortype = 'similar';
+  if (kind === 'contrast' && ((numcolors === 2 && comp === 0) || (numcolors > 2 && !split))) {
+    kind = 'similar';
   }
   colors = [];
   for (let i = 0; i < numcolors; i++) {
     colors.push(basecol);
   }
-  if (colortype === 'similar' && numcolors === 2) {
+  if (kind === 'similar' && numcolors === 2) {
     let below = min(6, max(0, basecol - lowcol - 1));
     let above = min(6, max(0, highcol - basecol - 1));
     let choice = R.random_int(1, below + above);
@@ -211,23 +210,22 @@ function setup() {
       colors = [basecol, basecol + 1 + choice - below];
     }
   }
-  if (colortype === 'similar' && numcolors > 2) {
+  if (kind === 'similar' && numcolors > 2) {
     let spacing = 2;
     if (numcolors === 4) {
       spacing = 1;
       lowcol = max(lowcol, 1);
       highcol = min(highcol, palette.length);
     }
-    let choice = R.random_int(max(0, ceil((basecol + (numcolors - 1) * spacing - highcol) / spacing)),
-      min(numcolors - 1, floor((basecol - lowcol) / spacing)));
+    let choice = R.random_int(max(0, ceil((basecol + (numcolors - 1) * spacing - highcol) / spacing)), min(numcolors - 1, floor((basecol - lowcol) / spacing)));
     for (let i = 0; i < numcolors; i++) {
       colors[i] = basecol + (i - choice) * spacing;
     }
   }
-  if (colortype === 'contrast' && numcolors === 2) {
+  if (kind === 'contrast' && numcolors === 2) {
     colors = [basecol, comp];
   }
-  if (colortype === 'contrast' && numcolors === 3) {
+  if (kind === 'contrast' && numcolors === 3) {
     colors = [basecol, comp - 1, comp + 1];
     if (R.random_bool(0.5)) {
       colors = [comp - 1, comp + 1, basecol];
@@ -246,13 +244,20 @@ function setup() {
     } else {
       location = numcolors * R.random_int(0, 1);
     }
-    if (colortype !== 'mono' && R.random_bool(baseprob)) {
+    if (kind !== 'mono' && R.random_bool(baseprob)) {
       if (numcolors === 3) {
         location = colors.indexOf(basecol);
       }
       colors.splice(location, 0, basecol);
     } else {
       colors.splice(location, 0, 0);
+    }
+  }
+  fills = [];
+  for (let j = 0; j < colors.length; j++) {
+    fills.push([]);
+    if (colors[j] > 0) {
+      fills[j] = palette[colors[j] - 1];
     }
   }
   window.$features = {
@@ -262,8 +267,11 @@ function setup() {
 }
 
 function draw() {
+  colorMode(HSB);
   background(paper);
-  translate(width / 2, height / 2);
+  translate(floor((width - w) / 2), floor((height - w) / 2));
+  strokeWeight(unit / 2);
+  translate(w / 2, w / 2);
   rotate(turn * 90);
   if (flip) {
     scale(-1, 1);
@@ -271,8 +279,8 @@ function draw() {
   translate(-dx * unit / 2, -dy * unit / 2);
   noStroke();
   for (let j = 0; j < shapes.length; j++) {
-    if (colors[j] > 0) {
-      fill(palette[colors[j] - 1][0], palette[colors[j] - 1][1], palette[colors[j] - 1][2], opacity);
+    if (fills[j].length > 0) {
+      fill(fills[j][0], fills[j][1], fills[j][2], opacity);
       beginShape();
       for (let i = 0; i < shapes[j].length; i++) {
         vertex(shapes[j][i][0] * unit, shapes[j][i][1] * unit);
