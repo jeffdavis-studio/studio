@@ -263,7 +263,7 @@ function setup() {
 
 function draw() {
   background(paper);
-  translate(width / 2, height / 2);
+  translate(floor((width - w) / 2) + w / 2, floor((height - w) / 2) + w / 2);
   rotate(turn * 90);
   if (flip) {
     scale(-1, 1);
